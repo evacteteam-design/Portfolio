@@ -509,21 +509,21 @@ export default function HomePage() {
 
               <Reveal delay={2}>
                 <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-6">
-                  I&apos;m a Sacramento, California-based UX and product designer.
-                  My practice brings AI-first product thinking together with hands-on UX and
-                  front-end development. From AI-assisted review in Axiom CI to the live UX Architect
-                  tool, I explore how intelligent experiences can make complex work clearer
-                  while keeping people in control.
+                  I&apos;m a UX and product designer based in Sacramento, California. I combine
+                  AI-first product thinking with hands-on UX and front-end development. Through
+                  projects such as Axiom CI and the live UX Architect tool, I design intelligent
+                  experiences that make complex work clearer while keeping people in control.
                 </p>
               </Reveal>
 
               <Reveal delay={3}>
                 <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-10">
-                  With over 12 years spanning aviation, healthcare, and government, I specialize in
-                  transforming complex internal tools into coherent experiences. My experience has
-                  primarily been as an individual design owner. I&apos;m now seeking staff-level
-                  individual-contributor, hands-on UX lead, and Product Owner opportunities where
-                  I can bring that ownership and systems thinking to a wider scope.
+                  With more than 12 years of experience across aviation, healthcare, and government,
+                  I specialize in transforming complex internal tools into cohesive product
+                  experiences. Much of my career has been spent as an individual design owner. I&apos;m
+                  now pursuing staff-level individual contributor, hands-on UX lead, and Product
+                  Owner opportunities where I can apply that end-to-end ownership and systems
+                  thinking at a broader level.
                 </p>
               </Reveal>
 
@@ -531,7 +531,7 @@ export default function HomePage() {
               <Reveal delay={4}>
                 <div className="flex flex-col sm:flex-row gap-6 pt-6 border-t border-[var(--border)]">
                   <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Call Today</p>
+                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Phone</p>
                     <a href="tel:+13413457337" className="text-[15px] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
                       +1 (341) 345-7337
                     </a>
@@ -551,9 +551,9 @@ export default function HomePage() {
               <Reveal delay={2}>
                 <ul aria-label="Experience and capabilities" className="grid gap-3">
                   {[
-                    { title: "Years of experience", detail: "Complex enterprise UX.", Icon: null },
-                    { title: "Product ownership", detail: "From idea to delivery.", Icon: Workflow },
-                    { title: "Design systems", detail: "Reusable UI, built in code.", Icon: Code2 },
+                    { title: "Years of experience", detail: "Complex enterprise UX", Icon: null },
+                    { title: "Product ownership", detail: "From concept to delivery", Icon: Workflow },
+                    { title: "Design systems", detail: "Reusable foundations, built in code", Icon: Code2 },
                   ].map(({ title, detail, Icon }) => (
                     <li key={title} className="flex min-w-0 items-center gap-4 rounded-xl border border-[var(--border)] bg-white/80 p-4 sm:p-5">
                       <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
@@ -678,20 +678,20 @@ export default function HomePage() {
                   <span className="h-2 w-2 rounded-full bg-[#76C6A1]" />
                 </div>
                 <div className="min-w-0 flex-1 truncate rounded-md bg-[var(--white)] px-3 py-1 text-center text-[9px] tracking-wide text-[var(--ink3)]">
-                  akhil.design / design-system / data-table
+                  Design system · Data table preview
                 </div>
-                <span className="hidden shrink-0 text-[10px] font-medium text-[var(--ink3)] sm:block">LIVE PREVIEW</span>
+                <span className="hidden shrink-0 text-[10px] font-medium text-[var(--ink3)] sm:block">DEMO DATA</span>
               </div>
 
               <div className="min-w-0 bg-[#F5F8FC] p-3 sm:p-5">
                 <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold text-[var(--ink)] sm:text-[15px]">Team members</p>
-                    <p className="mt-0.5 text-[10px] text-[var(--ink3)] sm:text-[11px]">Search, filter, sort, and manage dense data</p>
+                    <p className="mt-0.5 text-[10px] text-[var(--ink3)] sm:text-[11px]">Demo records for exploring dense-data interactions</p>
                   </div>
                   <div className="flex shrink-0 gap-2">
-                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">30 columns</span>
-                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">100 rows</span>
+                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">4 columns</span>
+                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">3 sample rows</span>
                   </div>
                 </div>
 
@@ -700,7 +700,7 @@ export default function HomePage() {
                     <Search className="mr-2 inline size-3.5 align-[-2px] text-[var(--accent)]" aria-hidden="true" />Search people, roles, status…
                   </div>
                   <span className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink2)]">Role&nbsp; · &nbsp;All roles</span>
-                  <span className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink2)]">Columns&nbsp; 4/30</span>
+                  <span className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink2)]">Columns&nbsp; 4 of 4</span>
                 </div>
 
                 <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-sm">
@@ -737,12 +737,11 @@ export default function HomePage() {
                     </table>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5 text-[9px] text-[var(--ink3)] sm:px-4 sm:text-[10px]">
-                    <span>1–10 of 100 results</span>
+                    <span>3 sample records</span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="rounded-md border border-[var(--border)] px-2 py-1">Rows&nbsp; 10</span>
+                      <span className="rounded-md border border-[var(--border)] px-2 py-1">Rows&nbsp; 3</span>
                       <span className="grid place-items-center rounded-md border border-[var(--border)] px-2 py-1"><ChevronLeft className="size-3" aria-hidden="true" /><span className="sr-only">Previous page</span></span>
                       <span className="rounded-md bg-[var(--accent)] px-2 py-1 font-semibold text-white">1</span>
-                      <span className="rounded-md border border-[var(--border)] px-2 py-1">2</span>
                       <span className="grid place-items-center rounded-md border border-[var(--border)] px-2 py-1"><ChevronRight className="size-3" aria-hidden="true" /><span className="sr-only">Next page</span></span>
                     </span>
                   </div>

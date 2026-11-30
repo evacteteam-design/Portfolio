@@ -572,7 +572,7 @@ export function DesignSystemCatalog() {
             {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky column chooser" description="A dense-data pattern with sticky headers and member identity, a searchable column picker, horizontal scrolling, filters, sorting, and pagination. Try the 30-column table with 100 sample records." code={`import { DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", filterOptions: statusOptions },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
               <div className="w-full">
                 <DataTable
-                  caption="Project team members"
+                  caption="Demo project team members"
                   searchPlaceholder="Search people, roles, status…"
                   pageSizeOptions={[10, 25, 50, 100]}
                   initialPageSize={10}
