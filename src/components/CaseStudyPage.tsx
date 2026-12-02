@@ -3,9 +3,23 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Check, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ExternalLink, X } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
 import type { CaseStudy, StudyTabId } from "@/content/caseStudies";
+
+function FullSizeImageLink({ src, description, dark = false }: { src: string; description: string; dark?: boolean }) {
+  return (
+    <a
+      href={src}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`View full-size image: ${description} (opens in a new tab)`}
+      className={`flex min-h-11 items-center gap-2 px-4 text-xs font-semibold md:hidden ${dark ? "bg-[#0B1830] text-white/85" : "bg-[var(--surface)] text-[var(--accent-dark)]"}`}
+    >
+      View full-size image <ExternalLink className="size-3.5" aria-hidden="true" />
+    </a>
+  );
+}
 
 export function CaseStudyPage({ study }: { study: CaseStudy }) {
   const [progress, setProgress] = useState(0);
@@ -76,6 +90,34 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             </a>
           ))}
         </div>
+        <details
+          className="lg:hidden"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && event.currentTarget.open) {
+              event.currentTarget.open = false;
+              event.currentTarget.querySelector("summary")?.focus();
+            }
+          }}
+        >
+          <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold [&::-webkit-details-marker]:hidden ${navMode === "hero" ? "text-white" : "text-[var(--ink)]"}`}>
+            Contents <ChevronDown className="size-4" aria-hidden="true" />
+          </summary>
+          <div className="absolute right-4 top-full max-h-[calc(100dvh-5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-b-xl border border-[var(--border)] bg-[var(--white)] p-2 shadow-xl">
+            {navItems.map((id) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                onClick={(event) => {
+                  const details = event.currentTarget.closest("details");
+                  if (details) details.open = false;
+                }}
+                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
+              >
+                {id === "before-after" ? "Before & After" : id === "impact" ? "Evidence" : id.charAt(0).toUpperCase() + id.slice(1)}
+              </a>
+            ))}
+          </div>
+        </details>
       </nav>
 
       {/* ═══ HERO ═══ */}
@@ -95,14 +137,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
         <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 md:px-14 py-10 sm:py-16 max-w-[var(--max-w)] w-full mx-auto relative z-10">
           {/* Tags */}
-          <div className="hero-anim-1 flex flex-wrap gap-1.5 sm:gap-2 mb-6 sm:mb-9">
+          <div className="hero-anim-1 mb-5 flex flex-wrap gap-x-3 gap-y-1 sm:mb-9 sm:gap-2">
             {study.tags.map((tag, i) => (
               <span
                 key={i}
-                className={`text-[11px] font-medium tracking-[0.08em] uppercase px-3.5 py-1 rounded-full border ${
+                className={`text-[10px] font-medium tracking-[0.08em] uppercase sm:rounded-full sm:border sm:px-3.5 sm:py-1 sm:text-[11px] ${
                   i === 0
-                    ? "bg-white/10 border-white/25 text-white"
-                    : "border-white/18 text-white/60"
+                    ? "text-white sm:border-white/25 sm:bg-white/10"
+                    : "text-white/70 sm:border-white/18 sm:text-white/60"
                 }`}
               >
                 {tag}
@@ -126,26 +168,25 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             ))}
           </h1>
 
-          {/* Meta grid */}
-          <div className="hero-anim-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 border-t border-l border-white/12 mb-8 sm:mb-11">
-            {[
-              { label: "Role", value: study.role },
-              { label: "Platform", value: study.platform },
-              { label: "Users", value: study.users },
-              { label: "Duration", value: study.duration },
-              { label: "Design focus", value: study.impactHeadline },
-            ].map((m) => (
-              <div key={m.label} className="px-3 sm:px-5 py-3 sm:py-4 border-r border-b border-white/12">
-                <p className="text-[9px] sm:text-[10px] tracking-[0.12em] uppercase text-white/35 mb-1">{m.label}</p>
-                <p className="text-[11px] sm:text-[13px] text-white/82">{m.value}</p>
-              </div>
-            ))}
+          <div className="flex flex-col">
+            <p className="hero-anim-4 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75] sm:text-white/52" style={{ borderColor: `${study.accentColor}80` }}>
+              {study.lede}
+            </p>
+            <div className="hero-anim-3 mb-8 grid grid-cols-2 border-l border-t border-white/12 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
+              {[
+                { label: "Role", value: study.role },
+                { label: "Platform", value: study.platform },
+                { label: "Users", value: study.users },
+                { label: "Duration", value: study.duration },
+                { label: "Design focus", value: study.impactHeadline },
+              ].map((m) => (
+                <div key={m.label} className="border-b border-r border-white/12 px-3 py-3 last:col-span-2 sm:col-span-1 sm:px-5 sm:py-4 sm:last:col-span-1">
+                  <p className="mb-1 text-[10px] uppercase tracking-[0.12em] text-white/55 sm:text-white/35">{m.label}</p>
+                  <p className="text-xs text-white/82 sm:text-[13px]">{m.value}</p>
+                </div>
+              ))}
+            </div>
           </div>
-
-          {/* Lede */}
-          <p className="hero-anim-4 text-base sm:text-lg font-light text-white/52 max-w-[620px] leading-[1.75] border-l-2 pl-4 sm:pl-5" style={{ borderColor: `${study.accentColor}80` }}>
-            {study.lede}
-          </p>
         </div>
 
         {/* Screenshot shelf */}
@@ -171,6 +212,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 priority
               />
             </div>
+            <FullSizeImageLink src={study.heroScreenUrl} description={study.heroScreenCaption} dark />
           </div>
         </div>
       </section>
@@ -322,6 +364,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                             sizes="(max-width: 768px) 100vw, 600px"
                           />
                         </div>
+                        <FullSizeImageLink src={pair.beforeImage} description={pair.beforeAlt} />
                         <div className="px-4 py-3 bg-[var(--white)] border-t border-[var(--border)]">
                           <p className="text-[12px] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.beforeCaption.replace(/^(Legacy|Before):/, '<strong>$1:</strong>') }} />
                         </div>
@@ -372,6 +415,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                             sizes="(max-width: 768px) 100vw, 600px"
                           />
                         </div>
+                        <FullSizeImageLink src={pair.afterImage} description={pair.afterAlt} />
                         <div className="px-4 py-3 bg-[var(--white)] border-t border-[var(--border)]">
                           <p className="text-[12px] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.afterCaption.replace(/^(CCS\+|After):/, '<strong>$1:</strong>') }} />
                         </div>
@@ -532,6 +576,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         sizes="(max-width: 768px) 100vw, 600px"
                       />
                     </div>
+                    <FullSizeImageLink src={activeTabData.image} description={activeTabData.alt} />
                     <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
                       <p className="text-[12px] text-[var(--ink3)] leading-relaxed">
                         <strong>{activeTabData.captionTitle}:</strong> {activeTabData.captionBody}
@@ -559,6 +604,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         sizes="(max-width: 768px) 100vw, 600px"
                       />
                     </div>
+                    <FullSizeImageLink
+                      src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
+                      description={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
+                    />
                     <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
                       <p className="text-[12px] text-[var(--ink3)] leading-relaxed">
                         {activeTab === "solution" && <><strong>CCS+ Trade Board:</strong> 217 trips, scannable in seconds. Block, TAFB, pay, layovers all visible per row. RT and DH badges immediately distinguish trip types.</>}
@@ -692,15 +741,18 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         </div>
                       )}
                       {dec.image ? (
-                        <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                          <Image
-                            src={dec.image}
-                            alt={dec.imageAlt ?? dec.title}
-                            fill
-                            className="object-contain bg-white"
-                            sizes="(max-width: 768px) 100vw, 600px"
-                          />
-                        </div>
+                        <>
+                          <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
+                            <Image
+                              src={dec.image}
+                              alt={dec.imageAlt ?? dec.title}
+                              fill
+                              className="object-contain bg-white"
+                              sizes="(max-width: 768px) 100vw, 600px"
+                            />
+                          </div>
+                          <FullSizeImageLink src={dec.image} description={dec.imageAlt ?? dec.title} />
+                        </>
                       ) : (
                         <div className="bg-[var(--surface)] aspect-[16/9] flex items-center justify-center">
                           <p className="text-[var(--ink3)] text-sm italic px-6 text-center">{dec.label}</p>
@@ -788,11 +840,11 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </h2>
           <p className="max-w-3xl text-[14px] leading-[1.85] text-white/75">{study.evidenceNote}</p>
         </div>
-        <div className="relative z-10 max-w-[var(--max-w)] mx-auto grid grid-cols-2 md:grid-cols-4 gap-px bg-white/7">
+        <div className="relative z-10 max-w-[var(--max-w)] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/7">
           {study.impact.map((m, i) => (
             <Reveal key={i} delay={i + 1} className="h-full">
               <div className="h-full p-4 sm:p-8 md:p-10 hover:bg-white/4 transition-colors" style={{ background: study.accentDark }}>
-                <p className="font-[family-name:var(--font-instrument-serif)] text-[clamp(1.8rem,4vw,3.375rem)] leading-none text-white mb-2.5">
+                <p className="font-[family-name:var(--font-instrument-serif)] text-[clamp(1.35rem,6vw,1.8rem)] leading-none text-white mb-2.5 sm:text-[1.8rem] xl:text-[clamp(1.8rem,4vw,3.375rem)]">
                   {m.value}
                   {m.suffix && <sup className="text-[16px] sm:text-[24px] align-super">{m.suffix}</sup>}
                 </p>

@@ -6,6 +6,7 @@ import {
   ArrowDown,
   ArrowLeft,
   BellRing,
+  ChevronDown,
   Compass,
   Ellipsis,
   Layers,
@@ -174,7 +175,7 @@ function Showcase({
     >
       <div className="mb-4">
         <h3 className="text-[14px] font-semibold text-[var(--ink)]">{title}</h3>
-        <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink3)]">{description}</p>
+        <p className="mt-1 break-words text-[12px] leading-relaxed text-[var(--ink3)]">{description}</p>
       </div>
       <div className="flex min-h-20 flex-wrap items-center gap-3 rounded-lg bg-[#F5F8FC] p-4">
         {children}
@@ -235,6 +236,23 @@ function FoundationTokens() {
       </div>
       <CodeSample code={`/* Import once in your app's global stylesheet */\n@import "@akhil-vanga/design-system/styles.css";\n\n/* Override tokens to apply your brand */\n:root {\n  --av-color-brand: #6750a4;\n  --av-color-brand-hover: #493879;\n  --av-font-body: "Your Brand Font", sans-serif;\n  --av-radius-sm: 0.375rem;\n}`} />
     </section>
+  );
+}
+
+function SectionLinks() {
+  return (
+    <nav aria-label="Design system sections" className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-1">
+      {sections.map(({ icon: Icon, id, label }) => (
+        <a
+          key={id}
+          href={`#${id}`}
+          className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[var(--ink2)] transition hover:bg-white hover:text-[var(--accent)] lg:min-h-0 lg:text-[11px]"
+        >
+          <Icon className="size-3.5 shrink-0 text-[var(--accent-light)]" aria-hidden="true" />
+          {label}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -321,28 +339,32 @@ export function DesignSystemCatalog() {
 
   return (
     <div className="av-root min-h-screen bg-[var(--white)]">
-      <header data-hero className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] px-5 pb-12 pt-28 text-white sm:px-8 sm:pb-16">
+      <header data-hero className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] px-5 pb-10 pt-24 text-white sm:px-8 sm:pb-16 sm:pt-28">
         <div className="pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" style={{ backgroundImage: "radial-gradient(circle, #79c5ff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
         <div className="relative mx-auto max-w-[var(--max-w)]">
-          <Link href="/" className="mb-8 inline-flex items-center gap-2 text-[11px] text-white/60 transition hover:text-white">
+          <Link href="/" className="mb-6 inline-flex min-h-11 items-center gap-2 text-xs text-white/70 transition hover:text-white sm:mb-8 sm:min-h-0 sm:text-[11px] sm:text-white/60">
             <ArrowLeft className="size-3.5" aria-hidden="true" /> Back to portfolio
           </Link>
-          <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
-              <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8DCEFF]">Akhil Vanga · Open design system</p>
-              <h1 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2.8rem,7vw,5.5rem)] leading-[0.98] tracking-[-0.04em]">
-                Reusable components.<br /><em className="font-normal text-[#8DCEFF]">Ready for your product.</em>
-              </h1>
-              <p className="mt-5 max-w-2xl text-[14px] leading-[1.8] text-white/65 sm:text-[16px]">
+          <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8DCEFF]">Akhil Vanga · Open design system</p>
+          <h1
+            className="text-[clamp(1.75rem,8vw,2.8rem)] leading-[1.08] tracking-[-0.04em] sm:text-[clamp(2.8rem,7vw,5.5rem)] sm:leading-[1.05]"
+            style={{ fontFamily: "var(--font-instrument-serif)" }}
+          >
+            Reusable components.<br /><em className="font-normal text-[#8DCEFF]">Ready for your product.</em>
+          </h1>
+          <div className="mt-5 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <p className="max-w-2xl text-[14px] leading-[1.7] text-white/75 sm:text-[16px] sm:leading-[1.8] sm:text-white/65">
+              <span className="sm:hidden">Explore themeable React and TypeScript components with live examples.</span>
+              <span className="hidden sm:inline">
                 A React and TypeScript component library with themeable styles, accessible defaults,
                 and live examples. Browse the components, check their props, and adapt them to your product.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[10px] text-white/80">React 18+</span>
-              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[10px] text-white/80">TypeScript</span>
-              <span className="rounded-full border border-white/15 bg-white/8 px-3 py-1.5 text-[10px] text-white/80">CSS tokens</span>
-              <span className="rounded-full border border-[#8DCEFF]/30 bg-[#8DCEFF]/10 px-3 py-1.5 text-[10px] text-[#B5DFFF]">v0.1 · Preview</span>
+              </span>
+            </p>
+            <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-xs text-white/80 sm:gap-2 sm:border-0 sm:pt-0 sm:text-[10px]">
+              <span className="sm:rounded-full sm:border sm:border-white/15 sm:bg-white/8 sm:px-3 sm:py-1.5">React 18+</span>
+              <span className="sm:rounded-full sm:border sm:border-white/15 sm:bg-white/8 sm:px-3 sm:py-1.5">TypeScript</span>
+              <span className="sm:rounded-full sm:border sm:border-white/15 sm:bg-white/8 sm:px-3 sm:py-1.5">CSS tokens</span>
+              <span className="text-[#B5DFFF] sm:rounded-full sm:border sm:border-[#8DCEFF]/30 sm:bg-[#8DCEFF]/10 sm:px-3 sm:py-1.5">v0.1 · Preview</span>
             </div>
           </div>
         </div>
@@ -360,18 +382,13 @@ export function DesignSystemCatalog() {
               placeholder="Find a component…"
             />
           </label>
-          <nav aria-label="Design system sections" className="grid grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-1">
-            {sections.map(({ icon: Icon, id, label }) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className="flex items-center gap-2 rounded-lg px-3 py-2 text-[11px] font-medium text-[var(--ink2)] transition hover:bg-white hover:text-[var(--accent)]"
-              >
-                <Icon className="size-3.5 shrink-0 text-[var(--accent-light)]" aria-hidden="true" />
-                {label}
-              </a>
-            ))}
-          </nav>
+          <details className="lg:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between border-y border-[var(--border)] px-1 text-sm font-semibold text-[var(--ink)] [&::-webkit-details-marker]:hidden">
+              Browse sections <ChevronDown className="size-4 text-[var(--accent)]" aria-hidden="true" />
+            </summary>
+            <div className="py-2"><SectionLinks /></div>
+          </details>
+          <div className="hidden lg:block"><SectionLinks /></div>
           <div className="mt-6 hidden rounded-xl border border-[var(--border)] bg-white p-4 lg:block">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink3)]">Included</p>
             <p className="mt-2 font-[family-name:var(--font-instrument-serif)] text-3xl text-[var(--ink)]">30</p>
@@ -543,11 +560,11 @@ export function DesignSystemCatalog() {
 
           <section id="navigation" className="scroll-mt-24">
             <SectionHeading number="06" title="Navigation" detail="Help users understand where they are and what content is available." />
-            <div className="grid gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {show("Tabs") && <Showcase id="tabs" title="Tabs" tags="tablist navigation" description="Keyboard arrow navigation, selected state, and associated tab panel." code={`import { Tabs } from "@akhil-vanga/design-system";\n\n<Tabs tabs={[\n  { label: "Overview", content: <p>Project overview</p> },\n  { label: "Activity", content: <p>Recent activity</p> },\n]} />`}>
-                <div className="w-full"><Tabs tabs={[{ label: "Overview", content: <p className="text-[12px] text-[var(--ink2)]">Your workspace at a glance.</p> }, { label: "Activity", content: <p className="text-[12px] text-[var(--ink2)]">Recent team activity appears here.</p> }, { label: "Settings", content: <p className="text-[12px] text-[var(--ink2)]">Manage project preferences.</p> }]} /></div>
+                <div className="min-w-0 w-full"><Tabs tabs={[{ label: "Overview", content: <p className="text-[12px] text-[var(--ink2)]">Your workspace at a glance.</p> }, { label: "Activity", content: <p className="text-[12px] text-[var(--ink2)]">Recent team activity appears here.</p> }, { label: "Settings", content: <p className="text-[12px] text-[var(--ink2)]">Manage project preferences.</p> }]} /></div>
               </Showcase>}
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {show("Breadcrumbs") && <Showcase id="breadcrumbs" title="Breadcrumbs" tags="navigation path" description="Expose the current location and navigable parent hierarchy." code={`import { Breadcrumbs } from "@akhil-vanga/design-system";\n\n<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Design System", href: "/design-system" }, { label: "Breadcrumbs" }]} />`}>
                   <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Design System", href: "/design-system" }, { label: "Breadcrumbs" }]} />
                 </Showcase>}

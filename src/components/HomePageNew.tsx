@@ -3,7 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpDown, ArrowUpRight, ChevronLeft, ChevronRight, Code2, Search, Workflow } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Code2, Workflow } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
 import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
@@ -52,6 +53,19 @@ const capabilities = [
       "Distinguish design intent, qualitative feedback, and measured outcomes rather than presenting them as interchangeable proof.",
     ],
   },
+];
+
+type PreviewMember = { id: number; name: string; role: string };
+const previewMembers: PreviewMember[] = [
+  { id: 1, name: "Maya Chen", role: "Designer" },
+  { id: 2, name: "Jordan Lee", role: "Engineer" },
+  { id: 3, name: "Priya Shah", role: "Product manager" },
+  { id: 4, name: "Noah Williams", role: "Researcher" },
+  { id: 5, name: "Amara Okafor", role: "Engineer" },
+];
+const previewColumns: DataTableColumn<PreviewMember>[] = [
+  { key: "name", header: "Member" },
+  { key: "role", header: "Role" },
 ];
 
 interface TrailParticle {
@@ -207,7 +221,7 @@ export default function HomePage() {
       <section
         ref={heroRef}
         data-hero
-        className="relative min-h-screen flex flex-col justify-center items-center px-4 sm:px-6 md:px-14 pt-20 sm:pt-24 pb-20 sm:pb-32 overflow-hidden"
+        className="relative flex flex-col justify-center items-center px-4 sm:px-6 md:px-14 pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
       >
         {/* Hero background image with parallax */}
         <div
@@ -291,34 +305,34 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href="/ux-architect"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-[var(--black)] transition-all duration-300 hover:scale-[1.02] hover:bg-white/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:px-7 sm:py-3.5 sm:text-[13px]"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border-0 sm:bg-white sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:text-[var(--black)] sm:transition-all sm:duration-300 sm:hover:scale-[1.02] sm:hover:bg-white/90 sm:hover:text-[var(--black)]"
                 >
                   Try UX Architect
-                  <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+                  <ArrowUpRight className="size-3.5 shrink-0 text-[var(--accent-light)] sm:size-4 sm:text-current" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/design-system"
-                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-white backdrop-blur-sm transition-all duration-300 hover:border-white/50 hover:bg-white/20 sm:px-7 sm:py-3.5 sm:text-[13px]"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
                 >
                   Design System
+                  <ArrowUpRight className="size-3.5 shrink-0 text-[var(--accent-light)] sm:hidden" aria-hidden="true" />
                 </Link>
                 <a
                   href="#work"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-white backdrop-blur-sm transition-all duration-300 hover:border-white/50 hover:bg-white/20 sm:px-7 sm:py-3.5 sm:text-[13px]"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
                 >
                   View my work
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M7 1v12M2 8l5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
+                  <ArrowDown className="size-3.5 shrink-0 text-[var(--accent-light)] sm:text-current" aria-hidden="true" />
                 </a>
                 <a
                   href="#contact"
-                  className="inline-flex min-h-12 items-center px-2 py-3 text-[12px] font-medium text-white/85 transition-colors hover:text-white sm:text-[13px]"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-start sm:border-0 sm:px-2 sm:text-[13px] sm:font-medium sm:text-white/85 sm:hover:text-white"
                 >
                   Get in touch
+                  <ArrowDown className="size-3.5 shrink-0 text-[var(--accent-light)] sm:hidden" aria-hidden="true" />
                 </a>
               </div>
             </div>
@@ -330,7 +344,7 @@ export default function HomePage() {
                 { value: "End-to-end", label: "Design ownership" },
                 { value: "Design + code", label: "Systems thinking" },
               ].map(({ value, label }) => (
-                <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-4">
+                <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 sm:py-4">
                   <dt className="text-[10px] font-medium uppercase tracking-[0.1em] text-white/60 sm:text-[11px]">
                     {label}
                   </dt>
@@ -344,7 +358,7 @@ export default function HomePage() {
         </div>
 
         {/* Scroll indicator */}
-        <div className="hero-anim-4 hero-scroll-indicator absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
+        <div className="hero-anim-4 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex">
           <span className="text-[9px] tracking-[0.2em] uppercase text-white/30">Scroll</span>
           <div className="hero-scroll-line w-px h-10 bg-gradient-to-b from-white/25 to-transparent" />
         </div>
@@ -372,8 +386,22 @@ export default function HomePage() {
 
           {/* Tabs + content */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+            <label className="block lg:hidden">
+              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink2)]">
+                Explore an approach
+              </span>
+              <select
+                value={activeCapability}
+                onChange={(event) => setActiveCapability(Number(event.currentTarget.value))}
+                className="min-h-12 w-full rounded-lg border border-[var(--border)] bg-white px-4 text-base text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              >
+                {capabilities.map((capability, index) => (
+                  <option key={capability.title} value={index}>{capability.title}</option>
+                ))}
+              </select>
+            </label>
             {/* Tab selectors */}
-            <div className="lg:col-span-4 space-y-0">
+            <div className="hidden lg:col-span-4 lg:block">
               {capabilities.map((cap, i) => (
                 <Reveal key={i} delay={Math.min(i + 1, 4)}>
                   <button
@@ -665,88 +693,29 @@ export default function HomePage() {
           </div>
 
           <Reveal delay={2} direction="scale" className="min-w-0">
-            <div
-              className="relative min-w-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-[0_28px_90px_rgba(22,42,66,0.14)]"
-              role="figure"
-              aria-label="Preview of the reusable design system data table"
-            >
-              <div className="flex items-center gap-3 border-b border-[var(--border)] bg-white px-4 py-3 sm:px-5">
-                <div className="flex gap-1.5" aria-hidden="true">
-                  <span className="h-2 w-2 rounded-full bg-[#F08B83]" />
-                  <span className="h-2 w-2 rounded-full bg-[#F1C36B]" />
-                  <span className="h-2 w-2 rounded-full bg-[#76C6A1]" />
-                </div>
-                <div className="min-w-0 flex-1 truncate rounded-md bg-[var(--white)] px-3 py-1 text-center text-[9px] tracking-wide text-[var(--ink3)]">
-                  Design system · Data table preview
-                </div>
-                <span className="hidden shrink-0 text-[10px] font-medium text-[var(--ink3)] sm:block">DEMO DATA</span>
-              </div>
-
-              <div className="min-w-0 bg-[#F5F8FC] p-3 sm:p-5">
-                <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-                  <div className="min-w-0">
-                    <p className="text-[13px] font-semibold text-[var(--ink)] sm:text-[15px]">Team members</p>
-                    <p className="mt-0.5 text-[10px] text-[var(--ink3)] sm:text-[11px]">Demo records for exploring dense-data interactions</p>
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">4 columns</span>
-                    <span className="rounded-full border border-[var(--border)] bg-white px-2.5 py-1 text-[9px] font-medium text-[var(--ink2)]">3 sample rows</span>
-                  </div>
-                </div>
-
-                <div className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-                  <div className="min-w-0 rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink3)] sm:text-[11px]">
-                    <Search className="mr-2 inline size-3.5 align-[-2px] text-[var(--accent)]" aria-hidden="true" />Search people, roles, status…
-                  </div>
-                  <span className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink2)]">Role&nbsp; · &nbsp;All roles</span>
-                  <span className="rounded-lg border border-[var(--border)] bg-white px-3 py-2 text-[10px] text-[var(--ink2)]">Columns&nbsp; 4 of 4</span>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-[var(--border)] bg-white shadow-sm">
-                  <div className="overflow-x-auto">
-                    <table className="w-full min-w-[480px] border-collapse text-left text-[10px] sm:text-[11px]">
-                      <thead className="bg-[#EDF4FB] text-[9px] uppercase tracking-[0.08em] text-[var(--ink3)]">
-                        <tr>
-                          <th scope="col" className="sticky left-0 z-10                           bg-[#EDF4FB] px-3 py-2.5">Member<ArrowUpDown className="ml-1 inline size-3 align-[-1px]" aria-hidden="true" /></th>
-                                                    <th scope="col" className="px-3 py-2.5">Role<ArrowUpDown className="ml-1 inline size-3 align-[-1px]" aria-hidden="true" /></th>
-                          <th scope="col" className="px-3 py-2.5 text-center">Status</th>
-                          <th scope="col" className="px-3 py-2.5">Department</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[var(--border)] text-[var(--ink2)]">
-                        <tr>
-                          <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2.5 font-semibold text-[var(--ink)]">Maya Chen</th>
-                          <td className="px-3 py-2.5">Product designer</td>
-                          <td className="px-3 py-2.5 text-center align-middle"><span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">Active</span></td>
-                          <td className="px-3 py-2.5">Design</td>
-                        </tr>
-                        <tr>
-                          <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2.5 font-semibold text-[var(--ink)]">Jordan Lee</th>
-                          <td className="px-3 py-2.5">Engineer</td>
-                          <td className="px-3 py-2.5 text-center align-middle"><span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-amber-50 px-2 py-1 font-medium text-amber-700">In review</span></td>
-                          <td className="px-3 py-2.5">Engineering</td>
-                        </tr>
-                        <tr>
-                          <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-2.5 font-semibold text-[var(--ink)]">Priya Shah</th>
-                          <td className="px-3 py-2.5">Product manager</td>
-                          <td className="px-3 py-2.5 text-center align-middle"><span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-emerald-50 px-2 py-1 font-medium text-emerald-700">Active</span></td>
-                          <td className="px-3 py-2.5">Product</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] px-3 py-2.5 text-[9px] text-[var(--ink3)] sm:px-4 sm:text-[10px]">
-                    <span>3 sample records</span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="rounded-md border border-[var(--border)] px-2 py-1">Rows&nbsp; 3</span>
-                      <span className="grid place-items-center rounded-md border border-[var(--border)] px-2 py-1"><ChevronLeft className="size-3" aria-hidden="true" /><span className="sr-only">Previous page</span></span>
-                      <span className="rounded-md bg-[var(--accent)] px-2 py-1 font-semibold text-white">1</span>
-                      <span className="grid place-items-center rounded-md border border-[var(--border)] px-2 py-1"><ChevronRight className="size-3" aria-hidden="true" /><span className="sr-only">Next page</span></span>
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <section className="av-root min-w-0" aria-labelledby="data-table-preview-title">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+                Interactive example
+              </p>
+              <h3 id="data-table-preview-title" className="mt-2 text-xl font-semibold text-[var(--ink)]">
+                A data table you can try
+              </h3>
+              <p className="mb-4 mt-2 text-sm leading-relaxed text-[var(--ink2)]">
+                Search or sort this sample team. The table below is a working component.
+              </p>
+              <DataTable
+                caption="Sample team members"
+                searchPlaceholder="Search names or roles"
+                columns={previewColumns}
+                rows={previewMembers}
+                columnsToggleable={false}
+                pageSizeOptions={[3, 5]}
+                initialPageSize={3}
+              />
+              <Link href="/design-system#data-table" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent)] hover:underline">
+                Explore the full table example <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            </section>
           </Reveal>
         </div>
       </section>
