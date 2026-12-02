@@ -339,7 +339,7 @@ export function DesignSystemCatalog() {
 
   return (
     <div className="av-root min-h-screen bg-[var(--white)]">
-      <header data-hero className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] px-5 pb-10 pt-24 text-white sm:px-8 sm:pb-16 sm:pt-28">
+      <header className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] px-5 pb-10 pt-24 text-white sm:px-8 sm:pb-16 sm:pt-28">
         <div className="pointer-events-none absolute inset-0 opacity-[0.14]" aria-hidden="true" style={{ backgroundImage: "radial-gradient(circle, #79c5ff 1px, transparent 1px)", backgroundSize: "22px 22px" }} />
         <div className="relative mx-auto max-w-[var(--max-w)]">
           <Link href="/" className="mb-6 inline-flex min-h-11 items-center gap-2 text-xs text-white/70 transition hover:text-white sm:mb-8 sm:min-h-0 sm:text-[11px] sm:text-white/60">

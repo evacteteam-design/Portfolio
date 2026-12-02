@@ -5,14 +5,11 @@ import { useEffect, useState } from "react";
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  const [isHero, setIsHero] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 40);
-      const heroEl = document.querySelector('[data-hero]');
-      setIsHero(heroEl !== null && window.scrollY < heroEl.getBoundingClientRect().height - 80);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -28,7 +25,7 @@ export function Navbar() {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
 
-  const showLight = !scrolled || isHero;
+  const showLight = !scrolled;
   const links = [
     { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
@@ -40,7 +37,7 @@ export function Navbar() {
   return (
     <nav
       className={`fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 px-4 sm:px-6 md:px-14 flex items-center justify-between transition-all duration-500 ${
-        scrolled && !isHero
+        scrolled
           ? "bg-[var(--white)]/95 backdrop-blur-xl border-b border-[var(--border)] shadow-sm shadow-[var(--accent-light)]/5"
           : "bg-transparent"
       }`}

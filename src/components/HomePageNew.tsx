@@ -220,7 +220,6 @@ export default function HomePage() {
           ═══════════════════════════════════════════════════ */}
       <section
         ref={heroRef}
-        data-hero
         className="relative flex flex-col justify-center items-center px-4 sm:px-6 md:px-14 pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
       >
         {/* Hero background image with parallax */}
