@@ -7,14 +7,14 @@ import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
-// Baloo 2 — headings, display, large type
+// Baloo 2: headings, display, large type
 const baloo2 = Baloo_2({
   variable: "--font-instrument-serif",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
 });
 
-// Poppins — body text, UI labels
+// Poppins: body text, UI labels
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],

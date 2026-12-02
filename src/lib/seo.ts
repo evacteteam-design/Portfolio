@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 
 export const SITE_URL = "https://www.akhilvanga.com";
-export const SITE_TITLE = "Akhil Vanga - Senior UX & Product Designer in Sacramento";
+export const SITE_TITLE = "Akhil Vanga | UX and Product Designer";
 export const SITE_DESCRIPTION =
-  "Senior UX and AI-first Product Designer in Sacramento. Explore enterprise UX, hands-on product ownership, and UX Architect, independently designed and built.";
+  "Akhil Vanga is a UX and product designer in Sacramento, California. Explore his enterprise design work, case studies, and UX Architect, a product he designed and built.";
 
 export function createPageMetadata({
   title,
@@ -20,7 +20,7 @@ export function createPageMetadata({
     url: `${SITE_URL}/opengraph-image`,
     width: 1200,
     height: 630,
-    alt: "Akhil Vanga - Enterprise UX, powered by AI",
+    alt: "Akhil Vanga, UX and product designer",
   }];
 
   return {

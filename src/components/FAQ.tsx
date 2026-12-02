@@ -6,39 +6,39 @@ import { Reveal } from "@/components/Reveal";
 const faqs = [
   {
     q: "What services do you offer?",
-    a: "I specialize in end-to-end product design for complex enterprise workflows, from problem framing and research through interaction design, UI, reusable patterns, and implementation detail. I also build React and TypeScript components and explore AI-assisted experiences.",
+    a: "I work on enterprise product design, from early problem framing and research through interaction design and implementation. I also build React and TypeScript components and work on AI-assisted products.",
   },
   {
     q: "How does the design process work?",
-    a: "I start with the user's decision, the business context, and the constraints. I map the workflow, compare interaction approaches, prototype the critical paths, and document states and edge cases for delivery. AI can help explore and implement ideas, but design choices still need evidence and human judgment.",
+    a: "I start by understanding what people need to do and what constraints the product has. Then I map the workflow, test important interactions, and document the states engineers need to build. I use AI to explore ideas, but decisions still need evidence and judgment.",
   },
   {
     q: "What kinds of roles are you looking for?",
-    a: "I am seeking staff-level design individual-contributor, hands-on UX lead, and Product Owner opportunities where problem framing and end-to-end delivery matter. My AI-first design practice remains central. Independently building UX Architect adds a concrete example of product definition, implementation, and operational decision-making.",
+    a: "I am looking for staff-level individual contributor, hands-on UX lead, and Product Owner roles. Building UX Architect gave me a chance to take a product from definition through implementation, including the operational decisions behind it.",
   },
   {
     q: "What makes you a fit for Product Owner opportunities?",
-    a: "I independently designed and built UX Architect, defining its experience, connecting the AI service, and accounting for generation costs, usage limits, sample access, and failure states. That is hands-on product ownership beyond UI delivery. I am presenting it as relevant experience for Product Owner roles, not claiming a previous formal Product Owner title or team backlog-management experience.",
+    a: "I designed and built UX Architect, including its user flow, AI connection, usage limits, sample mode, and error states. It is an example of product ownership through delivery. I have not held a formal Product Owner title or managed a team backlog.",
   },
   {
     q: "How should I read the outcomes in your case studies?",
-    a: "I distinguish what the design demonstrates from what has been measured. The CCS+ time-reduction figure is an estimate based on pilot feedback, not a controlled benchmark. Axiom CI's queue counts describe the screens shown, not proven adoption or financial recovery. Each study includes evidence limits and a proposed measurement plan.",
+    a: "I separate what the designs show from what has been measured. The CCS+ time reduction is an estimate from pilot feedback, not a controlled benchmark. Axiom CI's queue counts are example screen data, not evidence of adoption or recovered revenue. Each study explains what I would measure next.",
   },
   {
     q: "How long does a project usually take?",
-    a: "It depends on scope. A focused feature redesign can take 2–4 weeks. A full product design system or platform redesign typically runs 2–4 months. I work in agile sprints and can adapt to your team's cadence.",
+    a: "It depends on the work. A focused feature redesign may take two to four weeks; a larger product or platform redesign can take two to four months. I can adapt to your team's schedule.",
   },
   {
     q: "Do you require visa sponsorship?",
-    a: "Yes, I am currently on an E3 visa and require sponsorship to engage in a long-term employment relationship. I am well-versed in the E3 process and can provide the necessary documentation to make the sponsorship transition straightforward for your legal team.",
+    a: "Yes. I currently hold an E-3 visa and need sponsorship for long-term employment. I can provide the information and documents needed to discuss the process.",
   },
   {
     q: "Are you available for contract or full-time roles?",
-    a: "I am available for immediate contract engagements via my existing employer (Corp-to-Corp), and I am also actively seeking full-time W-2 opportunities that can provide E3 visa sponsorship, for which I can provide all necessary documentation to facilitate a seamless transition.",
+    a: "I am available for contract work through my current employer on a Corp-to-Corp basis. I am also looking for full-time W-2 roles that can sponsor my E-3 visa.",
   },
   {
     q: "How do you handle onboarding for remote roles?",
-    a: "I have extensive experience working remotely for enterprise organizations like United Airlines and Quest Diagnostics. I am fully equipped to integrate into your existing Agile workflows and communication tools (Jira, Confluence, Slack) from day one, ensuring minimal downtime during the onboarding and sponsorship process.",
+    a: "I have worked remotely with enterprise teams, including United Airlines and Quest Diagnostics. I am familiar with tools such as Jira, Confluence, and Slack and can adapt to the team's existing workflow.",
   },
 ];
 
@@ -60,7 +60,7 @@ export function FAQ() {
                 <em className="italic text-[var(--accent-light)]">Questions</em>
               </h2>
               <p className="text-[15px] text-[var(--ink2)] leading-relaxed">
-                A quick guide to my process and engagement options. Have a question that isn&apos;t covered here? Contact me directly to discuss your specific requirements.
+                Here are a few answers about my work and the roles I&apos;m looking for. If you have another question, get in touch.
               </p>
             </Reveal>
           </div>

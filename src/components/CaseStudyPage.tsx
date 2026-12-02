@@ -182,7 +182,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               Ownership &amp; Product Judgment
             </p>
             <h2 id="ownership-title" className="mb-8 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
-              Beyond the individual screen.
+              From screens to workflow decisions.
             </h2>
           </Reveal>
           <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
@@ -201,10 +201,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ 01 CONTEXT ═══ */}
       {contextSection && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="context">
-          <div className="max-w-[var(--max-w-narrow)] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                {contextSection.number} — {contextSection.label}
+                {contextSection.number} / {contextSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
@@ -215,7 +215,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {contextSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{contextSection.titleAccent}</em>
                 )}
-                <br />{study.contextTail ?? "Every scheduling decision they make."}
+                {study.contextTail && <><br />{study.contextTail}</>}
               </h2>
             </Reveal>
 
@@ -236,7 +236,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     &ldquo;{contextSection.quote.text}&rdquo;
                   </p>
                   <cite className="text-[11px] tracking-[0.08em] uppercase text-white/40 relative z-10">
-                    — {contextSection.quote.cite}
+                    Source: {contextSection.quote.cite}
                   </cite>
                 </div>
               </Reveal>
@@ -274,21 +274,21 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ BEFORE & AFTER ═══ */}
       {study.beforeAfter && study.beforeAfter.length > 0 && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)] relative" id="before-after" style={{ background: 'linear-gradient(160deg, #E3F0FC 0%, #F0F7FD 40%, #EAF2FB 100%)' }}>
-          <div className="max-w-[760px] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                03 — Before / After
+                03 / Before and after
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
             <Reveal delay={1}>
               <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
-                From legacy chaos<br />to <em className="italic text-[var(--accent)]">structured clarity.</em>
+                The older tools and <em className="italic text-[var(--accent)]">the redesign.</em>
               </h2>
             </Reveal>
             <Reveal delay={2}>
               <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5">
-                The three core screens from the legacy tools, paired with the CCS+ redesigns. The contrast makes the scope of the problem impossible to miss.
+                These screens show how the older tools worked and what changed in CCS+.
               </p>
             </Reveal>
           </div>
@@ -398,10 +398,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ 02 RESEARCH ═══ */}
       {researchSection && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="research">
-          <div className="max-w-[var(--max-w-narrow)] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                {researchSection.number} — {researchSection.label}
+                {researchSection.number} / {researchSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
@@ -412,7 +412,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {researchSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{researchSection.titleAccent}</em>
                 )}
-                <br />{study.researchTail ?? "It was dread."}
+                {study.researchTail && <><br />{study.researchTail}</>}
               </h2>
             </Reveal>
 
@@ -486,10 +486,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 <p className="font-[family-name:var(--font-instrument-serif)] text-[22px] sm:text-[28px] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
                   {activeTabData?.title ?? (
                     <>
-                      {activeTab === "problem" && "The problem was trust, not confusion"}
-                      {activeTab === "solution" && "Persistent context, inline clarity, visual hierarchy"}
-                      {activeTab === "challenge" && "Enterprise constraints shaped every decision"}
-                      {activeTab === "summary" && "A more coherent scheduling workflow"}
+                      {activeTab === "problem" && "Pilots knew the tools, but did not trust them"}
+                      {activeTab === "solution" && "Keep trip details and schedule context in view"}
+                      {activeTab === "challenge" && "The redesign had to fit existing rules and systems"}
+                      {activeTab === "summary" && "What changed in the scheduling workflow"}
                     </>
                   )}
                 </p>
@@ -497,13 +497,13 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   {activeTabData?.body ?? (
                     <>
                       {activeTab === "problem" &&
-                        "10,000+ pilots using a scheduling app they dreaded. Legacy tools forced daily context-switching between two completely siloed systems. The Trade Center had no information hierarchy, no filter memory, no deadhead clarity, and no bid-period context."}
+                        "Pilots used two separate legacy tools and had to reset their filters each day. Trip details, deadhead status, and the wider bid-period context were also difficult to see."}
                       {activeTab === "solution" &&
-                        "Persistent filters eliminate daily setup ritual. Inline trip expansion removes navigation anxiety. Color-coded DH badges solve 18-month complaint. Bid-period context surfaces schedule conflicts before action."}
+                        "The redesign adds profile-based filters, expandable trip details, clearer deadhead labels, and a view of the full bid period."}
                       {activeTab === "challenge" &&
-                        "Built on an established design system across 12+ apps. Complex FAA/union business rules enforced in real-time. Compressed 2-week sprint cycles. Zero downtime tolerance for 10,000+ daily users."}
+                        "The work had to fit United's shared design system, follow FAA and union rules, ship in two-week sprints, and avoid downtime for pilots using the service."}
                       {activeTab === "summary" &&
-                        "The redesign connects profile-based filters, inline inspection, clearer deadhead indicators, and shared configuration patterns. Pilot feedback informs the story; the time-reduction estimate is not a controlled performance benchmark."}
+                        "The redesign brings together profile-based filters, trip details, deadhead indicators, and shared settings. The estimated time reduction comes from pilot feedback, not a controlled benchmark."}
                     </>
                   )}
                 </p>
@@ -547,7 +547,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         <div className="w-2 h-2 rounded-full bg-[#28C840]" />
                       </div>
                       <span className="text-[11px] font-[family-name:var(--font-dm-mono)] text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
-                        {activeTab === "solution" ? "ccsplus.ual.com / trade-center / trips" : "Category Summary — March bid period"}
+                        {activeTab === "solution" ? "ccsplus.ual.com / trade-center / trips" : "Category Summary / March bid period"}
                       </span>
                     </div>
                     <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
@@ -562,7 +562,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
                       <p className="text-[12px] text-[var(--ink3)] leading-relaxed">
                         {activeTab === "solution" && <><strong>CCS+ Trade Board:</strong> 217 trips, scannable in seconds. Block, TAFB, pay, layovers all visible per row. RT and DH badges immediately distinguish trip types.</>}
-                        {activeTab === "summary" && <><strong>Category Summary Gantt:</strong> Full bid-period context. BLK 50:22 &middot; TAFB 163:32 &middot; LPV $35,919 — all live as pilots evaluate trades.</>}
+                        {activeTab === "summary" && <><strong>Category Summary Gantt:</strong> Full bid-period view. BLK 50:22 &middot; TAFB 163:32 &middot; LPV $35,919. Totals update as pilots evaluate trades.</>}
                       </p>
                     </div>
                   </>
@@ -576,10 +576,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ 04 PROCESS ═══ */}
       {processSection && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="process">
-          <div className="max-w-[var(--max-w-narrow)] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                {processSection.number} — {processSection.label}
+                {processSection.number} / {processSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
@@ -630,10 +630,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ 05 DECISIONS ═══ */}
       {decisionsSection && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="decisions">
-          <div className="max-w-[var(--max-w-narrow)] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                {decisionsSection.number} — {decisionsSection.label}
+                {decisionsSection.number} / {decisionsSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
@@ -723,10 +723,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       {/* ═══ 06 CONSTRAINTS ═══ */}
       {constraintsSection && (
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]">
-          <div className="max-w-[var(--max-w-narrow)] mx-auto px-4 sm:px-6 md:px-14">
+          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
               <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
-                {constraintsSection.number} — {constraintsSection.label}
+                {constraintsSection.number} / {constraintsSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>

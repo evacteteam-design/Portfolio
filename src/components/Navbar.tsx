@@ -45,7 +45,7 @@ export function Navbar() {
           : "bg-transparent"
       }`}
     >
-      {/* Gradient behind nav — full top strip + stronger top-right corner */}
+      {/* Gradient behind nav: full top strip with extra contrast at the top-right. */}
       {!scrolled && (
         <>
           <div

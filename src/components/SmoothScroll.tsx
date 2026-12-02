@@ -9,8 +9,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const reduceMotion = usePrefersReducedMotion();
 
-  // Fires synchronously BEFORE the browser paints — guarantees scroll
-  // is at 0 before the user ever sees the new page.
+  // Reset scroll before the browser paints the new page.
   useLayoutEffect(() => {
     if (window.location.hash) return;
 

@@ -135,7 +135,7 @@ const sampleBrief: UXArchitectureResponse = {
   valueProposition:
     "Help dog owners confidently find and coordinate trusted neighborhood care.",
   researchNote:
-    "Sample preview only. These AI-style personas and journey assumptions are illustrative and need validation with real users.",
+    "This sample is illustrative. The personas and journey are assumptions, not findings from user research.",
   personas: [
     {
       archetype: "The time-pressed commuter",
@@ -1074,9 +1074,8 @@ export function UXArchitectPage() {
               UX Strategy &amp; Wireframe Architect
             </h1>
             <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">
-              Talk through a product idea or a problem you&apos;re stuck on. Get a straight answer,
-              then a testable UX starting point: audience hypotheses, an end-to-end journey, and
-              annotated wireframe blueprints for a solution.
+              Describe a product idea or a problem you&apos;re working through. Get a direct answer,
+              audience hypotheses, a user journey, and wireframe blueprints to help explore what to build.
             </p>
             <p className="mt-4 max-w-2xl text-xs leading-relaxed text-white/70 sm:text-sm">
               Independently designed and built by Akhil Vanga.{" "}

@@ -202,7 +202,7 @@ export default function HomePage() {
   return (
     <>
       {/* ═══════════════════════════════════════════════════
-          HERO — Dark, dramatic, matching Framer
+          HERO: dark introduction
           ═══════════════════════════════════════════════════ */}
       <section
         ref={heroRef}
@@ -234,7 +234,7 @@ export default function HomePage() {
 
         {/* Cinematic overlay: dark left where text lives, fades right so landscape shows */}
         <div className="absolute inset-0" style={{ background: `linear-gradient(105deg, rgba(5,8,18,0.88) 0%, rgba(5,8,18,0.72) 38%, rgba(5,8,18,0.30) 62%, rgba(5,8,18,0.10) 100%)` }} />
-        {/* Bottom vignette — taller so stats in mid-section are covered */}
+        {/* Bottom vignette covers the lower part of the background. */}
         <div className="absolute inset-0" style={{ background: `linear-gradient(to top, rgba(5,8,18,0.88) 0%, rgba(5,8,18,0.60) 28%, rgba(5,8,18,0.20) 50%, transparent 65%)` }} />
         <div className="hero-light-source" aria-hidden="true" />
         <div className="hero-light-rays" aria-hidden="true" />
@@ -277,7 +277,7 @@ export default function HomePage() {
           {/* Identity and actions stay separate from the experience summary. */}
           <div className="hero-anim-3 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
 
-            {/* Left — name, title, CTAs */}
+            {/* Left: name, title, and links */}
             <div className="flex min-w-0 flex-col gap-6">
               <div>
                 <p className="text-white text-[22px] sm:text-[28px] md:text-[32px] font-semibold leading-tight tracking-tight mb-1">
@@ -317,7 +317,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Right — experience and focus */}
+            {/* Right: experience and focus */}
             <dl className="min-w-0 divide-y divide-white/15 border-y border-white/15">
               {[
                 { value: "12+ years", label: "Experience" },
@@ -345,7 +345,7 @@ export default function HomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          WHAT I CAN DO FOR YOU — Capability tabs
+          HOW I WORK: capability tabs
           ═══════════════════════════════════════════════════ */}
       <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full pointer-events-none opacity-30" style={{ background: 'radial-gradient(circle, rgba(75,163,227,0.15) 0%, transparent 70%)' }} />
@@ -358,10 +358,9 @@ export default function HomePage() {
 
           <Reveal delay={1}>
             <p className="text-[14px] sm:text-[16px] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
-              I am an AI-first product designer with over 12 years of experience across aviation,
-              healthcare, and government. I combine end-to-end UX ownership, AI-assisted workflows,
-              and front-end development to turn complex problems into working experiences.
-              Try UX Architect to see that approach in action, or explore the decisions behind my enterprise work.
+              For more than 12 years, I&apos;ve designed products across aviation, healthcare, and
+              government. I work across research, interaction design, and front-end development,
+              and I use AI where it helps solve a real product problem.
             </p>
           </Reveal>
 
@@ -436,10 +435,9 @@ export default function HomePage() {
               From idea to a working <em className="italic text-[var(--accent)]">AI product.</em>
             </h2>
             <p className="mb-8 max-w-3xl text-[14px] leading-[1.85] text-[var(--ink2)] sm:text-[16px]">
-              I independently designed and built UX Architect, taking responsibility for what the
-              tool does, how people use it, and how the experience connects to an AI service.
-              It demonstrates product ownership beyond the interface: defining scope, delivering
-              a usable product, and balancing utility with operational constraints.
+              I designed and built UX Architect, from deciding what it should do to connecting it
+              to an AI service. The project includes the interface, the generation flow, and the
+              practical limits needed to run it.
             </p>
           </Reveal>
 
@@ -447,15 +445,15 @@ export default function HomePage() {
             {[
               {
                 title: "Product definition",
-                body: "I scoped a focused path from an idea or problem to a quick answer, audience hypotheses, a user journey, and wireframe blueprints. The experience labels generated material as a starting point to validate, not completed research.",
+                body: "I kept the flow focused: start with an idea or problem, get a short answer, then review audience hypotheses, a journey, and wireframe blueprints. The brief is a starting point to test, not a substitute for research.",
               },
               {
                 title: "End-to-end delivery",
-                body: "I connected the input flow, AI-service integration, structured output, sample preview, and Markdown and JSON exports. The live tool makes the product decisions inspectable, rather than leaving them in a presentation.",
+                body: "I built the input flow, connected the AI service, and added structured results, a sample brief, and Markdown and JSON exports. You can try the product instead of relying on a slide deck.",
               },
               {
                 title: "Operational judgment",
-                body: "The product includes per-visitor usage limits, a shared daily generation budget, production bot verification, and explicit error states. A sample brief remains available without generating new AI output.",
+                body: "I added per-visitor limits, a daily generation cap, bot checks in production, and clear error messages. You can also explore a sample without generating anything.",
               },
             ].map((item, i) => (
               <Reveal key={item.title} delay={i + 1} className="h-full">
@@ -470,10 +468,9 @@ export default function HomePage() {
           <Reveal>
             <div className="mt-8 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
               <p className="max-w-2xl text-[14px] leading-[1.85] text-[var(--ink2)]">
-                This hands-on ownership is the foundation I bring to Product Owner opportunities,
-                alongside senior design and UX leadership roles. My next validation priority is
-                whether people can turn a generated brief into a useful next step; product adoption
-                and business impact are not yet established here.
+                I&apos;m looking for Product Owner, senior design, and hands-on UX lead roles. The
+                next step for UX Architect is to test whether people can turn a generated brief
+                into useful work. Adoption and business impact have not been measured.
               </p>
               <Link
                 href="/ux-architect"
@@ -488,12 +485,12 @@ export default function HomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          ABOUT ME — With animated counters
+          ABOUT ME: experience and background
           ═══════════════════════════════════════════════════ */}
       <section id="about" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden" style={{ background: 'linear-gradient(160deg, #E3F0FC 0%, #F0F7FD 40%, #EAF2FB 100%)' }}>
         <div className="max-w-[var(--max-w)] mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-16 lg:gap-24">
-            {/* Left — text */}
+            {/* Left: introduction */}
             <div>
               <Reveal>
                 <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-light)] mb-4">
@@ -509,21 +506,18 @@ export default function HomePage() {
 
               <Reveal delay={2}>
                 <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-6">
-                  I&apos;m a UX and product designer based in Sacramento, California. I combine
-                  AI-first product thinking with hands-on UX and front-end development. Through
-                  projects such as Axiom CI and the live UX Architect tool, I design intelligent
-                  experiences that make complex work clearer while keeping people in control.
+                  I&apos;m a UX and product designer in Sacramento, California. I work on enterprise
+                  tools and AI-assisted products, with a focus on making complex tasks easier to
+                  understand and leaving important decisions with the people who use them.
                 </p>
               </Reveal>
 
               <Reveal delay={3}>
                 <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-10">
-                  With more than 12 years of experience across aviation, healthcare, and government,
-                  I specialize in transforming complex internal tools into cohesive product
-                  experiences. Much of my career has been spent as an individual design owner. I&apos;m
-                  now pursuing staff-level individual contributor, hands-on UX lead, and Product
-                  Owner opportunities where I can apply that end-to-end ownership and systems
-                  thinking at a broader level.
+                  I have more than 12 years of experience across aviation, healthcare, and government.
+                  I&apos;ve often been the individual designer responsible for carrying work from early
+                  discovery through delivery. I&apos;m now looking for staff-level individual contributor,
+                  hands-on UX lead, or Product Owner roles.
                 </p>
               </Reveal>
 
@@ -546,7 +540,7 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            {/* Right — Experience and capabilities */}
+            {/* Right: experience and capabilities */}
             <div className="flex flex-col justify-center">
               <Reveal delay={2}>
                 <ul aria-label="Experience and capabilities" className="grid gap-3">
@@ -578,7 +572,7 @@ export default function HomePage() {
                 </ul>
               </Reveal>
 
-              {/* Portrait photo — blob-clipped */}
+              {/* Portrait photo */}
               <Reveal delay={3}>
                 <div className="mt-4 relative flex items-start justify-center md:justify-start md:-ml-4">
                   {/* Hidden SVG with clip-path definition */}
@@ -615,7 +609,7 @@ export default function HomePage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          DESIGN SYSTEM — Reusable component library
+          DESIGN SYSTEM: reusable component library
           ═══════════════════════════════════════════════════ */}
       <section
         id="design-system"
@@ -633,17 +627,16 @@ export default function HomePage() {
 
             <Reveal delay={1}>
               <h2 className="mb-6 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
-                A design system <em className="italic text-[var(--accent-light)]">made to be reused.</em>
+                A design system <em className="italic text-[var(--accent-light)]">you can build on.</em>
               </h2>
             </Reveal>
 
             <Reveal delay={2}>
               <p className="mb-8 max-w-xl text-[15px] leading-[1.85] text-[var(--ink2)] sm:text-[16px]">
-                Explore a working React + TypeScript library with themeable design tokens, accessible
-                components, live examples, and copyable code. From buttons and form controls to dialogs,
-                navigation, and data tables, the same patterns are ready to adapt to your product.
-                This is a hands-on example of how I turn individual design decisions into shared
-                foundations, with tokens and documented behavior that keep the implementation coherent.
+                This React and TypeScript library includes design tokens, accessible components,
+                live examples, and code you can copy. It covers common patterns such as buttons,
+                forms, dialogs, navigation, and data tables. I built it to show how shared styles
+                and clear component behavior can make a product easier to maintain.
               </p>
             </Reveal>
 
@@ -772,9 +765,9 @@ export default function HomePage() {
 
           <Reveal delay={2}>
             <p className="text-[14px] sm:text-[16px] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
-              Two perspectives on complex enterprise work: making pilot scheduling easier to evaluate,
-              and making AI-assisted commercial review more explainable. Each case study lays out my
-              ownership, key trade-offs, reusable patterns, and the limits of the available evidence.
+              One project focuses on pilot scheduling. The other explores AI-assisted contract and
+              invoice review. Each case study explains my role, the decisions I made, and what the
+              available evidence can and cannot tell us.
             </p>
           </Reveal>
 
@@ -793,7 +786,7 @@ export default function HomePage() {
       <FAQ />
 
       {/* ═══════════════════════════════════════════════════
-          LET'S WORK TOGETHER — Contact form
+          LET'S WORK TOGETHER: contact form
           ═══════════════════════════════════════════════════ */}
       <section
         id="contact"
@@ -833,9 +826,9 @@ export default function HomePage() {
               </Reveal>
               <Reveal delay={2}>
                 <p className="text-[16px] text-white/45 leading-relaxed mb-10">
-                  Looking for a hands-on designer to own a complex problem from framing to delivery?
-                  I&apos;m interested in staff-level design IC, hands-on UX lead, and Product Owner
-                  opportunities across enterprise products, design systems, and responsible AI experiences.
+                  I&apos;m looking for staff-level design, hands-on UX lead, and Product Owner roles.
+                  If you&apos;re working on an enterprise product or an AI experience, I&apos;d be glad to
+                  hear what you&apos;re building.
                 </p>
               </Reveal>
 
@@ -848,7 +841,7 @@ export default function HomePage() {
                     </a>
                   </div>
                   <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-white/25 mb-1.5">Call Today</p>
+                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-white/25 mb-1.5">Phone</p>
                     <a href="tel:+13413457337" className="text-[16px] text-white/80 hover:text-white transition-colors">
                       +1 (341) 345-7337
                     </a>
@@ -857,7 +850,7 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            {/* Right — form */}
+            {/* Right: form */}
             <div>
               <Reveal delay={2}>
                 <form

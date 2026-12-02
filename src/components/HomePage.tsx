@@ -65,7 +65,7 @@ export default function HomePage() {
           />
         </div>
 
-        {/* Dark overlay — fades on scroll */}
+        {/* Dark overlay fades on scroll */}
         <div
           className="absolute inset-0 transition-opacity duration-300"
           style={{
@@ -205,15 +205,14 @@ export default function HomePage() {
               <Reveal delay={2}>
                 <div className="space-y-5 text-[16px] text-[var(--ink2)] leading-[1.85]">
                   <p>
-                    I&apos;m Akhil Vanga — an AI-first product designer who specializes in enterprise UX for
-                    high-stakes internal tools. My work at United Airlines involved designing scheduling
-                    systems used by 10,000+ pilots daily, where every interface decision has real operational
-                    and financial consequences.
+                    I&apos;m Akhil Vanga, a product designer focused on enterprise UX. At United Airlines,
+                    I worked on scheduling tools used by more than 10,000 pilots, where clear information
+                    and reliable interactions matter every day.
                   </p>
                   <p>
-                    I believe the best enterprise design isn&apos;t about visual flair — it&apos;s about building
-                    <strong className="text-[var(--ink)] font-semibold"> systems that earn trust</strong> through
-                    clarity, consistency, and respect for expert users&apos; workflows.
+                    Good enterprise design starts with the work people need to do. I aim to build
+                    <strong className="text-[var(--ink)] font-semibold"> clear, dependable tools</strong> that
+                    fit the way experienced teams work.
                   </p>
                 </div>
               </Reveal>

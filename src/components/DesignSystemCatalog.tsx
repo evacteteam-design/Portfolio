@@ -331,11 +331,11 @@ export function DesignSystemCatalog() {
             <div className="max-w-3xl">
               <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8DCEFF]">Akhil Vanga · Open design system</p>
               <h1 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2.8rem,7vw,5.5rem)] leading-[0.98] tracking-[-0.04em]">
-                Designed once.<br /><em className="font-normal text-[#8DCEFF]">Built to be reused.</em>
+                Reusable components.<br /><em className="font-normal text-[#8DCEFF]">Ready for your product.</em>
               </h1>
               <p className="mt-5 max-w-2xl text-[14px] leading-[1.8] text-white/65 sm:text-[16px]">
-                A themeable React + TypeScript component library, with accessible defaults and live examples.
-                Explore the building blocks, inspect the props, and bring the same system into your product.
+                A React and TypeScript component library with themeable styles, accessible defaults,
+                and live examples. Browse the components, check their props, and adapt them to your product.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
