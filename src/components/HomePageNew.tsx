@@ -299,6 +299,12 @@ export default function HomePage() {
                   Try UX Architect
                   <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
+                <Link
+                  href="/design-system"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-white backdrop-blur-sm transition-all duration-300 hover:border-white/50 hover:bg-white/20 sm:px-7 sm:py-3.5 sm:text-[13px]"
+                >
+                  Design System
+                </Link>
                 <a
                   href="#work"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-[12px] font-semibold tracking-[0.04em] text-white backdrop-blur-sm transition-all duration-300 hover:border-white/50 hover:bg-white/20 sm:px-7 sm:py-3.5 sm:text-[13px]"
