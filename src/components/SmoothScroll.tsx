@@ -34,7 +34,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       if (!(e.target instanceof Element)) return;
       const anchor = e.target.closest<HTMLAnchorElement>("a[href]");
-      if (!anchor || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+      if (!anchor || anchor.hasAttribute("download") || anchor.hasAttribute("data-native-scroll") || (anchor.target && anchor.target !== "_self")) return;
 
       const url = new URL(anchor.href);
       if (url.origin !== window.location.origin || url.pathname !== pathname || url.search !== window.location.search) return;

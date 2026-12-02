@@ -99,6 +99,7 @@ export function FAQ() {
                     </button>
                     <div
                       id={`faq-answer-${i}`}
+                      aria-hidden={openIndex !== i}
                       className={`grid transition-[grid-template-rows] duration-400 ease-[var(--ease-out-expo)] ${
                         openIndex === i ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
                       }`}

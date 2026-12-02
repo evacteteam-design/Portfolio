@@ -370,7 +370,7 @@ export default function HomePage() {
         <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full pointer-events-none opacity-30" style={{ background: 'radial-gradient(circle, rgba(75,163,227,0.15) 0%, transparent 70%)' }} />
         <div className="max-w-[var(--max-w)] mx-auto relative z-10">
           <Reveal>
-            <h2 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-light)] mb-4">
+            <h2 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
               How I Approach Complex Work
             </h2>
           </Reveal>
@@ -526,14 +526,14 @@ export default function HomePage() {
             {/* Left: introduction */}
             <div>
               <Reveal>
-                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-light)] mb-4">
+                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
                   About Me
                 </p>
               </Reveal>
 
               <Reveal delay={1}>
                 <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
-                  Hi, I&apos;m <em className="italic text-[var(--accent-light)]">Akhil.</em>
+                  Hi, I&apos;m <em className="italic text-[var(--accent)]">Akhil.</em>
                 </h2>
               </Reveal>
 
@@ -652,7 +652,7 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-[var(--max-w)] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div className="min-w-0">
             <Reveal>
-              <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent-light)]">
+              <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                 Open React component library
               </p>
@@ -660,7 +660,7 @@ export default function HomePage() {
 
             <Reveal delay={1}>
               <h2 className="mb-6 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
-                A design system <em className="italic text-[var(--accent-light)]">you can build on.</em>
+                A design system <em className="italic text-[var(--accent)]">you can build on.</em>
               </h2>
             </Reveal>
 
@@ -677,7 +677,7 @@ export default function HomePage() {
               <div className="flex flex-col gap-4">
                 <a
                   href="/design-system"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--accent-dark)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)] sm:w-fit"
+                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-dark)] px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--black)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-dark)] sm:w-fit"
                 >
                   Explore the design system
                   <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -725,7 +725,7 @@ export default function HomePage() {
       <section id="work" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
         <div className="max-w-[var(--max-w)] mx-auto">
           <Reveal>
-            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-light)] mb-4">
+            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
               Featured Projects
             </p>
           </Reveal>
@@ -733,7 +733,7 @@ export default function HomePage() {
           <Reveal delay={1}>
             <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
               Case studies in{" "}
-              <em className="italic text-[var(--accent-light)]">enterprise UX.</em>
+              <em className="italic text-[var(--accent)]">enterprise UX.</em>
             </h2>
           </Reveal>
 

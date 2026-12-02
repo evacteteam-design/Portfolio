@@ -31,11 +31,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
       setProgress(Math.min(pct, 100));
 
-      const heroEl = document.getElementById("cs-hero");
-      if (heroEl) {
-        setNavMode(window.scrollY > heroEl.offsetHeight - 80 ? "page" : "hero");
-      }
+      setNavMode(window.scrollY > 40 ? "page" : "hero");
     };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
@@ -83,7 +81,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               key={id}
               href={`#${id}`}
               className={`text-[11px] font-medium tracking-[0.1em] uppercase transition-opacity hover:opacity-50 ${
-                navMode === "hero" ? "text-white/55" : "text-[var(--ink3)]"
+                navMode === "hero" ? "text-white/75" : "text-[var(--ink3)]"
               }`}
             >
               {id === "before-after" ? "Before & After" : id === "impact" ? "Evidence" : id}
@@ -277,7 +275,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   <p className="font-[family-name:var(--font-instrument-serif)] text-[17px] sm:text-[21px] italic text-white leading-relaxed mb-3 relative z-10">
                     &ldquo;{contextSection.quote.text}&rdquo;
                   </p>
-                  <cite className="text-[11px] tracking-[0.08em] uppercase text-white/40 relative z-10">
+                  <cite className="text-[11px] tracking-[0.08em] uppercase text-white/75 relative z-10">
                     Source: {contextSection.quote.cite}
                   </cite>
                 </div>

@@ -866,7 +866,20 @@ export function DataTable<Row extends { id: string | number }>({
                 return (
                   <th key={String(column.key)} scope="col" aria-sort={ariaSort}>
                     {column.sortable === false ? column.header : (
-                      <button className="av-table__sort" type="button" onClick={() => toggleSort(column.key)}>
+                      <button
+                        className="av-table__sort"
+                        type="button"
+                        onClick={() => toggleSort(column.key)}
+                        onFocus={(event) => {
+                          const button = event.currentTarget;
+                          button.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+                          const scroller = button.closest<HTMLDivElement>(".av-data-table__scroll");
+                          const firstHeader = scroller?.querySelector("th:first-child");
+                          if (!scroller || !firstHeader || button.closest("th") === firstHeader) return;
+                          const overlap = firstHeader.getBoundingClientRect().right - button.getBoundingClientRect().left;
+                          if (overlap > 0) scroller.scrollLeft -= overlap + 4;
+                        }}
+                      >
                         {column.header}
                         <span className="av-table__sort-indicator" aria-hidden="true">
                           {activeSort ? (sortDirection === "ascending" ? <ArrowUp size="1em" /> : <ArrowDown size="1em" />) : <ArrowUpDown size="1em" />}

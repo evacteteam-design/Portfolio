@@ -640,7 +640,7 @@ export function DesignSystemCatalog() {
                 </p>
               </div>
             </div>
-            <p className="mt-4 text-[10px] leading-relaxed text-white/40">
+            <p className="mt-4 text-[10px] leading-relaxed text-white/75">
               The catalog currently documents 30 components and patterns. The repository package includes CSS tokens and TypeScript declarations when built.
               Specialized charts, rich text editors, and advanced data-grid features can be added as separately tested modules.
             </p>

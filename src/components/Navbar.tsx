@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 export function Navbar() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const onScroll = () => {
@@ -19,7 +22,10 @@ export function Navbar() {
   useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setMenuOpen(false);
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
     };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
@@ -33,6 +39,8 @@ export function Navbar() {
     { label: "UX Architect", href: "/ux-architect" },
     { label: "Contact", href: "/#contact" },
   ];
+
+  if (pathname.startsWith("/work/")) return null;
 
   return (
     <nav
@@ -87,13 +95,14 @@ export function Navbar() {
       </div>
 
       <button
+        ref={menuButtonRef}
         type="button"
         className={`relative grid h-10 w-10 place-items-center rounded-lg transition-colors sm:hidden ${
           showLight ? "text-white hover:bg-white/10" : "text-[var(--ink)] hover:bg-black/5"
         }`}
         aria-label={menuOpen ? "Close navigation" : "Open navigation"}
         aria-expanded={menuOpen}
-        aria-controls="mobile-navigation"
+        aria-controls={menuOpen ? "mobile-navigation" : undefined}
         onClick={() => setMenuOpen((open) => !open)}
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">

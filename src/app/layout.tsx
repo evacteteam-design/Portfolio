@@ -78,8 +78,15 @@ export default function RootLayout({
       </head>
       <body>
         <SmoothScroll>
+          <a
+            href="#main-content"
+            data-native-scroll
+            className="fixed left-4 top-4 z-[10000] -translate-y-[200%] rounded-md bg-[#0B1929] px-4 py-3 text-sm font-semibold text-white focus:translate-y-0 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-white"
+          >
+            Skip to main content
+          </a>
           <Navbar />
-          <main>{children}</main>
+          <main id="main-content" tabIndex={-1}>{children}</main>
           <Footer />
         </SmoothScroll>
       </body>

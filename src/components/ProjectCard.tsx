@@ -32,7 +32,7 @@ export function ProjectCard({ project, index }: { project: CaseStudy; index: num
               <p className="font-[family-name:var(--font-instrument-serif)] text-white text-2xl sm:text-3xl md:text-4xl italic opacity-90">
                 {project.title}
               </p>
-              <p className="text-white/40 text-sm mt-3">
+              <p className="text-white/75 text-sm mt-3">
                 {project.client} · {project.year}
               </p>
             </div>
@@ -86,7 +86,7 @@ export function ProjectCard({ project, index }: { project: CaseStudy; index: num
             </div>
 
             {/* Arrow */}
-            <div className="mt-6 flex items-center gap-2 text-[12px] font-medium tracking-[0.06em] uppercase text-[var(--accent-light)] group-hover:gap-3 transition-all">
+            <div className="mt-6 flex items-center gap-2 text-[12px] font-medium tracking-[0.06em] uppercase text-[var(--accent)] group-hover:gap-3 transition-all">
               Read case study
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="transition-transform duration-300 group-hover:translate-x-1">
                 <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
