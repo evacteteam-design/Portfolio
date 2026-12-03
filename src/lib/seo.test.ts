@@ -33,6 +33,10 @@ describe("search metadata", () => {
     }
     assert.ok(entries.every((entry) => !entry.lastModified));
   });
+
+  it("includes the Pip page in the sitemap", () => {
+    assert.ok(sitemap().some(({ url }) => url === `${SITE_URL}/pip`));
+  });
 });
 
 describe("server-rendered counters", () => {

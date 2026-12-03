@@ -40,6 +40,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Next 16.4+ otherwise writes an AGENTS.md into the repo on every `next dev`.
   agentRules: false,
+  async rewrites() {
+    return [{ source: "/pip", destination: "/pip.html" }];
+  },
   async redirects() {
     return [{
       source: "/:path*",

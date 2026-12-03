@@ -37,6 +37,7 @@ export function Navbar() {
     { label: "About", href: "/#about" },
     { label: "Design System", href: "/design-system" },
     { label: "UX Architect", href: "/ux-architect" },
+    { label: "Pip", href: "/pip" },
     { label: "Contact", href: "/#contact" },
   ];
 
