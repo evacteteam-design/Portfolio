@@ -158,6 +158,52 @@ describe("Pip's world data", () => {
   });
 });
 
+describe("Pip's depth layers", () => {
+  it("projects stable stars at different depths as the camera moves and zooms", () => {
+    const context = {
+      cam: { x: 0, y: 0 }, VX: 600, VY: 400, ZS: 1, cw: 1200, ch: 800,
+      hs: (x: number, y: number) => {
+        const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        return value - Math.floor(value);
+      },
+    };
+    const world = runInNewContext(
+      `${section("const depthProject=", "function drawDepthStars")}\n({depthProject,depthStars,forEachDepthStar})`,
+      context,
+    ) as {
+      depthProject: (x: number, y: number, depth: number) => { x: number; y: number };
+      depthStars: { depth: number; front: boolean }[];
+      forEachDepthStar: (layer: unknown, visit: (point: { x: number; y: number }, choice: number) => void) => void;
+    };
+    const near = world.depthStars.find((layer) => layer.front)!;
+    const far = world.depthStars[0];
+    const positions = (layer: unknown) => {
+      const points = new Map<number, { x: number; y: number }>();
+      world.forEachDepthStar(layer, (point, choice) => points.set(choice, point));
+      return points;
+    };
+    const before = positions(near);
+    assert.ok(before.size > 10);
+    context.cam.x = 40;
+    const after = positions(near);
+    let shared = 0;
+    for (const [id, point] of before) {
+      const moved = after.get(id);
+      if (!moved) continue;
+      assert.ok(Math.abs(moved.x - point.x + 40 * near.depth) < 1e-8);
+      assert.equal(moved.y, point.y);
+      shared++;
+    }
+    assert.ok(shared > 10);
+    assert.ok(near.depth > 1 && far.depth < 1);
+    const nearPoint = world.depthProject(100, 100, near.depth);
+    const farPoint = world.depthProject(100, 100, far.depth);
+    assert.ok(Math.abs(nearPoint.x - context.VX) > Math.abs(farPoint.x - context.VX));
+    context.ZS = 2;
+    assert.equal(world.depthProject(100, 100, near.depth).x - context.VX, 2 * (nearPoint.x - context.VX));
+  });
+});
+
 describe("Pip's space creatures", () => {
   it("gives every creature its own finite motion and renders it as a mesh", () => {
     const { scene: world } = scene();
