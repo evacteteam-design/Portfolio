@@ -85,6 +85,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--g);border:1px solid var(--gb);border-radius:9999px;padding:9px 18px;font-size:13px;color:var(--hud);text-align:center;max-width:min(88vw,430px);opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:4}
 #hint .hint-title,#hint .hint-short{display:none}
 #toast{position:fixed;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:500 14px/1.4 var(--body);background:var(--g);border:1px solid var(--sky);color:var(--hud);border-radius:9999px;padding:9px 18px;text-align:center;max-width:86vw;opacity:0;transition:opacity .8s;pointer-events:none;z-index:8;box-shadow:0 0 28px rgba(124,196,255,.4)}
+@media (min-width:701px){#near.on~#toast{top:calc(132px + env(safe-area-inset-top,0px))}}
 #cap{position:fixed;left:0;top:0;width:min(400px,84vw);padding:12px 18px;border-radius:20px;background:rgba(7,14,36,.82);border:1px solid var(--gb);font:500 16px/1.5 var(--body);color:var(--hud);text-align:center;opacity:0;pointer-events:none;z-index:7;transition:opacity .6s;box-shadow:0 0 40px rgba(124,196,255,.25)}
 #cap.on{opacity:1}
 #tele{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:flex-end;z-index:4;pointer-events:none;opacity:0;transition:opacity 1.4s}
@@ -1026,7 +1027,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  ZS=zoom;VX=cw/2+sx;VY=ch/2+sy;const zs=zoom;
  psx=wx(P.x);psy=wy(P.y);
  // nodes: nearest in range, decay, discovery
- let nb=null,nd=1e9;for(const n of NODES){n.lit=Math.max(0,n.lit-dt*.12);n.fl=Math.max(0,n.fl-dt*1.2);const d=Math.hypot(P.x-n.x,P.y-n.y);if(d<(n.hub?150:95)&&d<nd){nd=d;nb=n}if(started&&!n.seen&&d<(n.hub?130:85)){discover(n);n.fl=1;toast('Topic found: '+n.label,2200);chime(780,.05)}}
+ let nb=null,nd=1e9;for(const n of NODES){n.lit=Math.max(0,n.lit-dt*.12);n.fl=Math.max(0,n.fl-dt*1.2);const d=Math.hypot(P.x-n.x,P.y-n.y);if(d<(n.hub?150:95)&&d<nd){nd=d;nb=n}if(started&&!n.seen&&d<(n.hub?130:85)){discover(n);n.fl=1;chime(780,.05)}}
  if(nb!==nearN){nearN=nb;if(nb&&started){E.near.textContent='Ask about '+nb.label;E.near.classList.add('on');P.wave=1.2;chime(660+nb.hue,.04)}else E.near.classList.remove('on')}
  // thinking: memory scan
  if(thinking){scanT-=dt;if(scanT<=0){scanT=.55;rings.push({x:P.x,y:P.y,r:20,l:1,h:200,big:1});const n=NODES[0|rnd(0,NODES.length)];n.fl=Math.max(n.fl,.8)}if(Math.random()<dt*9)NODES[0|rnd(0,NODES.length)].fl=.9}

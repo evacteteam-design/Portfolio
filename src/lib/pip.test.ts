@@ -100,6 +100,36 @@ function assertSpaced(creatures: Creature[]): void {
   }
 }
 
+describe("Pip topic discovery", () => {
+  it("shows one actionable topic prompt while preserving the all-topics notification", () => {
+    const notifications: string[] = [];
+    const nodes = [
+      { id: "first", label: "First", x: 0, y: 0, hub: true, seen: false, lit: 0, fl: 0, hue: 0 },
+      { id: "second", label: "Second", x: 500, y: 0, hub: false, seen: false, lit: 0, fl: 0, hue: 0 },
+    ];
+    const near = { textContent: "", classList: { add() {}, remove() {} } };
+    const context = {
+      NODES: nodes, P: { x: 0, y: 0, wave: 0 }, dt: 0.016, started: true, nearN: null,
+      E: { near }, seenSet: new Set<string>(), store: { set() {} }, updMem() {},
+      toast: (message: string) => notifications.push(message), chime() {},
+    };
+    const discover = section("function discover(n)", "function updMem()");
+    const update = section(" // nodes: nearest in range, decay, discovery", " // thinking: memory scan");
+    const tick = runInNewContext(`${discover}\n()=>{${update}}`, context) as () => void;
+
+    tick();
+    assert.equal(nodes[0].seen, true);
+    assert.equal(near.textContent, "Ask about First");
+    assert.deepEqual(notifications, []);
+
+    context.P.x = 500;
+    tick();
+    assert.equal(nodes[1].seen, true);
+    assert.equal(near.textContent, "Ask about Second");
+    assert.deepEqual(notifications, ["All topics discovered. Thanks for exploring!"]);
+  });
+});
+
 describe("Pip's knowledge", () => {
   it("answers each star's own question with its distinct topic", () => {
     const { nodes, notes, answer } = knowledge();
