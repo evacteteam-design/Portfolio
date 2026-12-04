@@ -149,12 +149,140 @@ describe("Pip's knowledge", () => {
     assert.equal(answer("any case study on Axiom").primary_star, "axiom-hub");
     assert.doesNotMatch(answer("what is his salary").reply, /address/);
   });
+
+  it("recognizes contracted questions about Pip", () => {
+    const { answer } = knowledge();
+    for (const q of ["whats pip", "what's pip?", "what’s pip?"]) {
+      assert.match(answer(q).reply, /Personal Intelligence Probe/, q);
+    }
+    assert.match(answer("whats pip stand for").reply, /Pip stands for Personal Intelligence Probe/);
+  });
+
+  it("distinguishes Pip's universe from Akhil's games", () => {
+    const { answer } = knowledge();
+    for (const q of ["tell me about this game or universe", "what is this game?", "tell me about Pip's universe"]) {
+      assert.match(answer(q).reply, /interactive space universe/, q);
+      assert.doesNotMatch(answer(q).reply, /Aion/, q);
+    }
+    assert.match(answer("what games does Akhil play?").reply, /Aion 2/);
+    assert.match(answer("tell me about this game Aion").reply, /Aion 2/);
+    assert.match(answer("what does Pip stand for in this game?").reply, /Pip stands for/);
+  });
+
+  it("explains Pip, its capabilities and its space controls", () => {
+    const { answer } = knowledge();
+    assert.match(answer("whos pip?").reply, /Personal Intelligence Probe/);
+    assert.match(answer("who's pip?").reply, /Personal Intelligence Probe/);
+    assert.match(answer("who made Pip?").reply, /created for Akhil Vanga's portfolio/);
+    assert.match(answer("are you an AI?").reply, /built-in notes rather than generating answers with an AI model/);
+    assert.match(answer("what can I ask you?").reply, /ask me about his work/i);
+    assert.match(answer("what does Pip do?").reply, /guides visitors through Akhil's portfolio/);
+    for (const q of ["how do I play?", "how do I fly?"]) {
+      assert.match(answer(q).reply, /hold the sky to fly/i, q);
+    }
+    assert.match(answer("how do I zoom?").reply, /pinch to zoom/i);
+    for (const q of ["what is the black hole?", "what happens when I enter the black hole?"]) {
+      assert.match(answer(q).reply, /reshuffled/, q);
+    }
+    for (const q of ["what are the stars?", "how do I discover topics?"]) {
+      assert.match(answer(q).reply, /stars represent topics/i, q);
+    }
+    assert.match(answer("what are the creatures?").reply, /zodiac/i);
+    assert.match(answer("how do I play Aion?").reply, /Aion 2/);
+    assert.doesNotMatch(answer("who made this game Aion?").reply, /created for Akhil Vanga's portfolio/);
+  });
+
+  it("keeps employers, location and Quest accessibility questions distinct", () => {
+    const { answer } = knowledge();
+    assert.match(answer("where does Akhil work?").reply, /United Airlines/);
+    assert.match(answer("where does he work?").reply, /Quest Diagnostics/);
+    assert.match(answer("where does Akhil live?").reply, /Sacramento/);
+    assert.equal(answer("where does Akhil work at United?").primary_star, "united");
+    const quest = answer("tell me about Quest accessibility");
+    assert.match(quest.reply, /Quest Diagnostics/);
+    assert.match(quest.reply, /accessibility in general/i);
+    assert.match(quest.reply, /do not specify which methods.*Quest/i);
+    assert.deepEqual(Array.from(quest.highlight_stars), ["quest", "accessibility"]);
+    assert.equal(answer("tell me about accesibility").primary_star, "accessibility");
+    assert.equal(answer("what is his home address at Quest?").intent, "off_limits");
+  });
 });
 
 describe("Pip's world data", () => {
   it("keeps the five planets that the black-hole trip reshuffles", () => {
     const planets = runInNewContext(`const SPREAD=1;${section("const PLANETS=[", "/* ---------- sprites")};PLANETS`) as { x: number }[];
     assert.equal(planets.length, 5);
+  });
+});
+
+describe("Pip's music", () => {
+  function fixture() {
+    const button = {
+      textContent: "", attributes: {} as Record<string, string>, onclick: () => {},
+      setAttribute(name: string, value: boolean) { this.attributes[name] = String(value); },
+    };
+    const listeners: Record<string, () => void> = {};
+    const pending: { resolve: () => void; reject: (error: Error) => void }[] = [];
+    const notifications: string[] = [];
+    const gain = () => ({ gain: { value: 0, setTargetAtTime() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} });
+    class FakeAudio {
+      state = "suspended";
+      currentTime = 0;
+      sampleRate = 4;
+      destination = {};
+      onstatechange: (() => void) | null = null;
+      createGain() { return gain(); }
+      createDynamicsCompressor() { return { threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, connect() {} }; }
+      createConvolver() { return { buffer: null, connect() {} }; }
+      createBuffer() { return { getChannelData: () => new Float32Array(10) }; }
+      createOscillator() { return { type: "", frequency: { value: 0 }, connect() {}, start() {}, stop() {} }; }
+      resume() { return new Promise<void>((resolve, reject) => pending.push({ resolve, reject })); }
+      changeState(state: string) { this.state = state; this.onstatechange?.(); }
+    }
+    const document = { hidden: false, addEventListener: (name: string, callback: () => void) => { listeners[name] = callback; } };
+    const api = runInNewContext(
+      `${section("let AC,master", "/* ---------- voice ---------- */")}\n({setSound,context:()=>AC})`,
+      { window: { AudioContext: FakeAudio }, document, $: () => button, setTimeout: () => 1, clearTimeout() {}, toast: (message: string) => notifications.push(message), console: { error() {} } },
+    ) as { setSound: (on: boolean) => void; context: () => FakeAudio };
+    return { api, button, document, listeners, pending, notifications };
+  }
+
+  it("offers a retry when audio is interrupted and resumes on return", async () => {
+    const f = fixture();
+    f.api.setSound(true);
+    assert.equal(f.button.textContent, "Music: Resume");
+    f.api.context().changeState("running");
+    f.pending[0].resolve();
+    await Promise.resolve();
+    assert.equal(f.button.textContent, "Music: On");
+    assert.equal(f.button.attributes["aria-pressed"], "true");
+    f.api.context().changeState("interrupted");
+    assert.equal(f.button.textContent, "Music: Resume");
+    assert.equal(f.button.attributes["aria-pressed"], "false");
+    f.listeners.visibilitychange();
+    assert.equal(f.pending.length, 2);
+    f.button.onclick();
+    assert.equal(f.pending.length, 3);
+    f.api.context().changeState("running");
+    f.pending[2].resolve();
+    await Promise.resolve();
+    assert.equal(f.button.textContent, "Music: On");
+    f.button.onclick();
+    f.pending[1].resolve();
+    await Promise.resolve();
+    assert.equal(f.button.textContent, "Music: Off");
+  });
+
+  it("reports resume failures and leaves the control available to retry", async () => {
+    const f = fixture();
+    f.api.setSound(true);
+    f.pending[0].reject(new Error("not allowed"));
+    await Promise.resolve();
+    await Promise.resolve();
+    assert.equal(f.button.textContent, "Music: Off");
+    assert.match(f.notifications[0], /unable to start music/i);
+    f.button.onclick();
+    assert.equal(f.pending.length, 2);
   });
 });
 

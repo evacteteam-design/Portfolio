@@ -51,9 +51,7 @@ button.pri:hover{background:#fff;border-color:#fff}
 #mnav a{display:block;padding:14px 16px;border-radius:10px;font-size:12px;letter-spacing:.08em;color:#fff}
 #mnav a:hover,#mnav a[aria-current=page]{background:rgba(255,255,255,.1)}
 #mnav a:focus-visible{outline:2px solid #fff;outline-offset:-2px;box-shadow:inset 0 0 0 4px #0f64aa}
-@media (min-width:640px){#nav{height:64px;padding:0 max(24px,env(safe-area-inset-right,0px)) 0 max(24px,env(safe-area-inset-left,0px))}#nav .links{display:flex;gap:22px}#nav #menu,#mnav{display:none}}
-@media (min-width:1024px){#nav .links{gap:28px}}
-@media (min-width:768px){#nav{padding:0 max(56px,env(safe-area-inset-right,0px)) 0 max(56px,env(safe-area-inset-left,0px))}}
+@media (min-width:1024px){#nav{height:64px;padding:0 max(56px,env(safe-area-inset-right,0px)) 0 max(56px,env(safe-area-inset-left,0px))}#nav .links{display:flex;gap:28px}#nav #menu,#mnav{display:none}}
 /* boot overlay */
 .ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 28% 45%,rgba(11,25,41,.78),rgba(5,8,18,.95));z-index:10;overflow:auto;transition:opacity 1.4s var(--expo),visibility 0s linear 1.4s}
 .ov.off{opacity:0;visibility:hidden;pointer-events:none}
@@ -85,6 +83,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #near.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .5s var(--expo),transform .5s var(--expo)}
 #near:hover{background:#fff;border-color:#fff}
 #hint{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--g);border:1px solid var(--gb);border-radius:9999px;padding:9px 18px;font-size:13px;color:var(--hud);text-align:center;max-width:min(88vw,430px);opacity:0;transition:opacity 1.2s;pointer-events:none;z-index:4}
+#hint .hint-title,#hint .hint-short{display:none}
 #toast{position:fixed;top:calc(76px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);font:500 14px/1.4 var(--body);background:var(--g);border:1px solid var(--sky);color:var(--hud);border-radius:9999px;padding:9px 18px;text-align:center;max-width:86vw;opacity:0;transition:opacity .8s;pointer-events:none;z-index:8;box-shadow:0 0 28px rgba(124,196,255,.4)}
 #cap{position:fixed;left:0;top:0;width:min(400px,84vw);padding:12px 18px;border-radius:20px;background:rgba(7,14,36,.82);border:1px solid var(--gb);font:500 16px/1.5 var(--body);color:var(--hud);text-align:center;opacity:0;pointer-events:none;z-index:7;transition:opacity .6s;box-shadow:0 0 40px rgba(124,196,255,.25)}
 #cap.on{opacity:1}
@@ -99,7 +98,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #chat button{font:600 13px/1.4 var(--body);letter-spacing:0;color:#162a42;background:#fff;border:1px solid #c8dcf0;border-radius:12px;padding:0;box-shadow:none}
 #chat button:hover{background:#eaf2fb;border-color:#0f64aa;box-shadow:none}
 #chat :focus-visible{outline:2px solid #fff;outline-offset:2px;box-shadow:0 0 0 4px #0f64aa}
-#chat header{display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:linear-gradient(180deg,#f6faff,#fff);border-bottom:1px solid #e3eef8}
+#chat header{flex:none;display:flex;align-items:center;gap:12px;padding:14px 14px 14px 16px;background:linear-gradient(180deg,#f6faff,#fff);border-bottom:1px solid #e3eef8}
 #chat.min header{border-bottom:0;cursor:pointer}
 #chat header b{display:block;font:500 21px/1.05 var(--head);letter-spacing:-.01em;color:#0b1929}
 #stat{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:12px;color:#4a6580}
@@ -109,7 +108,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #chat header div{flex:1;min-width:0}
 .av{flex:none;width:46px;height:46px;padding:5px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fff4f9,#eaf2fb 75%);border:1px solid #c8dcf0}
 #min{flex:none;width:40px;height:40px;font-size:20px!important;line-height:1}
-#cbody{display:flex;flex-direction:column;min-height:0;flex:1;background:#f6faff}
+#cbody{display:flex;flex-direction:column;min-height:0;flex:1;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;background:#f6faff}
 #chat.min #cbody{display:none}
 #log{flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:12px;min-height:150px;touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b4cde4 transparent}
 .m{max-width:86%;padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap;animation:rise .35s var(--expo)}
@@ -122,7 +121,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #chips[hidden]{display:none}
 #chips .lbl{flex:0 0 100%;margin:0;font:600 11px/1.4 var(--body);letter-spacing:.12em;text-transform:uppercase;color:#4a6580}
 #chips button{flex:none;min-height:36px;padding:7px 13px;font-size:12.5px;font-weight:500;line-height:1.3;color:#0c3a5e;text-align:left;border-radius:999px}
-#form{display:flex;gap:8px;padding:12px 16px;align-items:center;background:#fff;border-top:1px solid #e3eef8}
+#form{flex:none;display:flex;gap:8px;padding:12px 16px;align-items:center;background:#fff;border-top:1px solid #e3eef8}
 #inp{flex:1;min-width:0;height:46px;font:400 14px var(--body);color:#162a42;background:#f6faff;border:1px solid #c8dcf0;border-radius:12px;padding:0 14px;-webkit-user-select:text;user-select:text}
 #inp::placeholder{color:#5b7590}
 #inp:focus{border-color:#0f64aa}
@@ -134,12 +133,21 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #chat #mic[aria-pressed=true]{background:#b42318;border-color:#b42318;color:#fff;animation:pulse 1.2s infinite}
 #mic[aria-pressed=true] .mic-off{display:none}
 #mic[hidden]{display:none}
-.foot{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 16px 14px;background:#fff;font-size:11px;line-height:1.5;color:#4a6580}
+.foot{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:0 16px 14px;background:#fff;font-size:11px;line-height:1.5;color:#4a6580}
 #chat .lnk{padding:6px 12px;font-size:11.5px;border-radius:999px;color:#162a42}
 #chat a.lnk{display:inline-flex;align-items:center;text-decoration:none;background:#fff;border:1px solid #c8dcf0}
 #chat .lnk[aria-pressed=true]{background:#e6f1fb;border-color:#0f64aa;color:#0c3a5e}
 .foot .gr{display:flex;gap:8px;flex-wrap:wrap}
-@media (max-width:700px){#chat{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom,0px));width:auto;max-height:58dvh;border-radius:18px}#log{min-height:96px;padding:12px 12px 6px}#chips{padding:6px 12px 10px;max-height:6.5rem;overflow-y:auto}#form{padding:10px 12px}.foot{padding:0 12px 12px}.back{display:none}#hint{bottom:auto;top:calc(68px + env(safe-area-inset-top,0px))}#tele{bottom:auto;top:calc(66px + env(safe-area-inset-top,0px))}#radar{width:84px;height:84px}#tl{display:none}}
+@media (max-width:700px), (max-height:520px) and (orientation:landscape){#chat{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));width:auto;max-height:min(72dvh,calc(100dvh - 72px));border-radius:18px}#chat header{gap:10px;padding:10px 12px}#chat header b{font-size:19px}.av{width:40px;height:40px}#min{width:44px;height:44px}#log{min-height:64px;padding:12px 12px 6px}#chips{flex:0 1 auto;min-height:0;padding:6px 12px 10px;max-height:6.5rem;overflow-y:auto;touch-action:pan-y}#form{padding:10px 12px}.foot{padding:0 12px 12px}.back{display:none}#hint{bottom:auto;top:calc(68px + env(safe-area-inset-top,0px))}#tele{bottom:auto;top:calc(66px + env(safe-area-inset-top,0px))}#radar{width:84px;height:84px}#tl{display:none}}
+@media (max-width:700px), (max-height:520px) and (orientation:landscape){
+#chat{max-height:min(78dvh,calc(100dvh - 72px))}
+#chat:not(.min){height:min(78dvh,calc(100dvh - 72px))}
+#chips{max-height:4.5rem}
+.foot{gap:5px;padding:0 12px 10px;font-size:10px}
+.foot .gr{width:100%;flex-wrap:nowrap;gap:6px}
+#chat .foot .lnk{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;padding:4px 5px;font-size:10.5px;line-height:1.2;text-align:center}
+#chat #lv[hidden]{display:none}
+}
 /* Map controls and touch layout */
 #zoomc{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(76px + env(safe-area-inset-top,0px));z-index:5;display:flex;flex-direction:column;gap:8px;opacity:0;visibility:hidden;transition:opacity 1.2s}
 #zoomc.on{opacity:1;visibility:visible}
@@ -163,6 +171,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 #cap{font-size:14px;padding:10px 14px}
 }
 @media (max-height:520px) and (orientation:landscape){#tele{display:none}#hint{display:none}}
+@media (max-width:700px){#hint{left:max(12px,env(safe-area-inset-left,0px));right:calc(max(8px,env(safe-area-inset-right,0px)) + 52px);top:calc(160px + env(safe-area-inset-top,0px));bottom:auto;transform:none;width:max-content;max-width:min(280px,calc(100vw - 72px));padding:10px 14px;border-radius:14px;text-align:left;font-size:12px;line-height:1.45;box-shadow:0 8px 24px rgba(2,6,20,.3)}#hint .hint-title{display:block;margin-bottom:3px;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--hud2)}#hint .hint-long{display:none}#hint .hint-short{display:inline}body:has(#chat.on:not(.min)) #hint,body:has(#near.on) #hint{opacity:0!important}}
 @media (prefers-reduced-motion:reduce){.m,.m.typing,#chat #mic[aria-pressed=true],#stat::before{animation:none!important}.ov,#chat,#near,#hint,#cap,.bootend{transition-duration:.01s}}
 </style>
 </head><body>
@@ -173,7 +182,7 @@ h1{font:500 clamp(52px,10vw,96px)/.98 var(--head);letter-spacing:-.04em;margin:0
 <button id="near" type="button"></button>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cap" aria-hidden="true"></div>
-<div id="hint"><span class="kb">Fly with WASD or hold the sky. Hold Shift to go faster. Scroll to zoom. Click a glowing star to ask about it.</span><span class="tc">Press and hold the sky to fly. Pinch to zoom. Tap a glowing star to ask about it.</span></div>
+<div id="hint"><span class="hint-title">Flight controls</span><span class="kb"><span class="hint-long">Fly with WASD or hold the sky. Hold Shift to go faster. Scroll to zoom. Click a glowing star to ask about it.</span><span class="hint-short">Fly with WASD. Scroll to zoom. Click stars to explore.</span></span><span class="tc"><span class="hint-long">Press and hold the sky to fly. Pinch to zoom. Tap a glowing star to ask about it.</span><span class="hint-short">Hold to fly. Pinch to zoom. Tap stars to explore.</span></span></div>
 <div id="zoomc" role="group" aria-label="Map controls"><button id="zin" type="button" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" type="button" aria-label="Zoom out" title="Zoom out (-)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="zreset" type="button" aria-label="Reset zoom" title="Reset zoom (0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg></button><button id="boostb" class="tc" type="button" aria-label="Hold to boost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></button></div>
 
 <aside id="chat" class="min" aria-label="Chat with Pip">
@@ -250,7 +259,7 @@ const FB=[
 {k:['design system','design systems','design tokens','governance','components'],id:'systems-hub'},
 {k:['ai','artificial intelligence','llm','prototype','prototyping'],id:'ai-hub'},
 {k:['collaboration','collaborate','working style','stakeholders','teamwork'],id:'faang-hub'},
-{k:['aion','ranger','gaming','game','wildkeep'],id:'gaming'},
+{k:['aion','ranger','gaming','game','games','wildkeep'],id:'gaming'},
 {k:['gym','strength training','workout','fitness','pantry quest'],id:'game-ideas-gym'},
 {k:['hobbies','hobby','fun','outside work','outside of work','interests'],id:'fun-hub'},
 {k:['who','introduce','background','summary','career','experience','skills','big tech'],id:'career-hub'}
@@ -271,6 +280,15 @@ const employersAnswer=ans('Akhil has worked with United Airlines, Quest Diagnost
 const fullFormAnswer=ans('Pip stands for Personal Intelligence Probe. I am a small space probe who guides visitors through Akhil\'s portfolio.','unknown');
 const toolsAnswer=ans('Akhil designs in Figma and works with React, TypeScript and Angular on the front end. For accessibility he uses Axe, WAVE, Lighthouse, JAWS, NVDA and VoiceOver, and he writes requirements in Azure DevOps and GitHub.','career',['design-code','accessibility']);
 const pipAnswer=ans('I am Pip, short for Personal Intelligence Probe, a small space probe who guides visitors through Akhil\'s portfolio. Ask me about his work, experience or interests, or fly to a glowing star and I will tell you more.','unknown');
+const pipAiAnswer=ans('I am Pip, a scripted portfolio guide. I match your questions to built-in notes rather than generating answers with an AI model.','unknown');
+const pipCreatorAnswer=ans('Pip was created for Akhil Vanga\'s portfolio. I don\'t have details about everyone involved in making it.','unknown');
+const worldAnswer=ans('This is Pip\'s interactive space universe, a playful way to explore Akhil\'s portfolio. Fly around to discover glowing topic stars, meet zodiac-inspired creatures and explore the black hole. You can also ask me questions about Akhil in the chat.','unknown');
+const flightAnswer=ans('On mobile, press and hold the sky to fly and pinch to zoom. On desktop, use WASD or the arrow keys, or hold the sky; hold Shift to boost and scroll to zoom. Tap or click glowing stars to explore topics.','unknown');
+const zoomAnswer=ans('Pinch to zoom on mobile, or scroll on desktop. You can also use the zoom buttons; on a keyboard, use +, - or 0 to reset.','unknown');
+const blackHoleAnswer=ans('Fly into the black hole to land somewhere new. The topic stars, planets, asteroids and zodiac-inspired creatures are reshuffled for another trip.','unknown');
+const starsAnswer=ans('The glowing stars represent topics about Akhil. Tap or click one to ask about it, or approach one and use the prompt to discover it.','unknown');
+const creaturesAnswer=ans('The distant space creatures are inspired by the twelve zodiac signs. Look around the universe to find them; the black hole moves them to new places.','unknown');
+const questAccessibilityAnswer=ans(TOPIC_NOTES.quest.reply+' For accessibility in general, '+TOPIC_NOTES.accessibility.reply+' My notes do not specify which methods Akhil used at Quest.','career',['quest','accessibility']);
 const siteAnswer=ans('This is Akhil Vanga\'s UX design portfolio. Use the navigation for his work, design system and UX Architect, or explore the stars here with me.','unknown');
 const GREET=ans('Hi there! I am Pip. Ask me about Akhil\'s work, accessibility, design systems or hobbies, or fly to any glowing star.','unknown');
 const THANKS=ans('You are welcome! Ask me anything else about Akhil whenever you like.','unknown');
@@ -280,11 +298,19 @@ const HOWARE=ans('I am doing great, drifting through the nebula. What would you 
 const STRONG=[
  [['resume','cv','curriculum vitae'],resumeAnswer],
  [['email','e-mail','phone','call him','mobile','linkedin','social media','contact','reach him','reach out','reach akhil','get in touch'],detailsAnswer],
- [['where is he','where does he','where is akhil','where does akhil','where are you based','located','location','based in','based near','sacramento','california','time zone','timezone','remote','remotely','hybrid','relocate','relocation','relocating','on-site','onsite','work from home'],locationAnswer],
+ [['where is he','where does he live','where is akhil','where does akhil live','where are you based','located','location','based in','based near','sacramento','california','time zone','timezone','remote','remotely','hybrid','relocate','relocation','relocating','on-site','onsite','work from home'],locationAnswer],
  [['available','availability','hire','hiring','full-time','full time','contract work','open to work','looking for work','freelance'],contactAnswer],
  [['what tools','which tools','tools does','tech stack','toolkit','software does'],toolsAnswer],
- [['stand for','full form','short for','pip mean','meaning of pip','what does pip','pip stands'],fullFormAnswer],
- [['what is pip','who is pip','who are you','what are you','about yourself','about you','your name','are you ai','are you a bot','are you human','are you real','what can you do','how do you work'],pipAnswer],
+ [['stand for','full form','short for','pip mean','meaning of pip','pip stands'],fullFormAnswer],
+ [['who made pip','who created pip','who built pip','who made this game','who created this game','who built this game'],pipCreatorAnswer],
+ [['are you ai','are you an ai','are you a bot','are you human','are you real'],pipAiAnswer],
+ [['black hole','blackhole'],blackHoleAnswer],
+ [['how do i zoom','how to zoom','how can i zoom','zoom in','zoom out'],zoomAnswer],
+ [['how do i play','how to play','how can i play','how do i fly','how to fly','how can i fly','how do i move','how to move'],flightAnswer],
+ [['what are the stars','what are these stars','what are the glowing stars','how do i discover topics','how to discover topics','how do i find topics','how to find topics'],starsAnswer],
+ [['what are the creatures','what are these creatures','what are the space creatures','zodiac creatures'],creaturesAnswer],
+ [['this game','the game','this universe','the universe','pip universe','pip\'s universe','pip’s universe','pip game','pip\'s game','pip’s game','space scene'],worldAnswer],
+ [['what is pip','who is pip','what does pip do','who are you','what are you','about yourself','about you','your name','what can you do','what can i ask you','how do you work'],pipAnswer],
  [['this site','this page','this website','this portfolio','what is this','portfolio about'],siteAnswer]
 ].map(([k,a])=>[kwRe(k),a]);
 /* Broad overview questions: used only when no specific topic matched, so "what did he work on at Quest" still goes to Quest. */
@@ -292,7 +318,7 @@ const SOFT=[
  [['what does akhil do','what does he do','what do you do for work','what is his job','his job','his profession','what is his role','tell me about akhil','tell me about him','about akhil','about him'],overviewAnswer],
  [['his skills','skills does','key skills','top skills','strengths','expertise','good at','specialty','specialties'],skillsAnswer],
  [['what projects','which projects','his projects','projects has','projects have','projects did','case studies','case study','past work','previous work','recent work','what has he worked on','what has akhil worked on','portfolio projects'],projectsAnswer],
- [['where has he worked','where did he work','where does he work','where has akhil worked','where did akhil work','employers','companies','previous roles','work history','work experience','employment','career history'],employersAnswer]
+ [['where has he worked','where did he work','where does he work','where has akhil worked','where did akhil work','where does akhil work','employers','companies','previous roles','work history','work experience','employment','career history'],employersAnswer]
 ].map(([k,a])=>[kwRe(k),a]);
 /* Only used when no topic matches, and only for short messages. */
 const WEAK=[
@@ -305,10 +331,12 @@ const WEAK=[
 ].map(([k,a])=>[kwRe(k),a]);
 const SELF=/\b(akhil|he|him|his|you|pip)\b/i;
 function localAnswer(q){
+ q=q.replace(/\bwhat['’]?s\b/gi,'what is').replace(/\bwho['’]?s\b/gi,'who is').replace(/\baccesibility\b/gi,'accessibility');
  if(kwRe(['salary','pay rate','compensation']).test(q))return salaryAnswer;
  if(kwRe(['home address','street address']).test(q))return privateAnswer;
  const exact=NODES.find(n=>n.q.toLowerCase()===q.trim().toLowerCase());
- if(!exact)for(const [re,a] of STRONG)if(re.test(q))return a;
+ if(!exact&&kwRe(['quest']).test(q)&&kwRe(['accessibility','accessible','wcag']).test(q))return questAccessibilityAnswer;
+ if(!exact)for(const [re,a] of STRONG)if(re.test(q)&&!((a===worldAnswer||a===flightAnswer||a===pipCreatorAnswer)&&kwRe(['aion','wildkeep','pantry quest']).test(q)))return a;
  let id=exact&&exact.id,reply=null;
  if(!id){
   // The broad overview rules only apply when nothing more specific matches.
@@ -557,13 +585,15 @@ function playMusic(){if(!soundOn)return;
   if(musicStep%4===0)part.chord.forEach(f=>tone(f,.035,1.4,8.5));
   note(part.melody[musicStep%4],.085);musicStep++}
  musicTimer=setTimeout(playMusic,2000)}
-function setSound(v){const request=++soundRequest;soundOn=v;$('#snd').textContent='Music: '+(v?'On':'Off');$('#snd').setAttribute('aria-pressed',v);clearTimeout(musicTimer);
- if(v){try{startAudio();AC.resume().then(()=>{if(request!==soundRequest||!soundOn)return;master.gain.setTargetAtTime(.8,AC.currentTime,.8);musicStep=0;playMusic()}).catch(error=>{if(request!==soundRequest)return;console.error('Unable to start music',error);setSound(false);toast('Unable to start music. Please try again.')})}
+function soundUI(){const playing=soundOn&&AC&&AC.state==='running';$('#snd').textContent='Music: '+(playing?'On':soundOn?'Resume':'Off');$('#snd').setAttribute('aria-pressed',!!playing)}
+function setSound(v){const request=++soundRequest;soundOn=v;clearTimeout(musicTimer);
+ if(v){try{startAudio();AC.onstatechange=soundUI;soundUI();AC.resume().then(()=>{if(request!==soundRequest||!soundOn)return;soundUI();master.gain.setTargetAtTime(.8,AC.currentTime,.8);musicStep=0;playMusic()}).catch(error=>{if(request!==soundRequest)return;console.error('Unable to start music',error);setSound(false);toast('Unable to start music. Please try again.')})}
   catch(error){console.error('Unable to start music',error);setSound(false);toast('Unable to start music. Please try again.')}}
- else if(AC)master.gain.setTargetAtTime(0,AC.currentTime,.25)}
+ else{soundUI();if(AC&&master)master.gain.setTargetAtTime(0,AC.currentTime,.25)}}
 /* Event chimes land on the same pentatonic scale so they always sound pleasant together. */
 function chime(f,vol){if(!soundOn||!AC)return;note(PENTA[Math.abs(Math.round(f))%PENTA.length]*(f%2<1?1:.5),Math.min(vol||.03,.03))}
-$('#snd').onclick=()=>setSound(!soundOn);
+$('#snd').onclick=()=>setSound(!soundOn||AC.state!=='running');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&soundOn&&AC&&AC.state!=='running')setSound(true)});
 
 /* ---------- voice ---------- */
 let tts=null,dict=null,Rec=window.SpeechRecognition||window.webkitSpeechRecognition,rec=null;
