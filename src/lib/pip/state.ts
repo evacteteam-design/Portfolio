@@ -41,7 +41,7 @@ export const flight: FlightState = {
   lookTarget: null,
 };
 
-export type CameraPreset = "follow" | "hero" | "overEarth" | "nightSide" | "side" | "top";
+export type CameraPreset = "follow" | "hero" | "overEarth" | "nightSide";
 
 export interface InputState {
   keys: Set<string>;
@@ -50,7 +50,6 @@ export interface InputState {
   pointerY: number;
   boostHeld: boolean;
   zoom: number;
-  camera: CameraPreset;
 }
 
 export const input: InputState = {
@@ -60,7 +59,6 @@ export const input: InputState = {
   pointerY: 0,
   boostHeld: false,
   zoom: 1,
-  camera: "follow",
 };
 
 const zoomListeners = new Set<() => void>();

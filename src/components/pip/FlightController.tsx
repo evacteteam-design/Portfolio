@@ -1,10 +1,14 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { FLIGHT, ORBIT_RADIUS } from "@/lib/pip/constants";
+import { FLIGHT, ORBIT_RADIUS, EARTH_RADIUS } from "@/lib/pip/constants";
 import { flight, input } from "@/lib/pip/state";
 import { shared } from "@/lib/pip/toon";
+import { session } from "@/lib/pip/topicState";
+import { getView } from "@/lib/pip/view";
+import { angleBetween, getWorld, tangentToward } from "@/lib/pip/world";
 
 const AXIS = new THREE.Vector3();
 const ROT = new THREE.Quaternion();
@@ -21,6 +25,14 @@ interface Props {
 /** Flies Pip around the low-orbit shell and drives the smooth follow camera. */
 export function FlightController({ rightInset = 0 }: Props) {
   const { camera, size } = useThree();
+  const started = useRef(false);
+  useEffect(() => {
+    const { dir, front } = getWorld().start;
+    flight.pos.copy(dir).multiplyScalar(ORBIT_RADIUS);
+    flight.up.copy(dir);
+    flight.fwd.copy(front);
+    flight.vel.set(0, 0, 0);
+  }, []);
 
   useFrame((state, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -45,6 +57,27 @@ export function FlightController({ rightInset = 0 }: Props) {
     }
     turn = Math.max(-1, Math.min(1, turn));
     thrust = Math.max(-0.55, Math.min(1, thrust));
+
+    // Autopilot: after an answer Pip flies to the buildings it mentions, until the visitor steers.
+    const manual = Math.abs(turn) > 0.05 || Math.abs(thrust) > 0.05;
+    if (manual) session.route.length = 0;
+    if (!manual && session.started && session.route.length) {
+      const target = getWorld().placements.find((placement) => placement.topic.id === session.route[0]);
+      if (!target) {
+        session.route.shift();
+      } else {
+        const ground = angleBetween(target.dir, flight.up) * EARTH_RADIUS;
+        if (ground < (target.isHub ? 10 : 7)) {
+          session.route.shift();
+        } else {
+          const to = tangentToward(flight.up, target.dir);
+          const left = AXIS.crossVectors(flight.up, flight.fwd).normalize();
+          const bearing = Math.atan2(to.dot(left), to.dot(flight.fwd));
+          turn = Math.max(-1, Math.min(1, bearing * 2.4));
+          thrust = Math.abs(bearing) > 1.2 ? 0.3 : Math.max(0.3, Math.min(0.9, ground / 28));
+        }
+      }
+    }
 
     const boosting = (keys.has("shift") || input.boostHeld) && thrust > 0.05;
     flight.boost += ((boosting ? 1 : 0) - flight.boost) * (1 - Math.exp(-dt * 3.2));
@@ -87,7 +120,7 @@ export function FlightController({ rightInset = 0 }: Props) {
     // Camera: smooth follow by default, with a few fixed-framing presets.
     const zoom = input.zoom;
     RIGHT.crossVectors(flight.fwd, flight.up).normalize();
-    const preset = input.camera;
+    const preset = getView().camera;
     // Narrow portrait screens need the camera further back to keep the wings in frame.
     const aspect = size.width / Math.max(1, size.height);
     const portraitPull = aspect < 1 ? 1 + (1 - aspect) * 0.95 : 1;
@@ -97,29 +130,27 @@ export function FlightController({ rightInset = 0 }: Props) {
     let lookUp = 1.2;
     let side = 0;
     let rate = (rm ? 8 : 4.2) + 5 * flight.boost;
-    let camUp: THREE.Vector3 = flight.up;
     if (preset === "hero") {
-      distance = -7.5 / Math.pow(zoom, 0.8);
-      height = 1.8 / Math.pow(zoom, 0.5);
-      side = -2.6;
+      distance = -8.5 / Math.pow(zoom, 0.8);
+      height = 3.6 / Math.pow(zoom, 0.5);
+      side = -2.8;
       lookAhead = 0;
       lookUp = 0.2;
       rate = 2.6;
-    } else if (preset === "side") {
-      distance = 0;
-      height = 0.6;
-      side = 9 / Math.pow(zoom, 0.8);
+    } else if (preset === "overEarth") {
+      distance = 24 / Math.pow(zoom, 0.7);
+      height = 58 / Math.pow(zoom, 0.7);
       lookAhead = 0;
       lookUp = 0;
-      rate = 3;
-    } else if (preset === "top") {
-      distance = 0.001;
-      height = 20 / Math.pow(zoom, 0.8);
-      lookAhead = 0;
-      lookUp = 0;
-      rate = 3;
-      camUp = flight.fwd;
+      rate = 2.4;
+    } else if (preset === "nightSide") {
+      distance = 15 / Math.pow(zoom, 0.8);
+      height = 2.4 / Math.pow(zoom, 0.5);
+      lookAhead = 16;
+      lookUp = -9;
+      rate = 2.8;
     }
+    const camUp: THREE.Vector3 = flight.up;
     // Shift the view so Pip sits in the middle of the area not covered by the chat dock.
     const insetShift = (rightInset / Math.max(1, size.width)) * 0.5 * Math.abs(distance || 9) * 0.9;
     DESIRED.copy(flight.pos)
@@ -128,7 +159,8 @@ export function FlightController({ rightInset = 0 }: Props) {
       .addScaledVector(RIGHT, insetShift + side)
       // Lead the camera by most of its expected lag so Pip stays framed at boost speed.
       .addScaledVector(flight.vel, preset === "follow" ? 0.6 / rate : 0);
-    const first = state.clock.elapsedTime < 0.05;
+    const first = !started.current;
+    started.current = true;
     camera.position.lerp(DESIRED, first ? 1 : 1 - Math.exp(-dt * rate));
     CAM_UP.lerp(camUp, first ? 1 : 1 - Math.exp(-dt * 3.5)).normalize();
     camera.up.copy(CAM_UP);

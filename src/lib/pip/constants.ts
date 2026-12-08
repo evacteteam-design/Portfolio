@@ -1,5 +1,5 @@
 export const EARTH_RADIUS = 100;
-export const ORBIT_HEIGHT = 7.5;
+export const ORBIT_HEIGHT = 12.5;
 export const ORBIT_RADIUS = EARTH_RADIUS + ORBIT_HEIGHT;
 
 export const INK_COLOR = "#2c1b5e";

@@ -1,0 +1,145 @@
+"use client";
+
+/**
+ * Ambient music and event chimes, synthesized with the Web Audio API (no audio files).
+ * Each eight-second chord carries a four-note melody in D major; chimes land on the same pentatonic scale.
+ */
+const PENTATONIC = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99];
+
+const MUSIC = [
+  { chord: [146.83, 185, 220, 293.66], melody: [440, 369.99, 293.66, 369.99] },
+  { chord: [123.47, 146.83, 185, 246.94], melody: [493.88, 369.99, 293.66, 246.94] },
+  { chord: [98, 146.83, 196, 246.94], melody: [392, 493.88, 440, 369.99] },
+  { chord: [110, 146.83, 220, 277.18], melody: [440, 329.63, 277.18, 293.66] },
+];
+
+export type MusicState = "off" | "on" | "resume";
+
+let context: AudioContext | null = null;
+let master: GainNode | null = null;
+let reverb: ConvolverNode | null = null;
+let timer: ReturnType<typeof setTimeout> | undefined;
+let step = 0;
+let wanted = false;
+let request = 0;
+let state: MusicState = "off";
+const listeners = new Set<() => void>();
+
+function publish() {
+  const playing = wanted && context?.state === "running";
+  const next: MusicState = playing ? "on" : wanted ? "resume" : "off";
+  if (next === state) return;
+  state = next;
+  listeners.forEach((listener) => listener());
+}
+
+export const getMusicState = () => state;
+export function subscribeMusic(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function ensureContext() {
+  if (context) return context;
+  const AudioImpl = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  const ctx = new AudioImpl();
+  const gain = ctx.createGain();
+  gain.gain.value = 0;
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -18;
+  compressor.knee.value = 20;
+  compressor.ratio.value = 3;
+  gain.connect(compressor);
+  compressor.connect(ctx.destination);
+  const convolver = ctx.createConvolver();
+  const length = Math.floor(ctx.sampleRate * 2.5);
+  const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+  for (let channel = 0; channel < 2; channel++) {
+    const data = impulse.getChannelData(channel);
+    for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 3);
+  }
+  convolver.buffer = impulse;
+  const wet = ctx.createGain();
+  wet.gain.value = 0.2;
+  convolver.connect(wet);
+  wet.connect(gain);
+  ctx.onstatechange = publish;
+  context = ctx;
+  master = gain;
+  reverb = convolver;
+  return ctx;
+}
+
+function tone(frequency: number, volume: number, attack: number, duration: number) {
+  if (!context || !master || !reverb) return;
+  const now = context.currentTime;
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(master);
+  gain.connect(reverb);
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.05);
+}
+
+function note(frequency: number, volume: number) {
+  tone(frequency, volume, 0.12, 3.4);
+  tone(frequency * 2, volume * 0.1, 0.12, 2);
+}
+
+function play() {
+  if (!wanted || !context) return;
+  if (context.state === "running" && !document.hidden) {
+    const part = MUSIC[Math.floor(step / 4) % MUSIC.length];
+    if (step % 4 === 0) part.chord.forEach((f) => tone(f, 0.035, 1.4, 8.5));
+    note(part.melody[step % 4], 0.085);
+    step++;
+  }
+  timer = setTimeout(play, 2000);
+}
+
+/** Starts or stops the music. Rejects when the browser won't allow audio, so callers can tell the visitor. */
+export async function setMusic(on: boolean) {
+  const mine = ++request;
+  wanted = on;
+  clearTimeout(timer);
+  if (!on) {
+    publish();
+    if (context && master) master.gain.setTargetAtTime(0, context.currentTime, 0.25);
+    return;
+  }
+  const ctx = ensureContext();
+  publish();
+  try {
+    await ctx.resume();
+  } catch (error) {
+    if (mine === request) {
+      wanted = false;
+      publish();
+    }
+    throw error;
+  }
+  if (mine !== request || !wanted || !master) return;
+  publish();
+  master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.8);
+  step = 0;
+  play();
+}
+
+/** Returns to the music after the tab was hidden and the browser suspended audio. */
+export function resumeIfWanted() {
+  if (wanted && context && context.state !== "running") void setMusic(true).catch(() => undefined);
+}
+
+export function chime(seed: number, volume = 0.03) {
+  if (!wanted || !context || context.state !== "running") return;
+  const index = Math.abs(Math.round(seed)) % PENTATONIC.length;
+  note(PENTATONIC[index] * (seed % 2 < 1 ? 1 : 0.5), Math.min(volume, 0.03));
+}

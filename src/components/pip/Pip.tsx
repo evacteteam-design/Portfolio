@@ -159,8 +159,10 @@ export function Pip() {
       camBearing = Math.atan2(tmp.v1.dot(tmp.left), tmp.v1.dot(flight.fwd));
       if (Math.abs(camBearing) > Math.PI * 0.85 && camBearing < 0) camBearing += Math.PI * 2;
     }
-    const g = Math.min(1, 0.12 + speedNorm * 0.3 + boost * 0.75);
-    let yawTarget = camBearing * (1 - g) + flight.turn * 0.35;
+    // Facing: while moving Pip faces its travel direction (we see its back); once it slows to a stop it turns to face the camera.
+    const g = Math.min(1, Math.max(0, (flight.speed - 1.5) / 5.5));
+    const moving = g * g * (3 - 2 * g);
+    let yawTarget = camBearing * (1 - moving) + flight.turn * 0.25 * moving;
 
     // Look target: a nearby star, otherwise the camera, leaning toward the travel direction when fast.
     tmp.eyeWorld.set(0, 0.1, 0.8);
@@ -172,12 +174,11 @@ export function Pip() {
       if (tmp.v2.lengthSq() > 1e-4) {
         tmp.v2.normalize();
         const targetYaw = Math.atan2(tmp.v2.dot(tmp.left), tmp.v2.dot(flight.fwd));
-        yawTarget += wrapAngle(targetYaw - yawTarget) * 0.12 * (1 - boost);
+        yawTarget += wrapAngle(targetYaw - yawTarget) * 0.12 * (1 - moving);
       }
     }
-    // Never turn more than a quarter-turn away from the camera unless Pip is diving forward on boost.
-    const maxTurn = Math.PI * (0.3 + 0.2 * boost);
-    yawTarget = camBearing + Math.max(-maxTurn, Math.min(maxTurn, wrapAngle(yawTarget - camBearing)));
+    // Idle Pip turns fully to the camera; moving Pip can turn all the way to face forward.
+    yawTarget = camBearing + wrapAngle(yawTarget - camBearing);
     a.yaw += wrapAngle(yawTarget - a.yaw) * (1 - Math.exp(-dt * 4.5));
 
     const turnRoll = -flight.turn * 0.42;
