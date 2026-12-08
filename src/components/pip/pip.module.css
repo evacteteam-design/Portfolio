@@ -1,0 +1,216 @@
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: hidden;
+  background: #050a24;
+  color: #eaf4ff;
+  font-family: var(--font-poppins), system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  font: 500 14px/1.4 var(--font-poppins), system-ui, sans-serif;
+  letter-spacing: 0.08em;
+  color: rgba(234, 244, 255, 0.85);
+  background: radial-gradient(ellipse at 50% 45%, #1b1458, #050a24 70%);
+}
+
+.loadingEye {
+  width: 56px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #fff 0 14%, #59e0ff 15% 38%, #3d6df0 39% 62%, #1a1a66 63%);
+  border: 3px solid #2c1b5e;
+  box-shadow: 0 0 28px rgba(124, 196, 255, 0.55);
+  animation: blink 2.6s infinite;
+}
+
+@keyframes blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+
+.zoom {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  top: calc(80px + env(safe-area-inset-top));
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.zoom button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #eaf4ff;
+  cursor: pointer;
+  background: rgba(7, 14, 36, 0.78);
+  border: 1.5px solid rgba(130, 185, 255, 0.4);
+  border-radius: 9999px;
+  backdrop-filter: blur(8px);
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+}
+
+.zoom button:hover:not(:disabled) {
+  border-color: #4ba3e3;
+  box-shadow: 0 0 20px rgba(124, 196, 255, 0.35);
+}
+
+.zoom button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.zoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.zoom button:focus-visible,
+.dev button:focus-visible,
+.dev select:focus-visible {
+  outline: 3px solid #4ba3e3;
+  outline-offset: 3px;
+}
+
+.zoom svg {
+  width: 19px;
+  height: 19px;
+}
+
+.boost {
+  display: none !important;
+  touch-action: none;
+}
+
+.hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 3;
+  max-width: min(88vw, 460px);
+  padding: 9px 18px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: #eaf4ff;
+  background: rgba(7, 14, 36, 0.82);
+  border: 1px solid rgba(130, 185, 255, 0.32);
+  border-radius: 9999px;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 1.2s;
+  pointer-events: none;
+}
+
+.hintOn {
+  opacity: 1;
+}
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .boost {
+    display: grid !important;
+  }
+
+  .kb {
+    display: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+}
+
+.dev {
+  position: absolute;
+  left: 16px;
+  top: calc(80px + env(safe-area-inset-top));
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: min(92vw, 520px);
+  padding: 10px 12px;
+  font-size: 12px;
+  background: rgba(7, 14, 36, 0.85);
+  border: 1px solid rgba(130, 185, 255, 0.32);
+  border-radius: 14px;
+}
+
+.dev button,
+.dev select {
+  min-height: 32px;
+  padding: 4px 12px;
+  font: inherit;
+  color: #eaf4ff;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+}
+
+.dev select option {
+  color: #0b1929;
+}
+
+.fallback {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 30% 20%, #4a2a8a, #1b1458 45%, #050a24 80%);
+}
+
+.fallbackCard {
+  max-width: 440px;
+  padding: 28px;
+  text-align: center;
+  background: rgba(7, 14, 36, 0.8);
+  border: 1px solid rgba(130, 185, 255, 0.32);
+  border-radius: 24px;
+}
+
+.fallbackCard h1 {
+  margin: 0 0 10px;
+  font: 500 44px/1 var(--font-instrument-serif), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.fallbackCard p {
+  margin: 0;
+  line-height: 1.7;
+  color: rgba(234, 244, 255, 0.82);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loadingEye {
+    animation: none;
+  }
+
+  .hint {
+    transition-duration: 0.01s;
+  }
+}
