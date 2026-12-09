@@ -5,9 +5,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { AnimatedCounter } from "../components/AnimatedCounter";
 import { caseStudies } from "../content/caseStudies";
 import sitemap from "../app/sitemap";
-import { createPageMetadata, SITE_URL } from "./seo";
+import { createPageMetadata, SITE_DESCRIPTION, SITE_URL } from "./seo";
 
 describe("search metadata", () => {
+  it("keeps the homepage description within 160 characters", () => {
+    assert.ok(SITE_DESCRIPTION.length <= 160);
+  });
+
   it("gives each case study its own canonical and matching social metadata", () => {
     for (const study of caseStudies) {
       const title = `${study.title} - UX Case Study`;

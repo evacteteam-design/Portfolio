@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const SITE_URL = "https://www.akhilvanga.com";
 export const SITE_TITLE = "Akhil Vanga | UX and Product Designer";
 export const SITE_DESCRIPTION =
-  "Akhil Vanga is a UX and product designer in Sacramento, California. Explore his enterprise design work, case studies, and UX Architect, a product he designed and built.";
+  "Akhil Vanga is a UX and product designer in Sacramento, California. Explore enterprise case studies and UX Architect, a product he designed and built.";
 
 export function createPageMetadata({
   title,
