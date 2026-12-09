@@ -57,7 +57,7 @@ test("a save survives a round trip, drops unknown or damaged data and never thro
   assert.equal(recordConstellation(DEFAULT_SAVE, "not-a-group"), DEFAULT_SAVE);
   assert.equal(messy.hintSeen, false);
   assert.equal(DEFAULT_SAVE.settingsIntroSeen, false);
-  assert.equal(parseSave(JSON.stringify({ settings: {} })).settingsIntroSeen, true);
+  assert.equal(parseSave(JSON.stringify({ settings: {}, discovered: ["laptop"] })).settingsIntroSeen, false);
   assert.equal(parseSave(serializeSave({ ...DEFAULT_SAVE, settingsIntroSeen: true })).settingsIntroSeen, true);
   assert.equal(messy.settings.quality, "balanced");
   assert.equal(messy.settings.motion, "calm");

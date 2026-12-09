@@ -60,7 +60,7 @@ export function parseSave(raw: string | null): WorldSave {
     version: 1,
     discovered,
     constellations: SKILL_GROUPS.map((group) => group.id).filter((id) => Array.isArray(record.constellations) && (record.constellations as unknown[]).includes(id)),
-    settingsIntroSeen: typeof record.settingsIntroSeen === "boolean" ? record.settingsIntroSeen : true,
+    settingsIntroSeen: record.settingsIntroSeen === true,
     hintSeen: record.hintSeen === true,
     settings: {
       quality: oneOf(settings.quality, ["light", "balanced", "crisp"], DEFAULT_SETTINGS.quality),
