@@ -11,7 +11,7 @@ import { cameraDistanceBeforeWall, COTTAGE_DOOR, groundHeightAt, insideCottage, 
 import { BEACH_BOTTLE, DOCK, PIER_ROCK, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
 import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId } from "@/lib/island/house/house-layout";
 import { panelContent } from "@/lib/island/house/house-content";
-import { night, type PierSkyEvent } from "@/lib/island/world/night";
+import { night } from "@/lib/island/world/night";
 import { getMusicState, setMusic, subscribeMusic } from "@/lib/island/game/audio";
 import { objectiveFor } from "@/lib/island/game/world-guide";
 import { HOTSPOT_LABELS, type Place } from "@/lib/island/game/world-places";
@@ -207,7 +207,7 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
   return null;
 }
 
-function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLook, lockAllowed, onDragLook, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, stargazing, onSkyEvent }: {
+function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLook, lockAllowed, onDragLook, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, stargazing }: {
   reducedMotion: boolean;
   doorOpen: boolean;
   player: RefObject<THREE.Vector3>;
@@ -228,7 +228,6 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   lampOn: boolean;
   fireLit: boolean;
   stargazing: boolean;
-  onSkyEvent: (event: PierSkyEvent | null) => void;
 }) {
   const camera = useThree((state) => state.camera);
   const renderer = useThree((state) => state.gl);
@@ -301,7 +300,7 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
     <directionalLight ref={sun} position={[15, 25, 12]} intensity={1.6} color="#fff1d8" />
     <pointLight ref={lampLight} position={[7.6, 2.1, -12.2]} color="#ffcf8a" intensity={lampOn ? 14 : 0} distance={7} decay={1.6} />
     <fog attach="fog" args={["#cdeaf2", 95, 175]} />
-    <IslandLandscape reducedMotion={reducedMotion} stargazing={stargazing} onSkyEvent={onSkyEvent} />
+    <IslandLandscape reducedMotion={reducedMotion} stargazing={stargazing} />
     <IslandFlora player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Crabs player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Fish reducedMotion={reducedMotion} onStatus={assetStatus} />
@@ -411,7 +410,6 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [lampOn, setLampOn] = useState(false);
   const [fireLit, setFireLit] = useState(true);
   const [stargazing, setStargazing] = useState(false);
-  const [skyEvent, setSkyEvent] = useState<PierSkyEvent | null>(null);
   const standingSpot = useRef(new THREE.Vector3());
   const temporaryMusic = useRef(false);
   const standButton = useRef<HTMLButtonElement>(null);
@@ -566,7 +564,6 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const standUp = useCallback(() => {
     if (temporaryMusic.current) void setMusic(false);
     temporaryMusic.current = false;
-    setSkyEvent(null);
     setTeleport({ key: ++travelKey.current, position: standingSpot.current.toArray() });
     setStargazing(false);
     announce("Back on the pier.");
@@ -634,12 +631,11 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       <WorldScene reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
         mouseLook={!touchDevice} lockAllowed={lockAllowed} onDragLook={onDragLook}
         teleport={teleport} touch={touch} onPlayerMove={onPlayerMove} onTravellerStatus={setTraveller} onAssetStatus={onAssetStatus}
-        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn || stargazing} lampOn={lampOn} fireLit={fireLit} stargazing={stargazing} onSkyEvent={setSkyEvent} />
+        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn || stargazing} lampOn={lampOn} fireLit={fireLit} stargazing={stargazing} />
       {prompt && !modalOpen && !stargazing && !touchDevice && <PromptAnchor button={promptButton} hotspot={hotspot} player={player} />}
     </Canvas>}
     {stargazing && <section className={hud.gaze} aria-labelledby="pier-gaze-title">
       <div><small>END OF THE PIER</small><h2 id="pier-gaze-title">Stargazing</h2>
-        <p role="status">{toast || (reducedMotion ? "A still aurora over the water." : skyEvent === "aurora" ? "An aurora over the water." : skyEvent === "satellite" ? "A satellite crossing the stars." : "")}</p>
       </div>
       <div className={hud.gazeActions}>
         <button type="button" className={hud.chip} onClick={toggleMusic} aria-label="Stargazing music" aria-pressed={music === "on"}>

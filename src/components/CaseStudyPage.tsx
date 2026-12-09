@@ -134,24 +134,8 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         />
 
         <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 md:px-14 py-10 sm:py-16 max-w-[var(--max-w)] w-full mx-auto relative z-10">
-          {/* Tags */}
-          <div className="hero-anim-1 mb-5 flex flex-wrap gap-x-3 gap-y-1 sm:mb-9 sm:gap-2">
-            {study.tags.map((tag, i) => (
-              <span
-                key={i}
-                className={`text-[10px] font-medium tracking-[0.08em] uppercase sm:rounded-full sm:border sm:px-3.5 sm:py-1 sm:text-[11px] ${
-                  i === 0
-                    ? "text-white sm:border-white/25 sm:bg-white/10"
-                    : "text-white/70 sm:border-white/18 sm:text-white/60"
-                }`}
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-
           {/* Title */}
-          <h1 className="hero-anim-2 text-[clamp(2.2rem,8vw,7.25rem)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
+          <h1 className="hero-anim-1 text-[clamp(2.2rem,8vw,7.25rem)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
             {study.title.split(" ").map((word, i) => (
               <span key={i}>
                 {i === 1 ? (
@@ -167,10 +151,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </h1>
 
           <div className="flex flex-col">
-            <p className="hero-anim-4 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75] sm:text-white/52" style={{ borderColor: `${study.accentColor}80` }}>
+            <p className="hero-anim-3 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75] sm:text-white/52" style={{ borderColor: `${study.accentColor}80` }}>
               {study.lede}
             </p>
-            <div className="hero-anim-3 mb-8 grid grid-cols-2 border-l border-t border-white/12 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
+            <div className="hero-anim-2 mb-8 grid grid-cols-2 border-l border-t border-white/12 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
               {[
                 { label: "Role", value: study.role },
                 { label: "Platform", value: study.platform },
@@ -188,18 +172,8 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         </div>
 
         {/* Screenshot shelf */}
-        <div className="hero-anim-5 relative z-10 px-4 sm:px-6 md:px-14 max-w-[var(--max-w)] w-full mx-auto">
+        <div className="hero-anim-4 relative z-10 px-4 sm:px-6 md:px-14 max-w-[var(--max-w)] w-full mx-auto">
           <div className="rounded-lg sm:rounded-xl overflow-hidden border border-white/12 shadow-[0_32px_80px_rgba(0,0,0,0.5),0_8px_32px_rgba(0,0,0,0.3)] mb-10 sm:mb-16">
-            <div className="bg-[rgba(12,18,40,0.97)] px-4 py-2.5 flex items-center gap-2.5 border-b border-white/6">
-              <div className="flex gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
-              </div>
-              <div className="flex-1 bg-white/5 rounded px-3 py-1 text-[11px] font-detail text-white/28">
-                {study.heroScreenCaption}
-              </div>
-            </div>
             <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
               <Image
                 src={study.heroScreenUrl}
@@ -394,16 +368,6 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         {pair.afterLabel}
                       </span>
                       <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
-                        {pair.afterUrl && (
-                          <div className="bg-[#F0F0F0] px-3.5 py-2 flex items-center gap-2 border-b border-[var(--border)]">
-                            <div className="flex gap-1">
-                              <div className="w-2 h-2 rounded-full bg-[#FF5F57]" />
-                              <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
-                              <div className="w-2 h-2 rounded-full bg-[#28C840]" />
-                            </div>
-                            <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">{pair.afterUrl}</span>
-                          </div>
-                        )}
                         <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
                           <Image
                             src={pair.afterImage}
@@ -552,18 +516,6 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-[0_6px_28px_rgba(0,0,0,0.08)] hover:-translate-y-1 hover:shadow-[0_20px_56px_rgba(0,0,0,0.14)] transition-all duration-300">
                 {activeTabData ? (
                   <>
-                    {activeTabData.imageUrl && (
-                      <div className="bg-[#F0F0F0] px-3.5 py-2 flex items-center gap-2 border-b border-[var(--border)]">
-                        <div className="flex gap-1">
-                          <div className="w-2 h-2 rounded-full bg-[#FF5F57]" />
-                          <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
-                          <div className="w-2 h-2 rounded-full bg-[#28C840]" />
-                        </div>
-                        <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
-                          {activeTabData.imageUrl}
-                        </span>
-                      </div>
-                    )}
                     <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
                       <Image
                         src={activeTabData.image}
@@ -582,16 +534,6 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   </>
                 ) : (
                   <>
-                    <div className="bg-[#F0F0F0] px-3.5 py-2 flex items-center gap-2 border-b border-[var(--border)]">
-                      <div className="flex gap-1">
-                        <div className="w-2 h-2 rounded-full bg-[#FF5F57]" />
-                        <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
-                        <div className="w-2 h-2 rounded-full bg-[#28C840]" />
-                      </div>
-                      <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
-                        {activeTab === "solution" ? "ccsplus.ual.com / trade-center / trips" : "Category Summary / March bid period"}
-                      </span>
-                    </div>
                     <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
                       <Image
                         src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
@@ -727,16 +669,6 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   </div>
                   <div>
                     <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-[0_6px_28px_rgba(0,0,0,0.08)] hover:-translate-y-1 hover:shadow-[0_24px_64px_rgba(0,0,0,0.14)] transition-all duration-300">
-                      {dec.imageUrl && (
-                        <div className="bg-[#F0F0F0] px-3.5 py-2 flex items-center gap-2 border-b border-[var(--border)]">
-                          <div className="flex gap-1">
-                            <div className="w-2 h-2 rounded-full bg-[#FF5F57]" />
-                            <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
-                            <div className="w-2 h-2 rounded-full bg-[#28C840]" />
-                          </div>
-                          <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1 flex-1">{dec.imageUrl}</span>
-                        </div>
-                      )}
                       {dec.image ? (
                         <>
                           <div className="relative w-full" style={{ aspectRatio: "16/9" }}>

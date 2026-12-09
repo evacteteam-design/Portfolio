@@ -92,24 +92,18 @@ export default function HomePage() {
         />
 
         <div className="relative z-10 max-w-[var(--max-w)] mx-auto w-full">
-          <div className="hero-anim-1 mb-6">
-            <span className="inline-block text-[11px] font-medium tracking-[0.14em] uppercase text-white/60 border border-white/20 px-4 py-1.5 rounded-full backdrop-blur-sm bg-white/5">
-              UX/UI Designer · AI-First Product Thinker
-            </span>
-          </div>
-
-          <h1 className="hero-anim-2 text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-[-0.03em] text-white mb-8 max-w-4xl">
+          <h1 className="hero-anim-1 text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-[-0.03em] text-white mb-8 max-w-4xl">
             I design enterprise
             <br />
             experiences that users{" "}
             <em className="italic text-[#4BA3E3]">trust.</em>
           </h1>
 
-          <p className="hero-anim-3 text-lg md:text-xl text-white/55 font-light leading-relaxed max-w-xl mb-12">
+          <p className="hero-anim-2 text-lg md:text-xl text-white/55 font-light leading-relaxed max-w-xl mb-12">
             Product designer specializing in complex internal tools, scheduling systems, and high-stakes enterprise interfaces where clarity directly impacts outcomes.
           </p>
 
-          <div className="hero-anim-4 flex flex-wrap gap-4">
+          <div className="hero-anim-3 flex flex-wrap gap-4">
             <a
               href="#work"
               className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-[var(--black)] text-[13px] font-medium tracking-[0.04em] rounded-full hover:bg-white/90 transition-colors duration-300"

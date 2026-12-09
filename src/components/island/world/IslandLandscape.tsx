@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { FlagstonePath } from "./FlagstonePath";
-import { nextPierSkyEvent, night, shootingStar, type PierSkyEvent } from "@/lib/island/world/night";
+import { nextPierSkyEvent, night, shootingStar } from "@/lib/island/world/night";
 import { IslandGround } from "./IslandGround";
 import { IslandWater } from "./IslandWater";
 
@@ -77,7 +77,7 @@ const SKY_FRAGMENT = /* glsl */ `
   }
 `;
 
-export function IslandLandscape({ reducedMotion, stargazing = false, onSkyEvent }: { reducedMotion: boolean; stargazing?: boolean; onSkyEvent?: (event: PierSkyEvent | null) => void }) {
+export function IslandLandscape({ reducedMotion, stargazing = false }: { reducedMotion: boolean; stargazing?: boolean }) {
   const dome = useRef<THREE.Mesh>(null);
   const material = useRef<THREE.ShaderMaterial>(null);
   const skyUniforms = useMemo(() => ({
@@ -115,10 +115,10 @@ export function IslandLandscape({ reducedMotion, stargazing = false, onSkyEvent 
     if (stargazing) {
       eventTime.current += dt;
       if (eventTime.current >= 0) {
-        if (!event.current) { event.current = nextPierSkyEvent(); onSkyEvent?.(event.current.kind); }
+        if (!event.current) event.current = nextPierSkyEvent();
         const skyEvent = event.current;
         const progress = eventTime.current / skyEvent.duration;
-        if (progress >= 1) { eventTime.current = -skyEvent.pause; event.current = null; onSkyEvent?.(null); }
+        if (progress >= 1) { eventTime.current = -skyEvent.pause; event.current = null; }
         else {
           const brightness = Math.sin(progress * Math.PI) ** 2;
           if (skyEvent.kind === "aurora") uniforms.uAurora.value = brightness;

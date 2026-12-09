@@ -168,6 +168,6 @@
   .panelHead, .panelFoot { padding-block: 5px; }
   .eyebrow { padding: 2px 8px; }
   .welcome { left: max(18px,env(safe-area-inset-left)); bottom: max(10px,env(safe-area-inset-bottom)); }
-  .welcome :is(h1, :global(.portfolio-hero-badge)) { margin-bottom: .75rem; }
+  .welcome h1 { margin-bottom: .75rem; }
   .arrival { flex-direction: row; align-items: flex-end; }
 }

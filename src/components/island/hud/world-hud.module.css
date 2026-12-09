@@ -37,8 +37,6 @@
 }
 .gaze small { color: #b7d8de; font-size: 10px; letter-spacing: .12em; }
 .gaze h2 { font-size: 18px; line-height: 1.2; }
-.gaze p { max-width: 29ch; font-size: 12px; }
-.gaze p:empty { display: none; }
 .gazeActions { display: flex; gap: 8px; }
 .minimap:hover { opacity: 1; border-color: rgba(255, 255, 255, .7); }
 .chip svg, .round svg { width: 16px; height: 16px; }
@@ -185,7 +183,13 @@
   .gameHud { grid-template-columns: 1fr; }
   .navigation { grid-column: 1; }
   .toolbar { grid-column: 1; grid-row: 1; gap: 6px; flex-wrap: wrap; }
-  .messages { grid-row: 2; }
+  .messages {
+    grid-row: 2;
+    justify-items: center;
+    max-width: none;
+    text-align: center;
+  }
+  .messages > * { min-width: 0; max-width: 100%; }
   .minimap { display: none; }
   .segmented span { padding: 6px 11px; }
 }
