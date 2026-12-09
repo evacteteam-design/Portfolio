@@ -59,6 +59,7 @@ test("a save survives a round trip, drops unknown or damaged data and never thro
   assert.equal(DEFAULT_SAVE.settingsIntroSeen, false);
   assert.equal(parseSave(JSON.stringify({ settings: {}, discovered: ["laptop"] })).settingsIntroSeen, false);
   assert.equal(parseSave(serializeSave({ ...DEFAULT_SAVE, settingsIntroSeen: true })).settingsIntroSeen, true);
+  assert.equal(parseSave(JSON.stringify({ version: 1, settingsIntroSeen: true, settings: {} })).settingsIntroSeen, false);
   assert.equal(messy.settings.quality, "balanced");
   assert.equal(messy.settings.motion, "calm");
   assert.equal(DISCOVERABLE.length, HOTSPOTS.length);
