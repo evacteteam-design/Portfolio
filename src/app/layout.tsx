@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, DM_Mono, Poppins } from "next/font/google";
+import { Baloo_2, Poppins } from "next/font/google";
 import "./globals.css";
 import "@akhil-vanga/design-system/styles.css";
 import { Navbar } from "@/components/Navbar";
@@ -7,24 +7,15 @@ import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
-// Baloo 2: headings, display, large type
 const baloo2 = Baloo_2({
-  variable: "--font-instrument-serif",
+  variable: "--font-baloo-2",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
 });
 
-// Poppins: body text, UI labels
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   preload: false,
 });
 
@@ -67,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${baloo2.variable} ${poppins.variable} ${dmMono.variable}`}
+      className={`${baloo2.variable} ${poppins.variable}`}
     >
       <head>
         {/* Disable browser scroll restoration before any JS runs */}

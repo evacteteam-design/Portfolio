@@ -265,22 +265,16 @@ export default function HomePage() {
 
           {/* Top row: badge */}
           <div className="hero-anim-1 flex items-center mb-6 sm:mb-12">
-            <span className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-medium tracking-[0.14em] uppercase text-white/80 border border-white/25 px-4 sm:px-5 py-1.5 sm:py-2 rounded-full backdrop-blur-sm">
+            <span className="portfolio-hero-badge">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Available for work
             </span>
           </div>
 
           {/* Display headline */}
-          <h1
-            className="hero-anim-2 font-[family-name:var(--font-instrument-serif)] leading-[0.88] tracking-[-0.03em] text-white mb-6 sm:mb-10"
-            style={{
-              fontSize: "clamp(2.4rem, 10.5vw, 9.5rem)",
-              textShadow: "0 2px 24px rgba(5,8,18,0.5)",
-            }}
-          >
+          <h1 className="hero-anim-2 portfolio-hero-title mb-6 text-white sm:mb-10">
             Enterprise UX,<br />
-            <em className="italic hero-accent-glow" style={{ color: "var(--accent-light)" }}>Powered</em>{" "}
+            <em className="portfolio-hero-accent italic hero-accent-glow">Powered</em>{" "}
             by AI.
           </h1>
 
@@ -424,7 +418,7 @@ export default function HomePage() {
             {/* Active content */}
             <div className="lg:col-span-8">
               <div className="space-y-6">
-                <h3 className="font-[family-name:var(--font-instrument-serif)] text-[22px] sm:text-[28px] md:text-[34px] leading-[1.1] tracking-[-0.02em] text-[var(--black)] mb-6 sm:mb-8 uppercase">
+                <h3 className="text-[22px] sm:text-[28px] md:text-[34px] leading-[1.1] tracking-[-0.02em] text-[var(--black)] mb-6 sm:mb-8 uppercase">
                   {capabilities[activeCapability].title}
                 </h3>
                 <div className="space-y-5">
@@ -463,7 +457,7 @@ export default function HomePage() {
             </p>
             <h2
               id="product-ownership-title"
-              className="mb-6 max-w-3xl font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]"
+              className="mb-6 max-w-3xl text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]"
             >
               From idea to a working <em className="italic text-[var(--accent)]">AI product.</em>
             </h2>
@@ -532,7 +526,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delay={1}>
-                <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
+                <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
                   Hi, I&apos;m <em className="italic text-[var(--accent)]">Akhil.</em>
                 </h2>
               </Reveal>
@@ -659,7 +653,7 @@ export default function HomePage() {
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="mb-6 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
+              <h2 className="mb-6 text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
                 A design system <em className="italic text-[var(--accent)]">you can build on.</em>
               </h2>
             </Reveal>
@@ -731,7 +725,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal delay={1}>
-            <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
+            <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
               Case studies in{" "}
               <em className="italic text-[var(--accent)]">enterprise UX.</em>
             </h2>
@@ -793,7 +787,7 @@ export default function HomePage() {
                 </p>
               </Reveal>
               <Reveal delay={1}>
-                <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
+                <h2 className="text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
                   Let&apos;s build something{" "}
                   <em className="italic text-[var(--accent-light)]">impactful</em> together.
                 </h2>

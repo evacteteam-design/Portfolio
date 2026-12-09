@@ -24,6 +24,8 @@
   --danger: #D94F4F;
 
   /* Typography scale */
+  --type-primary: var(--font-baloo-2), sans-serif;
+  --type-detail: var(--font-poppins), sans-serif;
   --text-xs: 0.6875rem;   /* 11px */
   --text-sm: 0.8125rem;   /* 13px */
   --text-base: 1rem;      /* 16px */
@@ -62,16 +64,19 @@
 @theme inline {
   --color-background: var(--white);
   --color-foreground: var(--ink);
-  --font-sans: var(--font-poppins);
-  --font-serif: var(--font-instrument-serif);
-  --font-mono: var(--font-dm-mono);
+  --font-sans: var(--type-primary);
+  --font-detail: var(--type-detail);
+  --font-mono: var(--type-detail);
 }
 
 /* ══════════════════════════════════════
    BASE
    ══════════════════════════════════════ */
-html {
+html:root {
   scroll-behavior: smooth;
+  --av-font-heading: var(--type-primary);
+  --av-font-body: var(--type-primary);
+  --av-font-mono: var(--type-detail);
 }
 
 [id] {
@@ -81,13 +86,33 @@ html {
 body {
   background: var(--white);
   color: var(--ink);
-  font-family: var(--font-sans, 'Poppins', sans-serif);
+  font-family: var(--type-primary);
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
   background-image: linear-gradient(175deg, #F6FAFF 0%, #EDF5FE 50%, #F6FAFF 100%);
   background-attachment: fixed;
 }
+
+:where(small, code, pre, kbd, samp, output, legend, label[for]:not(.av-field), .av-label, .av-badge, .tabular-nums) {
+  font-family: var(--type-detail);
+}
+
+.portfolio-hero-badge {
+  @apply inline-flex items-center gap-2 rounded-full border border-white/25 px-4 py-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-white/80 backdrop-blur-sm sm:px-5 sm:py-2 sm:text-[11px];
+  font-family: var(--type-detail);
+}
+
+.portfolio-hero-title {
+  font-family: var(--type-primary);
+  font-size: clamp(2.4rem, 10.5vw, 9.5rem);
+  font-weight: 400;
+  line-height: .88;
+  letter-spacing: -.03em;
+  text-shadow: 0 2px 24px rgba(5, 8, 18, .5);
+}
+
+.portfolio-hero-accent { color: var(--accent-light); }
 
 :where(a, button, input, textarea, select, summary):focus-visible {
   outline: 2px solid white;

@@ -5,7 +5,7 @@
   margin: 0; padding: env(safe-area-inset-top) var(--inset-right) max(12px, env(safe-area-inset-bottom)) var(--inset-left);
   border: 0; overflow: hidden; color: var(--ink);
   background: radial-gradient(ellipse at 68% 28%, #15202d 0, transparent 56%), linear-gradient(160deg, #090e16, #090c13 70%, #101823);
-  font-family: var(--font-poppins), sans-serif;
+  font-family: var(--type-primary);
 }
 .root[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .root[open][data-mode="sky"] { grid-template: "head head" auto "sky chart" minmax(0, 1fr) "dock chart" auto / minmax(0, 1fr) clamp(242px, 20vw, 292px); gap: 12px clamp(14px, 2.8vw, 46px); }
@@ -70,12 +70,13 @@
 .legend { display: grid; gap: 2px; }
 .legend button { display: flex; align-items: center; gap: 9px; text-align: left; min-height: 40px; padding: 4px 6px; border: 1px solid transparent; border-radius: 9px; background: transparent; }
 .legend button:hover, .legend button[aria-pressed="true"] { border-color: var(--line); background: #a5cbef0e; }
-.badge { font: 11px/1 monospace; }
+.badge { font: 11px/1 var(--type-detail); font-variant-numeric: tabular-nums; }
 .regionName { font-size: 12px; font-weight: 500; }
 .legend svg { width: 13px; height: 13px; margin-left: auto; flex: none; color: var(--aqua); }
 .dock { grid-area: dock; justify-self: center; text-align: center; }
 .zoom { display: inline-flex; align-items: center; gap: clamp(2px, 1vw, 16px); }
-.zoom > span { min-width: 4ch; color: var(--quiet); text-align: center; font: 12px/1.3 monospace; }
+.zoom > span { min-width: 4ch; color: var(--quiet); text-align: center; font: 12px/1.3 var(--type-detail); font-variant-numeric: tabular-nums; }
+.chartHead > span, .plot button { font-family: var(--type-detail); }
 .zoom button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; background: transparent; color: #ffffffbf; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
 .dock p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--quiet); }
 .parallaxHint { display: none; }

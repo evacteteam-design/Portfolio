@@ -29,7 +29,7 @@ export function ProjectCard({ project, index }: { project: CaseStudy; index: num
           {/* Floating screenshot mock */}
           <div className="absolute inset-4 sm:inset-8 md:inset-12 rounded-lg border border-white/10 bg-white/5 backdrop-blur-sm flex items-center justify-center overflow-hidden transition-transform duration-700 group-hover:scale-[1.02]">
             <div className="text-center px-4 sm:px-6">
-              <p className="font-[family-name:var(--font-instrument-serif)] text-white text-2xl sm:text-3xl md:text-4xl italic opacity-90">
+              <p className="text-white text-2xl sm:text-3xl md:text-4xl italic opacity-90">
                 {project.title}
               </p>
               <p className="text-white/75 text-sm mt-3">
@@ -54,7 +54,7 @@ export function ProjectCard({ project, index }: { project: CaseStudy; index: num
             </span>
           </div>
 
-          <h3 className="font-[family-name:var(--font-instrument-serif)] text-xl sm:text-2xl md:text-3xl tracking-tight text-[var(--black)] mb-2 sm:mb-3 leading-tight">
+          <h3 className="text-xl sm:text-2xl md:text-3xl tracking-tight text-[var(--black)] mb-2 sm:mb-3 leading-tight">
             {project.subtitle}
           </h3>
 
@@ -67,7 +67,7 @@ export function ProjectCard({ project, index }: { project: CaseStudy; index: num
             <div className="flex gap-4 sm:gap-8 pt-4 sm:pt-5 border-t border-[var(--border)]">
               {project.stats.slice(0, 3).map((stat, i) => (
                 <div key={i}>
-                  <p className="font-[family-name:var(--font-instrument-serif)] text-xl sm:text-2xl text-[var(--black)]">
+                  <p className="font-detail tabular-nums text-xl sm:text-2xl text-[var(--black)]">
                     {stat.value}
                     {stat.suffix && (
                       <span className="text-sm align-super">{stat.suffix}</span>

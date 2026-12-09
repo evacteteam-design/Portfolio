@@ -151,7 +151,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </div>
 
           {/* Title */}
-          <h1 className="hero-anim-2 font-[family-name:var(--font-instrument-serif)] text-[clamp(2.2rem,8vw,7.25rem)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
+          <h1 className="hero-anim-2 text-[clamp(2.2rem,8vw,7.25rem)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
             {study.title.split(" ").map((word, i) => (
               <span key={i}>
                 {i === 1 ? (
@@ -196,7 +196,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 <div className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
                 <div className="w-2.5 h-2.5 rounded-full bg-[#28C840]" />
               </div>
-              <div className="flex-1 bg-white/5 rounded px-3 py-1 text-[11px] font-[family-name:var(--font-dm-mono)] text-white/28">
+              <div className="flex-1 bg-white/5 rounded px-3 py-1 text-[11px] font-detail text-white/28">
                 {study.heroScreenCaption}
               </div>
             </div>
@@ -221,7 +221,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
               Ownership &amp; Product Judgment
             </p>
-            <h2 id="ownership-title" className="mb-8 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
+            <h2 id="ownership-title" className="mb-8 text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
               From screens to workflow decisions.
             </h2>
           </Reveal>
@@ -243,14 +243,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="context">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 {contextSection.number} / {contextSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {contextSection.title}{" "}
                 {contextSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{contextSection.titleAccent}</em>
@@ -271,8 +271,8 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             {contextSection.quote && (
               <Reveal>
                 <div className="my-8 sm:my-12 p-5 sm:p-8 md:p-10 rounded-xl relative overflow-hidden" style={{ background: study.accentDark }}>
-                  <span className="absolute top-2 left-7 font-[family-name:var(--font-instrument-serif)] text-[96px] text-white/5 leading-none pointer-events-none">&ldquo;</span>
-                  <p className="font-[family-name:var(--font-instrument-serif)] text-[17px] sm:text-[21px] italic text-white leading-relaxed mb-3 relative z-10">
+                  <span className="absolute top-2 left-7 text-[96px] text-white/5 leading-none pointer-events-none">&ldquo;</span>
+                  <p className="text-[17px] sm:text-[21px] italic text-white leading-relaxed mb-3 relative z-10">
                     &ldquo;{contextSection.quote.text}&rdquo;
                   </p>
                   <cite className="text-[11px] tracking-[0.08em] uppercase text-white/75 relative z-10">
@@ -293,7 +293,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                       className="absolute top-0 left-0 right-0 h-[3px] transition-[transform] duration-700 [transform:scaleX(0)] [transform-origin:left] group-hover:[transform:scaleX(1)]"
                       style={{ background: stat.barColor }}
                     />
-                    <p className="font-[family-name:var(--font-instrument-serif)] text-[clamp(1.8rem,4vw,3.25rem)] leading-none text-[var(--black)] mb-2">
+                    <p className="font-detail tabular-nums text-[clamp(1.8rem,4vw,3.25rem)] leading-none text-[var(--black)] mb-2">
                       {stat.value}
                       {stat.suffix && <sup className="text-[16px] sm:text-[22px] align-super">{stat.suffix}</sup>}
                     </p>
@@ -316,13 +316,13 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)] relative" id="before-after" style={{ background: 'linear-gradient(160deg, #E3F0FC 0%, #F0F7FD 40%, #EAF2FB 100%)' }}>
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 03 / Before and after
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
                 The older tools and <em className="italic text-[var(--accent)]">the redesign.</em>
               </h2>
             </Reveal>
@@ -373,7 +373,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   {/* What changed + After */}
                   <Reveal delay={1}>
                     <div>
-                      <p className="font-[family-name:var(--font-instrument-serif)] text-[24px] tracking-[-0.01em] text-[var(--black)] mb-3">What changed</p>
+                      <p className="text-[24px] tracking-[-0.01em] text-[var(--black)] mb-3">What changed</p>
                       <p className="text-[14px] text-[var(--ink2)] leading-[1.8] mb-4">{pair.desc}</p>
 
                       {/* Delta before */}
@@ -401,7 +401,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                               <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
                               <div className="w-2 h-2 rounded-full bg-[#28C840]" />
                             </div>
-                            <span className="text-[11px] font-[family-name:var(--font-dm-mono)] text-[var(--ink3)] bg-black/6 rounded px-2 py-1">{pair.afterUrl}</span>
+                            <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">{pair.afterUrl}</span>
                           </div>
                         )}
                         <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
@@ -442,14 +442,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="research">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 {researchSection.number} / {researchSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {researchSection.title}{" "}
                 {researchSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{researchSection.titleAccent}</em>
@@ -478,7 +478,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     className="bg-[var(--white)] p-5 sm:p-8 md:p-9 relative overflow-hidden group hover:bg-[var(--surface)] transition-colors"
                   >
                     <div className="absolute bottom-0 left-0 right-0 h-[2px] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" style={{ background: study.accentDark }} />
-                    <p className="font-[family-name:var(--font-dm-mono)] text-[11px] text-[var(--ink3)] tracking-[0.1em] mb-4">
+                    <p className="font-detail text-[11px] text-[var(--ink3)] tracking-[0.1em] mb-4">
                       {insight.number}
                     </p>
                     <p className="text-[15px] font-semibold text-[var(--black)] mb-2.5 leading-snug">
@@ -521,10 +521,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 pt-8 sm:pt-12">
               <div>
-                <p className="font-[family-name:var(--font-instrument-serif)] text-[40px] sm:text-[72px] leading-none text-[var(--accent-dark)]/5 mb-[-8px] sm:mb-[-12px] tracking-[-0.04em]">
+                <p className="font-detail tabular-nums text-[40px] sm:text-[72px] leading-none text-[var(--accent-dark)]/5 mb-[-8px] sm:mb-[-12px] tracking-[-0.04em]">
                   {String(tabOrder.indexOf(activeTab) + 1).padStart(2, "0")}
                 </p>
-                <p className="font-[family-name:var(--font-instrument-serif)] text-[22px] sm:text-[28px] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
+                <p className="text-[22px] sm:text-[28px] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
                   {activeTabData?.title ?? (
                     <>
                       {activeTab === "problem" && "Pilots knew the tools, but did not trust them"}
@@ -559,7 +559,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                           <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
                           <div className="w-2 h-2 rounded-full bg-[#28C840]" />
                         </div>
-                        <span className="text-[11px] font-[family-name:var(--font-dm-mono)] text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
+                        <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
                           {activeTabData.imageUrl}
                         </span>
                       </div>
@@ -588,7 +588,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
                         <div className="w-2 h-2 rounded-full bg-[#28C840]" />
                       </div>
-                      <span className="text-[11px] font-[family-name:var(--font-dm-mono)] text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
+                      <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1">
                         {activeTab === "solution" ? "ccsplus.ual.com / trade-center / trips" : "Category Summary / March bid period"}
                       </span>
                     </div>
@@ -624,14 +624,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="process">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 {processSection.number} / {processSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {processSection.title}{" "}
                 {processSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{processSection.titleAccent}</em>
@@ -658,7 +658,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                       className="absolute left-0 top-0 bottom-0 w-[2px] origin-top scale-y-0 group-hover:scale-y-100 transition-transform duration-300"
                       style={{ background: study.accentDark }}
                     />
-                    <p className="font-[family-name:var(--font-dm-mono)] text-[11px] text-[var(--ink3)] pt-0.5">
+                    <p className="font-detail text-[11px] text-[var(--ink3)] pt-0.5">
                       {step.number}
                     </p>
                     <div>
@@ -678,14 +678,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="decisions">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 {decisionsSection.number} / {decisionsSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {decisionsSection.title}{" "}
                 {decisionsSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{decisionsSection.titleAccent}</em>
@@ -712,7 +712,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     <span className="inline-block text-[10px] font-semibold tracking-[0.1em] uppercase px-3.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--ink3)] mb-5">
                       Decision {dec.number} · {dec.label}
                     </span>
-                    <h3 className="font-[family-name:var(--font-instrument-serif)] text-[24px] sm:text-[30px] leading-[1.12] tracking-[-0.02em] text-[var(--black)] mb-4">
+                    <h3 className="text-[24px] sm:text-[30px] leading-[1.12] tracking-[-0.02em] text-[var(--black)] mb-4">
                       {dec.title}
                     </h3>
                     {dec.body.map((p, j) => (
@@ -734,7 +734,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                             <div className="w-2 h-2 rounded-full bg-[#FEBC2E]" />
                             <div className="w-2 h-2 rounded-full bg-[#28C840]" />
                           </div>
-                          <span className="text-[11px] font-[family-name:var(--font-dm-mono)] text-[var(--ink3)] bg-black/6 rounded px-2 py-1 flex-1">{dec.imageUrl}</span>
+                          <span className="text-[11px] font-detail text-[var(--ink3)] bg-black/6 rounded px-2 py-1 flex-1">{dec.imageUrl}</span>
                         </div>
                       )}
                       {dec.image ? (
@@ -774,14 +774,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-[family-name:var(--font-dm-mono)] text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
                 {constraintsSection.number} / {constraintsSection.label}
                 <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {constraintsSection.title}{" "}
                 {constraintsSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{constraintsSection.titleAccent}</em>
@@ -832,7 +832,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           }}
         />
         <div className="relative z-10 mx-auto mb-8 max-w-[var(--max-w)]">
-          <h2 className="mb-4 font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-tight text-white">
+          <h2 className="mb-4 text-[clamp(2rem,3.8vw,3.375rem)] leading-tight text-white">
             Evidence, limits &amp; next steps.
           </h2>
           <p className="max-w-3xl text-[14px] leading-[1.85] text-white/75">{study.evidenceNote}</p>
@@ -841,7 +841,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           {study.impact.map((m, i) => (
             <Reveal key={i} delay={i + 1} className="h-full">
               <div className="h-full p-4 sm:p-8 md:p-10 hover:bg-white/4 transition-colors" style={{ background: study.accentDark }}>
-                <p className="font-[family-name:var(--font-instrument-serif)] text-[clamp(1.35rem,6vw,1.8rem)] leading-none text-white mb-2.5 sm:text-[1.8rem] xl:text-[clamp(1.8rem,4vw,3.375rem)]">
+                <p className="font-detail tabular-nums text-[clamp(1.35rem,6vw,1.8rem)] leading-none text-white mb-2.5 sm:text-[1.8rem] xl:text-[clamp(1.8rem,4vw,3.375rem)]">
                   {m.value}
                   {m.suffix && <sup className="text-[16px] sm:text-[24px] align-super">{m.suffix}</sup>}
                 </p>

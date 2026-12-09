@@ -1114,7 +1114,7 @@ export function UXArchitectPage() {
             <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)]">
               Product strategy
             </p>
-            <h1 className="max-w-4xl font-[family-name:var(--font-instrument-serif)] text-4xl leading-tight sm:text-6xl">
+            <h1 className="max-w-4xl text-4xl leading-tight sm:text-6xl">
               UX Strategy &amp; Wireframe Architect
             </h1>
             <p className="mt-5 max-w-2xl text-sm leading-relaxed text-white/70 sm:text-base">

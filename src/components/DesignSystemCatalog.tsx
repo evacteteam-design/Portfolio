@@ -201,7 +201,7 @@ function FoundationTokens() {
     <section id="foundations" className="scroll-mt-24">
       <div className="mb-5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">01 · Foundations</p>
-        <h2 className="mt-2 font-[family-name:var(--font-instrument-serif)] text-3xl text-[var(--black)]">Branding, made portable.</h2>
+        <h2 className="mt-2 text-3xl text-[var(--black)]">Branding, made portable.</h2>
         <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-[var(--ink2)]">
           Every component reads from CSS custom properties. Override these tokens once to fit your product;
           typography, shape, focus rings, and semantic colors stay consistent across the library.
@@ -219,9 +219,9 @@ function FoundationTokens() {
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border border-[var(--border)] bg-white p-4">
           <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink3)]">Type scale</p>
-          <p className="text-2xl font-semibold text-[var(--ink)]">Display & headings</p>
-          <p className="mt-1 text-[13px] text-[var(--ink2)]">Body text · readable by default</p>
-          <p className="mt-1 font-mono text-[11px] text-[var(--ink3)]">Labels · code · metadata</p>
+          <p className="text-2xl font-semibold text-[var(--ink)]">Baloo 2</p>
+          <p className="mt-1 text-[13px] text-[var(--ink2)]">Headings, body text and interface controls</p>
+          <p className="mt-1 font-detail text-[11px] text-[var(--ink3)]">Poppins · small labels, numbers and code</p>
           <p className="mt-3 text-[9px] text-[var(--ink3)]">--av-font-heading · --av-font-body · --av-font-mono</p>
         </div>
         <div className="rounded-xl border border-[var(--border)] bg-white p-4">
@@ -348,7 +348,6 @@ export function DesignSystemCatalog() {
           <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8DCEFF]">Akhil Vanga · Open design system</p>
           <h1
             className="text-[clamp(1.75rem,8vw,2.8rem)] leading-[1.08] tracking-[-0.04em] sm:text-[clamp(2.8rem,7vw,5.5rem)] sm:leading-[1.05]"
-            style={{ fontFamily: "var(--font-instrument-serif)" }}
           >
             Reusable components.<br /><em className="font-normal text-[#8DCEFF]">Ready for your product.</em>
           </h1>
@@ -391,7 +390,7 @@ export function DesignSystemCatalog() {
           <div className="hidden lg:block"><SectionLinks /></div>
           <div className="mt-6 hidden rounded-xl border border-[var(--border)] bg-white p-4 lg:block">
             <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--ink3)]">Included</p>
-            <p className="mt-2 font-[family-name:var(--font-instrument-serif)] text-3xl text-[var(--ink)]">30</p>
+            <p className="mt-2 font-detail tabular-nums text-3xl text-[var(--ink)]">30</p>
             <p className="text-[11px] text-[var(--ink3)]">reusable components & patterns</p>
           </div>
         </aside>
@@ -617,7 +616,7 @@ export function DesignSystemCatalog() {
 
           <section id="getting-started" className="scroll-mt-24 rounded-2xl bg-[#0B1929] p-5 text-white sm:p-8">
             <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8DCEFF]">Use it in your project</p>
-            <h2 className="mt-2 font-[family-name:var(--font-instrument-serif)] text-3xl">One package. Your brand.</h2>
+            <h2 className="mt-2 text-3xl">One package. Your brand.</h2>
             <p className="mt-3 max-w-2xl text-[12px] leading-relaxed text-white/60">
               The workspace package is ready to build and pack. Clone the repository, create a package archive, then install that archive in your own app.
               A public npm release is a separate step; this repo currently contains the usable source and package definition.
@@ -655,7 +654,7 @@ function SectionHeading({ number, title, detail }: { number: string; title: stri
   return (
     <div className="mb-5">
       <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{number} · Component family</p>
-      <h2 className="mt-2 font-[family-name:var(--font-instrument-serif)] text-3xl text-[var(--black)]">{title}</h2>
+      <h2 className="mt-2 text-3xl text-[var(--black)]">{title}</h2>
       <p className="mt-2 text-[13px] text-[var(--ink2)]">{detail}</p>
     </div>
   );

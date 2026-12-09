@@ -98,7 +98,7 @@ export default function HomePage() {
             </span>
           </div>
 
-          <h1 className="hero-anim-2 font-[family-name:var(--font-instrument-serif)] text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-[-0.03em] text-white mb-8 max-w-4xl">
+          <h1 className="hero-anim-2 text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-[-0.03em] text-white mb-8 max-w-4xl">
             I design enterprise
             <br />
             experiences that users{" "}
@@ -142,7 +142,7 @@ export default function HomePage() {
         <div className="max-w-[var(--max-w)] mx-auto">
           <Reveal>
             <div className="flex items-center gap-3 mb-5">
-              <span className="font-[family-name:var(--font-dm-mono)] text-[11px] text-[var(--accent)] tracking-[0.14em]">
+              <span className="font-detail text-[11px] text-[var(--accent)] tracking-[0.14em]">
                 SELECTED WORK
               </span>
               <span className="block w-8 h-px bg-[var(--accent)]/30" />
@@ -150,7 +150,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal delay={1}>
-            <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-16">
+            <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-16">
               Case studies in{" "}
               <em className="italic text-[var(--accent)]">enterprise UX.</em>
             </h2>
@@ -165,7 +165,7 @@ export default function HomePage() {
             <Reveal delay={2}>
               <div className="rounded-xl border border-dashed border-[var(--border)] bg-white/50 flex items-center justify-center min-h-[500px]">
                 <div className="text-center px-8">
-                  <p className="font-[family-name:var(--font-instrument-serif)] text-2xl text-[var(--ink3)]/40 italic mb-3">
+                  <p className="text-2xl text-[var(--ink3)]/40 italic mb-3">
                     More coming soon
                   </p>
                   <p className="text-[13px] text-[var(--ink3)]/60">
@@ -187,7 +187,7 @@ export default function HomePage() {
             <div className="lg:col-span-3">
               <Reveal>
                 <div className="flex items-center gap-3 mb-5">
-                  <span className="font-[family-name:var(--font-dm-mono)] text-[11px] text-[var(--accent)] tracking-[0.14em]">
+                  <span className="font-detail text-[11px] text-[var(--accent)] tracking-[0.14em]">
                     ABOUT
                   </span>
                   <span className="block w-8 h-px bg-[var(--accent)]/30" />
@@ -195,7 +195,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delay={1}>
-                <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
+                <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
                   Designing for systems
                   <br />
                   people <em className="italic text-[var(--accent)]">depend on.</em>
@@ -265,7 +265,7 @@ export default function HomePage() {
 
         <div className="relative z-10 max-w-[var(--max-w)] mx-auto text-center">
           <Reveal>
-            <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
+            <h2 className="text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
               Let&apos;s build something
               <br />
               <em className="italic text-[var(--accent-light)]">people trust.</em>

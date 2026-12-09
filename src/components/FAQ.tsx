@@ -55,7 +55,7 @@ export function FAQ() {
               <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
                 FAQ
               </p>
-              <h2 className="font-[family-name:var(--font-instrument-serif)] text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 Frequently Asked{" "}
                 <em className="italic text-[var(--accent-light)]">Questions</em>
               </h2>
