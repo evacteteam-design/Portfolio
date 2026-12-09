@@ -124,6 +124,9 @@
 .panelHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; border-bottom: 1px solid #c8d6dd; }
 .panelScroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 22px; }
 .panelFoot { display: flex; justify-content: flex-end; border-top: 1px solid #c8d6dd; padding-block: 8px; }
+.panelFootWithAction { justify-content: space-between; }
+.portfolioExit { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; color: #173a53; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.portfolioExit svg { width: 16px; height: 16px; }
 .panelClose { flex: none; }
 .panelClose {
   display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid rgba(32, 93, 120, .25);

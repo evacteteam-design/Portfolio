@@ -9,7 +9,7 @@ import arrival from "../island.module.css";
  * Shared shell for the map and settings dialogs. Focus moves inside when it opens, Tab stays inside,
  * Escape closes it, and focus returns to what opened it.
  */
-export function Dialog({ label, title, titleId, onClose, children, width, maxHeight, className }: {
+export function Dialog({ label, title, titleId, onClose, children, width, maxHeight, className, footerAction }: {
   label: string;
   title: string;
   titleId: string;
@@ -18,6 +18,7 @@ export function Dialog({ label, title, titleId, onClose, children, width, maxHei
   width?: string;
   maxHeight?: string;
   className?: string;
+  footerAction?: ReactNode;
 }) {
   const root = useRef<HTMLDialogElement>(null);
 
@@ -53,6 +54,9 @@ export function Dialog({ label, title, titleId, onClose, children, width, maxHei
         </button>
       </header>
       <div className={arrival.panelScroll} tabIndex={0} role="region" aria-label={`${title} content`}>{children}</div>
-      <footer className={arrival.panelFoot}><Button size="lg" type="button" onClick={onClose}>Close</Button></footer>
+      <footer className={`${arrival.panelFoot} ${footerAction ? arrival.panelFootWithAction : ""}`}>
+        {footerAction}
+        <Button size="lg" type="button" onClick={onClose}>Close</Button>
+      </footer>
   </dialog>;
 }

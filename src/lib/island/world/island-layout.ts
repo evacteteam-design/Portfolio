@@ -17,9 +17,12 @@ export type FloraLayout = { grass: Spot[]; flowers: Spot[]; ferns: Spot[]; bushe
 export type CrabSpot = { x: number; z: number; rotation: number; radius: number; speed: number };
 export type FishSpot = { cx: number; cz: number; radius: number; speed: number; phase: number; depth: number; scale: number };
 export type TurtleSpot = { cx: number; cz: number; rx: number; rz: number; speed: number; phase: number; scale: number };
+export type WaterSwimmerSpot = { cx: number; cz: number; rx: number; rz: number; speed: number; phase: number; scale: number };
 
 // The pier runs from the sand out over the water; its deck is walkable.
 export const DOCK = { minX: -1.4, maxX: 1.4, minZ: 20.3, maxZ: 29.8, deckY: 0.4 };
+// Start visitors on the pier, close to shore, with a clear view back toward the island.
+export const DOCK_ENTRY = { x: 0, z: 22.4 };
 export const PIER_ROCK = { x: .38, z: DOCK.maxZ - .75, radius: .48, height: .36 };
 export const PIER_APPROACH = { x: PIER_ROCK.x, z: PIER_ROCK.z - 1.4 };
 // Pip waits at the edge of the stepping-stone path, a few steps from where the traveller arrives.
@@ -100,6 +103,11 @@ export function isSand(x: number, z: number) {
 export function inShallows(x: number, z: number) {
   const h = islandHeight(x, z);
   return h < WATER_LEVEL - 0.1 && h > WATER_LEVEL - 0.55;
+}
+
+/** Keeps swimming creatures far enough offshore to read clearly as being in the water. */
+export function inSwimmerWater(x: number, z: number) {
+  return islandHeight(x, z) < WATER_LEVEL - 0.55;
 }
 
 /** Deeper water where the fish swim. */
@@ -202,8 +210,15 @@ export function generateTurtles(seed = 23, count = 3): TurtleSpot[] {
   let tries = 0;
   while (turtles.length < count && tries++ < 4000) {
     const { x: cx, z: cz } = pickInBox(next);
-    if (!inShallows(cx, cz) || cz < -4 || onDock({ x: cx, z: cz }, 9) || turtles.some((turtle) => Math.hypot(turtle.cx - cx, turtle.cz - cz) < 14)) continue;
-    turtles.push({ cx, cz, rx: 2.2 + next() * 1.4, rz: 1.4 + next() * 1, speed: (0.06 + next() * 0.04) * (next() > 0.5 ? 1 : -1), phase: next() * Math.PI * 2, scale: 0.9 + next() * 0.35 });
+    if (!inSwimmerWater(cx, cz) || cz < -4 || onDock({ x: cx, z: cz }, 9) || turtles.some((turtle) => Math.hypot(turtle.cx - cx, turtle.cz - cz) < 14)) continue;
+    const rx = 2.2 + next() * 1.4;
+    const rz = 1.4 + next() * 1;
+    const staysOffshore = Array.from({ length: 12 }, (_, index) => {
+      const angle = index / 12 * Math.PI * 2;
+      return inSwimmerWater(cx + Math.cos(angle) * rx, cz + Math.sin(angle) * rz);
+    }).every(Boolean);
+    if (!staysOffshore) continue;
+    turtles.push({ cx, cz, rx, rz, speed: (0.06 + next() * 0.04) * (next() > 0.5 ? 1 : -1), phase: next() * Math.PI * 2, scale: 0.9 + next() * 0.35 });
   }
   return turtles;
 }
@@ -242,4 +257,39 @@ export function generateFish(seed = 11, count = 9): FishSpot[] {
     });
   }
   return fish;
+}
+
+function generateWaterSwimmers(seed: number, count: number): WaterSwimmerSpot[] {
+  const next = random(seed);
+  const swimmers: WaterSwimmerSpot[] = [];
+  let tries = 0;
+  while (swimmers.length < count && tries++ < 6000) {
+    const { x: cx, z: cz } = pickInBox(next);
+    if (!inSwimmerWater(cx, cz) || onDock({ x: cx, z: cz }, 10)) continue;
+    const rx = 0.8 + next() * 0.6;
+    const rz = 0.7 + next() * 0.5;
+    const staysInShallows = Array.from({ length: 8 }, (_, index) => {
+      const angle = index / 8 * Math.PI * 2;
+      return inSwimmerWater(cx + Math.cos(angle) * rx, cz + Math.sin(angle) * rz);
+    }).every(Boolean);
+    if (!staysInShallows || swimmers.some((other) => Math.hypot(other.cx - cx, other.cz - cz) < 6)) continue;
+    swimmers.push({
+      cx,
+      cz,
+      rx,
+      rz,
+      speed: (0.08 + next() * 0.06) * (next() > 0.5 ? 1 : -1),
+      phase: next() * Math.PI * 2,
+      scale: 0.85 + next() * 0.3,
+    });
+  }
+  return swimmers;
+}
+
+export function generateOctopuses(seed = 53, count = 2): WaterSwimmerSpot[] {
+  return generateWaterSwimmers(seed, count);
+}
+
+export function generateKrakens(seed = 37, count = 1): WaterSwimmerSpot[] {
+  return generateWaterSwimmers(seed, count);
 }

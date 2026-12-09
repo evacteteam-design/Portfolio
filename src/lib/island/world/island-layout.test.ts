@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  HOUSE_BOUNDS, PALMS, WATER_LEVEL, generateBeachProps, generateCrabs, generateFish, generateFlora, generateTurtles, inDeepWater, inHouseZone,
-  inShallows, isGrass, isSand, islandHeight, onPath,
+  HOUSE_BOUNDS, PALMS, WATER_LEVEL, generateBeachProps, generateCrabs, generateFish, generateFlora, generateKrakens, generateOctopuses, generateTurtles, inDeepWater, inHouseZone,
+  inSwimmerWater, isGrass, isSand, islandHeight, onPath,
 } from "./island-layout";
 
 test("plants avoid the house, the walking path and the beach", () => {
@@ -28,14 +28,37 @@ test("the cottage, palm groves and path verges are planted but the stepping ston
   for (const { x, z } of grass) assert.ok(!onPath(x, z, 1.4));
 });
 
-test("crabs and shells are on the sand, turtles in the shallows and fish in deeper water", () => {
+test("shore creatures stay on sand while swimmers stay offshore in water", () => {
   assert.equal(generateCrabs().length, 6);
   for (const crab of generateCrabs()) assert.ok(isSand(crab.x, crab.z), `crab at ${crab.x}, ${crab.z}`);
   for (const prop of generateBeachProps()) assert.ok(isSand(prop.x, prop.z));
   assert.equal(generateTurtles().length, 3);
-  for (const turtle of generateTurtles()) assert.ok(inShallows(turtle.cx, turtle.cz));
+  for (const turtle of generateTurtles()) {
+    assert.ok(inSwimmerWater(turtle.cx, turtle.cz));
+    for (let index = 0; index < 12; index++) {
+      const angle = index / 12 * Math.PI * 2;
+      assert.ok(inSwimmerWater(turtle.cx + Math.cos(angle) * turtle.rx, turtle.cz + Math.sin(angle) * turtle.rz));
+    }
+  }
   assert.equal(generateFish().length, 9);
   for (const fish of generateFish()) assert.ok(inDeepWater(fish.cx, fish.cz));
+  assert.equal(generateOctopuses().length, 2);
+  assert.equal(generateKrakens().length, 1);
+  for (const swimmer of [...generateOctopuses(), ...generateKrakens()]) {
+    assert.ok(inSwimmerWater(swimmer.cx, swimmer.cz));
+    for (let index = 0; index < 8; index++) {
+      const angle = index / 8 * Math.PI * 2;
+      assert.ok(inSwimmerWater(swimmer.cx + Math.cos(angle) * swimmer.rx, swimmer.cz + Math.sin(angle) * swimmer.rz));
+    }
+  }
+  const waterCreatures = [...generateOctopuses(), ...generateKrakens()];
+  for (let index = 0; index < waterCreatures.length; index++) {
+    for (const other of waterCreatures.slice(index + 1)) {
+      assert.ok(Math.hypot(waterCreatures[index].cx - other.cx, waterCreatures[index].cz - other.cz) >= 6);
+    }
+  }
+  assert.deepEqual(generateOctopuses(9), generateOctopuses(9));
+  assert.deepEqual(generateKrakens(9), generateKrakens(9));
 });
 
 test("the cottage and the path are level, and the ground slopes down into the sea", () => {

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Bookmark, Gamepad2, Sailboat, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, Bookmark, Gamepad2, Sailboat, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import { Button, Tabs } from "@akhil-vanga/design-system";
 import type { MusicState } from "@/lib/island/game/audio";
 import { DISCOVERABLE, type WorldSettings } from "@/lib/island/game/world-save";
@@ -89,10 +90,13 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
     <ControlsList touch={touch} />
   </section>;
   return <Dialog label="DRIFT" title="Island settings" titleId="world-settings-title" onClose={onClose}
-    className={styles.settingsDialog} width="min(820px, 100%)" maxHeight="92dvh">
+    className={styles.settingsDialog} width="min(820px, 100%)" maxHeight="92dvh"
+    footerAction={<Link href="/" className={styles.portfolioExit}><ArrowLeft aria-hidden="true" />Return to portfolio</Link>}>
+    <p className={styles.dialogIntro}>Choose your sound, display, motion, and camera preferences before you explore. You can change them at any time.</p>
     <Tabs label="Island settings sections" tabs={[
-      { label: "Preferences", content: preferences },
       { label: "Controls", content: controls },
+      { label: "Preferences", content: preferences },
     ]} />
+    <p className={styles.settingsNote}>You can reopen these options anytime from the Settings menu in the top-right corner.</p>
   </Dialog>;
 }

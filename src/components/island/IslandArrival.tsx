@@ -61,8 +61,15 @@ export function IslandArrival() {
     };
   }, [stage, visible]);
 
+  const startMusicOnEntry = () => {
+    if (getMusicState() === "on") return;
+    void setMusic(true)
+      .then(() => setNotice(""))
+      .catch(() => setNotice("Music could not start. You can try again from Island settings."));
+  };
   const begin = () => {
     sailingRemaining.current = 12000;
+    startMusicOnEntry();
     setStage(reducedMotion ? "world" : "sailing");
   };
   const toggleMusic = async () => {
@@ -121,7 +128,10 @@ export function IslandArrival() {
             <h2 id="crossing-title">{stage === "sailing" ? "Next stop: the cottage." : "Follow the stepping stones."}</h2>
             {stage === "docked" && <p>Follow the path to the cottage, or find the rock at the end of the pier to sit under the stars.</p>}
           </div>
-          <Button type="button" size="lg" variant={stage === "sailing" ? "secondary" : "primary"} onClick={() => setStage("world")}>
+          <Button type="button" size="lg" variant={stage === "sailing" ? "secondary" : "primary"} onClick={() => {
+            startMusicOnEntry();
+            setStage("world");
+          }}>
             {stage === "sailing" ? "Skip crossing" : "Explore on foot"}<ArrowRight size={18} aria-hidden="true" />
           </Button>
         </section>

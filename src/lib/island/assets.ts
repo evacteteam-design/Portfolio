@@ -11,6 +11,7 @@ export const MODEL = {
     fish: `${MODELS}/creatures/fish.glb`,
     turtle: `${MODELS}/creatures/turtle.glb`,
     gull: `${MODELS}/creatures/gull.glb`,
+    octopus: `${MODELS}/creatures/octopus.glb`,
   },
   flora: {
     grass: `${MODELS}/flora/grass.glb`,

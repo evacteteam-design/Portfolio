@@ -13,10 +13,12 @@ export interface WorldSettings {
 }
 
 export interface WorldSave {
-  version: 1;
+  version: 2;
   discovered: HotspotId[];
   /** Constellations traced in the telescope's sky. */
   constellations: string[];
+  /** Whether the first-visit settings introduction has been shown. */
+  settingsIntroSeen: boolean;
   /** The first-visit controls card has been read. */
   hintSeen: boolean;
   settings: WorldSettings;
@@ -28,7 +30,7 @@ export const DISCOVERABLE: HotspotId[] = HOTSPOTS.map((hotspot) => hotspot.id);
 
 export const DEFAULT_SETTINGS: WorldSettings = { quality: "balanced", motion: "system", look: "normal", timeOfDay: "night" };
 
-export const DEFAULT_SAVE: WorldSave = { version: 1, discovered: [], constellations: [], hintSeen: false, settings: DEFAULT_SETTINGS };
+export const DEFAULT_SAVE: WorldSave = { version: 2, discovered: [], constellations: [], settingsIntroSeen: false, hintSeen: false, settings: DEFAULT_SETTINGS };
 
 /** Pixel-ratio caps for the canvas: lower is lighter on the battery, higher is sharper. */
 export const QUALITY_DPR: Record<Quality, [number, number]> = { light: [1, 1], balanced: [1, 1.5], crisp: [1, 2] };
@@ -55,9 +57,10 @@ export function parseSave(raw: string | null): WorldSave {
     ? DISCOVERABLE.filter((id) => (record.discovered as unknown[]).includes(id))
     : [];
   return {
-    version: 1,
+    version: 2,
     discovered,
     constellations: SKILL_GROUPS.map((group) => group.id).filter((id) => Array.isArray(record.constellations) && (record.constellations as unknown[]).includes(id)),
+    settingsIntroSeen: record.version === 2 && record.settingsIntroSeen === true,
     hintSeen: record.hintSeen === true,
     settings: {
       quality: oneOf(settings.quality, ["light", "balanced", "crisp"], DEFAULT_SETTINGS.quality),
