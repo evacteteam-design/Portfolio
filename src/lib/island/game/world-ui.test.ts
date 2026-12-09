@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOTSPOTS, nearestHotspot } from "../house/house-layout";
-import { canStandAt, cottageObstacles, insideCottage, PLAYER_RADIUS } from "../world/island-collision";
-import { BEACH_BOTTLE, islandHeight, isSand } from "../world/island-layout";
+import { canStandAt, cottageObstacles, insideCottage, onDock, PLAYER_RADIUS } from "../world/island-collision";
+import { BEACH_BOTTLE, DOCK_ENTRY, islandHeight, isSand } from "../world/island-layout";
 import { objectiveFor } from "./world-guide";
 import { COTTAGE_VIEW, HOTSPOT_LABELS, ISLAND_VIEW, PLACES, mapFraction, shorePoints } from "./world-places";
 import { DEFAULT_SAVE, DISCOVERABLE, parseSave, recordConstellation, recordDiscovery, serializeSave } from "./world-save";
@@ -19,6 +19,8 @@ test("every fast-travel place is walkable, and discovery places put you next to 
     if (place.hotspot) assert.equal(nearestHotspot(place)?.id, place.hotspot, `${place.id} triggers its own prompt`);
   }
   assert.equal(new Set(PLACES.map((place) => place.id)).size, PLACES.length);
+  assert.ok(canStandAt(DOCK_ENTRY.x, DOCK_ENTRY.z));
+  assert.ok(onDock(DOCK_ENTRY));
 });
 
 test("every hotspot has a place and a friendly label", () => {
@@ -54,6 +56,9 @@ test("a save survives a round trip, drops unknown or damaged data and never thro
   assert.deepEqual(recordConstellation(recordConstellation(DEFAULT_SAVE, "systems"), "research").constellations, ["research", "systems"]);
   assert.equal(recordConstellation(DEFAULT_SAVE, "not-a-group"), DEFAULT_SAVE);
   assert.equal(messy.hintSeen, false);
+  assert.equal(DEFAULT_SAVE.settingsIntroSeen, false);
+  assert.equal(parseSave(JSON.stringify({ settings: {} })).settingsIntroSeen, true);
+  assert.equal(parseSave(serializeSave({ ...DEFAULT_SAVE, settingsIntroSeen: true })).settingsIntroSeen, true);
   assert.equal(messy.settings.quality, "balanced");
   assert.equal(messy.settings.motion, "calm");
   assert.equal(DISCOVERABLE.length, HOTSPOTS.length);

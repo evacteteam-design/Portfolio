@@ -8,7 +8,7 @@ import { Footprints, Volume2, VolumeX } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cameraDistanceBeforeWall, COTTAGE_DOOR, groundHeightAt, insideCottage, resolveIslandMovement } from "@/lib/island/world/island-collision";
-import { BEACH_BOTTLE, DOCK, PIER_ROCK, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
+import { BEACH_BOTTLE, DOCK, DOCK_ENTRY, PIER_ROCK, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
 import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId } from "@/lib/island/house/house-layout";
 import { panelContent } from "@/lib/island/house/house-content";
 import { night } from "@/lib/island/world/night";
@@ -333,7 +333,7 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
     <IslandSceneAssets furniture={furniture} onStatus={onAssetStatus} />
     {!stargazing && <HotspotMarkers nearest={nearest} reducedMotion={reducedMotion} indoors={inside} />}
     <IslandTraveller modelUrl={MODEL.characters.traveller} targetHeight={1.8}
-      initialPosition={[0, 0.08, 14]} walkSpeed={3} runSpeed={5} enabled={!paused && !stargazing}
+      initialPosition={ARRIVAL_POSITION} walkSpeed={3} runSpeed={5} enabled={!paused && !stargazing}
       action={stargazing ? { name: "sit", key: "pier-rock", yaw: 0 } : null}
       reducedMotion={reducedMotion} touchInput={touch} transformDirection={transformDirection}
       resolveMovement={resolve} onMove={moved} onStatus={onTravellerStatus} teleport={teleport} />
@@ -381,15 +381,21 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
 const TelescopeSky = dynamic(() => import("../telescope/TelescopeSky"), { ssr: false });
 
 const HOTSPOT_COUNT = DISCOVERABLE.length;
+const ARRIVAL_POSITION: [number, number, number] = [
+  DOCK_ENTRY.x,
+  groundHeightAt(DOCK_ENTRY.x, DOCK_ENTRY.z),
+  DOCK_ENTRY.z,
+];
+const ARRIVAL_VIEW: PlayerView = { x: DOCK_ENTRY.x, z: DOCK_ENTRY.z, yaw: 0 };
 
 export default function IslandWorld({ reducedMotion: deviceReducedMotion, visible, onBack }: {
   reducedMotion: boolean;
   visible: boolean;
   onBack: () => void;
 }) {
-  const player = useRef(new THREE.Vector3(0, 0.08, 14));
+  const player = useRef(new THREE.Vector3(...ARRIVAL_POSITION));
   const promptButton = useRef<HTMLButtonElement>(null);
-  const view = useRef<PlayerView>({ x: 0, z: 14, yaw: 0 });
+  const view = useRef<PlayerView>({ ...ARRIVAL_VIEW });
   const touch = useRef<MovementInput>({ x: 0, z: 0 });
   const [save, setSave] = useState<WorldSave>(DEFAULT_SAVE);
   const saveRef = useRef(save);
@@ -397,7 +403,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [doorOpen, setDoorOpen] = useState(false);
   const [nearDoor, setNearDoor] = useState(false);
   const [indoors, setIndoors] = useState(false);
-  const [spot, setSpot] = useState({ x: 0, z: 14 });
+  const [spot, setSpot] = useState({ x: ARRIVAL_VIEW.x, z: ARRIVAL_VIEW.z });
   const [furniture, setFurniture] = useState(false);
   const [traveller, setTraveller] = useState<TravellerStatus>({ state: "loading" });
   const [failures, setFailures] = useState<Record<string, string>>({});
@@ -405,7 +411,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [panelId, setPanelId] = useState<PanelId | null>(null);
   const [dialog, setDialog] = useState<"map" | "settings" | null>(null);
   const [skyOpen, setSkyOpen] = useState(false);
-  const [mapHere, setMapHere] = useState<PlayerView>({ x: 0, z: 14, yaw: 0 });
+  const [mapHere, setMapHere] = useState<PlayerView>({ ...ARRIVAL_VIEW });
   const [hotspot, setHotspot] = useState<Hotspot | null>(null);
   const [lampOn, setLampOn] = useState(false);
   const [fireLit, setFireLit] = useState(true);
@@ -453,11 +459,14 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   // The saved game is read once after mounting; this component only ever renders in the browser.
   useEffect(() => {
     const loaded = loadSave();
-    saveRef.current = loaded;
+    const firstVisit = !loaded.settingsIntroSeen;
+    const initialSave = firstVisit ? { ...loaded, settingsIntroSeen: true } : loaded;
+    saveRef.current = initialSave;
     hintSeen.current = loaded.hintSeen;
     /* eslint-disable react-hooks/set-state-in-effect */
-    setSave(loaded);
+    setSave(initialSave);
     setHint(!loaded.hintSeen);
+    if (firstVisit) setDialog("settings");
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -510,7 +519,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     // A coarse position for the "Next" suggestion, refreshed only when you cross into a new 2 m square.
     const key = `${Math.round(position.x / 2)}:${Math.round(position.z / 2)}`;
     if (key !== spotKey.current) { spotKey.current = key; setSpot({ x: position.x, z: position.z }); }
-    if (!hintSeen.current && Math.hypot(position.x, position.z - 14) > 5) {
+    if (!hintSeen.current && Math.hypot(position.x - ARRIVAL_VIEW.x, position.z - ARRIVAL_VIEW.z) > 5) {
       hintSeen.current = true;
       setHint(false);
       update((current) => ({ ...current, hintSeen: true }));

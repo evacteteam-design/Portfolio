@@ -124,6 +124,7 @@
 
 .settingsDialog { height: 710px; }
 .settingsDialog > [role="region"] { flex: 1; scrollbar-gutter: stable; }
+.settingsNote { margin: 14px 4px 2px; color: #3d6279; font-size: 12px; line-height: 1.5; text-align: center; }
 .settingsLayout, .settingsSide { display: grid; align-items: start; gap: 12px; }
 .settingsLayout { padding-block: 4px; }
 .settingGroup { min-width: 0; padding: clamp(12px, 2vw, 20px); border: 1px solid #d6e4ec; border-radius: 16px; background: white; }
