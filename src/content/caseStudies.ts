@@ -11,7 +11,6 @@ export interface CaseStudy {
   impactHeadline: string;
   lede: string;
   seoDescription: string;
-  tags: string[];
   accentColor: string;
   accentDark: string;
   heroScreenUrl: string;
@@ -44,7 +43,6 @@ export interface StudyTab {
   alt: string;
   captionTitle: string;
   captionBody: string;
-  imageUrl?: string;
 }
 
 export interface CaseStudySection {
@@ -88,7 +86,6 @@ export interface Decision {
   image?: string;
   imageAlt?: string;
   imageCaption?: string;
-  imageUrl?: string;
 }
 
 export interface Constraint {
@@ -119,7 +116,6 @@ export interface BeforeAfter {
   afterAlt: string;
   afterLabel: string;
   afterCaption: string;
-  afterUrl?: string;
   deltaBefore: DeltaItem[];
   deltaAfter: DeltaItem[];
 }
@@ -137,11 +133,10 @@ export const caseStudies: CaseStudy[] = [
     users: "10,000+ crew",
     duration: "2 years · 6+ sprints",
     impactHeadline: "Trip scheduling workflow",
-    tags: ["United Airlines", "2023–2026", "Lead UX/UI Designer", "10,000+ Pilots", "Enterprise · Internal Tool"],
     accentColor: "#4BA3E3",
     accentDark: "#002244",
     heroScreenUrl: "/images/ccs-hero.png",
-    heroScreenCaption: "ccsplus.ual.com / trade-center / trips. Trade Board, 217 trips",
+    heroScreenCaption: "CCS+ Trade Board showing 217 trips",
     previewImage: "/images/ccs-preview.png",
     lede: "I led UX for the CCS+ Trade Center redesign. The work focused on reducing repeated filter setup, keeping trip details in view, and showing schedule context before pilots made a trade.",
     ownership: [
@@ -284,7 +279,6 @@ export const caseStudies: CaseStudy[] = [
         impact: "Profile-based defaults remove repeated base, equipment, and position entry. Actual time saved needs task-level measurement.",
         image: "/images/filter modal to filter trip list.png",
         imageCaption: "Filter panel: CLE/737/Captain pre-populated from pilot profile. Full calendar context, availability toggles, save-as-template.",
-        imageUrl: "Filter trip list modal",
       },
       {
         number: "02",
@@ -298,7 +292,6 @@ export const caseStudies: CaseStudy[] = [
         flip: true,
         image: "/images/trips tab expanded showing crew.png",
         imageCaption: "Trip V5031 with duty legs, crew roles, open slots, and block times, shown in the board.",
-        imageUrl: "Trade Board / V5031 expanded inline",
       },
       {
         number: "03",
@@ -311,7 +304,6 @@ export const caseStudies: CaseStudy[] = [
         impact: "Made deadhead status persistent and visually distinct, addressing the reported complaint with a targeted one-sprint change. The change in error rate is not quantified here.",
         image: "/images/inspecting a trip fromc ategory summary.png",
         imageCaption: "Crew tab with DH badges to distinguish deadheading crew from operating crew.",
-        imageUrl: "Category Summary / V5368 crew tab",
       },
       {
         number: "04",
@@ -325,7 +317,6 @@ export const caseStudies: CaseStudy[] = [
         flip: true,
         image: "/images/category summary.png",
         imageCaption: "Full bid-period view with live totals: BLK 50:22, TAFB 163:32, and LPV $35,919.",
-        imageUrl: "Category Summary / March bid period",
       },
       {
         number: "05",
@@ -364,7 +355,6 @@ export const caseStudies: CaseStudy[] = [
         afterAlt: "CCS+ Trade Board showing 217 trips",
         afterLabel: "After: CCS+ Trade Board",
         afterCaption: "Reserve availability, block time, TAFB, pay, layovers, and RT/DH badges appear with the trips. The example shows 217 trips.",
-        afterUrl: "ccsplus.ual.com / trade-center / trips",
         deltaBefore: [
           { type: "bad", text: "Calendar grid with no trip details" },
           { type: "bad", text: "No pay data without navigating away" },
@@ -409,7 +399,6 @@ export const caseStudies: CaseStudy[] = [
         afterAlt: "CCS+ Reserves Available with date groups and dropdown filters",
         afterLabel: "After: CCS+ Reserves Available",
         afterCaption: "CCS+: Date-grouped collapsible sections with reserve type sub-groups (LSR, SC, FSB), dropdown filters, consistent with CCS+ table system.",
-        afterUrl: "ccsplus.ual.com / trade-center / reserves-available",
         deltaBefore: [
           { type: "bad", text: "Rows were not grouped by date" },
           { type: "bad", text: "Manual ddmmyy text input only" },
@@ -435,11 +424,10 @@ export const caseStudies: CaseStudy[] = [
     users: "Procurement · Accounts Payable · finance teams",
     duration: "6 weeks",
     impactHeadline: "Contract and invoice review",
-    tags: ["AI UX", "Contract Intelligence", "Procurement", "Enterprise Workflow", "Recovery Ops"],
     accentColor: "#56B7F8",
     accentDark: "#061A2E",
     heroScreenUrl: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png",
-    heroScreenCaption: "Axiom CI / contract actions / pending review queue",
+    heroScreenCaption: "Axiom CI action queue with contract actions pending review",
     previewImage: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png",
     lede: "Axiom CI is designed to help teams find contract and invoice discrepancies. I focused on helping reviewers see why a result appeared, check its supporting evidence, and decide what to do next.",
     ownership: [
@@ -583,7 +571,6 @@ export const caseStudies: CaseStudy[] = [
         impact: "Each queue shows whether the open work concerns a supplier relationship or an invoice.",
         image: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png",
         imageCaption: "Contract actions and invoice actions are each surfaced with distinct status, relationship, and action framing so review scope is obvious at a glance.",
-        imageUrl: "Axiom CI / pending action queue",
       },
       {
         number: "02",
@@ -597,7 +584,6 @@ export const caseStudies: CaseStudy[] = [
         flip: true,
         image: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104745.png",
         imageCaption: "The supplier intake flow shows the selected scope and status at each step.",
-        imageUrl: "Axiom CI / supplier workspace",
       },
       {
         number: "03",
@@ -610,7 +596,6 @@ export const caseStudies: CaseStudy[] = [
         impact: "The interface presents AI suggestions for review instead of treating them as final decisions.",
         image: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104822.png",
         imageCaption: "Alias Builder and contract mapping show confidence, unmatched items, and who made each change.",
-        imageUrl: "Axiom CI / alias builder",
       },
       {
         number: "04",
@@ -624,7 +609,6 @@ export const caseStudies: CaseStudy[] = [
         flip: true,
         image: "/images/axiom-ci-case-study/Screenshot 2026-09-14 105311.png",
         imageCaption: "The invoice detail view shows the line-item calculation beside the related contract.",
-        imageUrl: "Axiom CI / invoice line review",
       },
       {
         number: "05",
@@ -637,7 +621,6 @@ export const caseStudies: CaseStudy[] = [
         impact: "Reviewers can check what each status means without leaving the screen.",
         image: "/images/axiom-ci-case-study/Screenshot 2026-09-14 105326.png",
         imageCaption: "The Invoice Legend and contextual help explain the review statuses and action types.",
-        imageUrl: "Axiom CI / status legend",
       },
     ],
     constraints: [
@@ -661,7 +644,6 @@ export const caseStudies: CaseStudy[] = [
         alt: "Axiom CI invoice actions queue showing pending operational work",
         captionTitle: "Workflow clarity",
         captionBody: "Contract and invoice tasks appear in separate queues so reviewers can see what type of work needs attention.",
-        imageUrl: "Axiom CI / action queue",
       },
       {
         id: "solution",
@@ -671,7 +653,6 @@ export const caseStudies: CaseStudy[] = [
         alt: "Axiom CI contract detail with evidence, extraction confidence, and source document in view",
         captionTitle: "Evidence-first review",
         captionBody: "The contract screen keeps the source document and extracted details visible during review.",
-        imageUrl: "Axiom CI / contract review",
       },
       {
         id: "challenge",
@@ -681,7 +662,6 @@ export const caseStudies: CaseStudy[] = [
         alt: "Axiom CI invoice list showing dates, amounts, contract links, and deviation state",
         captionTitle: "Status clarity",
         captionBody: "The invoice list shows review status without opening each document.",
-        imageUrl: "Axiom CI / invoice triage",
       },
       {
         id: "summary",
@@ -691,7 +671,6 @@ export const caseStudies: CaseStudy[] = [
         alt: "Axiom CI insights and value lifecycle dashboard",
         captionTitle: "Recovery visibility",
         captionBody: "The dashboard shows the proposed path from spend capture to recovery.",
-        imageUrl: "Axiom CI / insights",
       },
     ],
   },

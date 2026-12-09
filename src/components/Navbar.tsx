@@ -7,7 +7,7 @@ import type { MouseEvent } from "react";
 import { PipEntryDialog } from "./PipEntryDialog";
 
 function navLabel(label: string, href: string) {
-  if (href !== "/pip") return label;
+  if (href !== "/drift") return label;
   return <><span className="sr-only">{label}</span><span className="drift-word" aria-hidden="true">
     {Array.from(label, (letter, index) => <span key={index} style={{ animationDelay: `${index * 85}ms` }}>{letter}</span>)}
   </span></>;
@@ -52,20 +52,20 @@ export function Navbar() {
     { label: "About", href: "/#about" },
     { label: "Design System", href: "/design-system" },
     { label: "UX Architect", href: "/ux-architect" },
-    { label: "Drift", href: "/pip" },
+    { label: "Drift", href: "/drift" },
     { label: "Contact", href: "/#contact" },
   ];
 
   // The island is heavy, so confirm before leaving the page (modified clicks still open normally).
   const onLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
     setMenuOpen(false);
-    if (href !== "/pip") return;
+    if (href !== "/drift") return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     setPipDialog(true);
   };
 
-  if (pathname.startsWith("/work/") || pathname === "/pip") return null;
+  if (pathname.startsWith("/work/") || pathname === "/drift") return null;
 
   return (
     <nav
@@ -92,7 +92,7 @@ export function Navbar() {
             href={href}
             onClick={(event) => onLinkClick(event, href)}
             className={`text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 sm:text-[11px] sm:tracking-[0.1em] ${
-              href === "/pip" ? driftGlow : showLight
+              href === "/drift" ? driftGlow : showLight
                 ? "text-white/75 hover:text-white"
                 : "text-[var(--ink3)] hover:text-[var(--ink)]"
             }`}
@@ -131,7 +131,7 @@ export function Navbar() {
             <Link
               key={label}
               href={href}
-              className={`rounded-lg px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white/10 ${href === "/pip" ? driftGlow : ""}`}
+              className={`rounded-lg px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white/10 ${href === "/drift" ? driftGlow : ""}`}
               onClick={(event) => onLinkClick(event, href)}
             >
               {navLabel(label, href)}
@@ -145,7 +145,7 @@ export function Navbar() {
         onClose={() => setPipDialog(false)}
         onEnter={() => {
           setPipDialog(false);
-          router.push("/pip");
+          router.push("/drift");
         }}
       />
     </nav>

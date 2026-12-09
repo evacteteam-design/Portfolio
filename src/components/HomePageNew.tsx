@@ -263,16 +263,8 @@ export default function HomePage() {
 
         <div className="relative z-10 max-w-6xl mx-auto w-full">
 
-          {/* Top row: badge */}
-          <div className="hero-anim-1 flex items-center mb-6 sm:mb-12">
-            <span className="portfolio-hero-badge">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Available for work
-            </span>
-          </div>
-
           {/* Display headline */}
-          <h1 className="hero-anim-2 portfolio-hero-title mb-6 text-white sm:mb-10">
+          <h1 className="hero-anim-1 portfolio-hero-title mb-6 text-white sm:mb-10">
             Enterprise UX,<br />
             <em className="portfolio-hero-accent italic hero-accent-glow">Powered</em>{" "}
             by AI.
@@ -282,7 +274,7 @@ export default function HomePage() {
           <div className="hero-rule w-full h-px bg-white/25 mb-6 sm:mb-10" />
 
           {/* Identity and actions stay separate from the experience summary. */}
-          <div className="hero-anim-3 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
+          <div className="hero-anim-2 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
 
             {/* Left: name, title, and links */}
             <div className="flex min-w-0 flex-col gap-6">
@@ -301,10 +293,10 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href="/ux-architect"
-                  className="av-button av-button--primary min-w-0"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
                 >
                   Try UX Architect
-                  <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+                  <ArrowUpRight className="size-4 shrink-0 text-[var(--accent-light)] sm:text-current" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/design-system"
@@ -351,7 +343,7 @@ export default function HomePage() {
         </div>
 
         {/* Scroll indicator */}
-        <div className="hero-anim-4 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex">
+        <div className="hero-anim-3 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex">
           <span className="text-[9px] tracking-[0.2em] uppercase text-white/30">Scroll</span>
           <div className="hero-scroll-line w-px h-10 bg-gradient-to-b from-white/25 to-transparent" />
         </div>

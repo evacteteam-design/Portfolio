@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@akhil-vanga/design-system";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowRight, Footprints, Sailboat, Waves, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Footprints, Sailboat, Volume2, VolumeX } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { getMusicState, setMusic, subscribeMusic } from "@/lib/island/game/audio";
 import { CURSOR } from "@/lib/island/assets";
@@ -99,7 +99,6 @@ export function IslandArrival() {
 
       {stage === "cover" && (
         <section className={styles.welcome} aria-labelledby="island-title">
-          <span className="portfolio-hero-badge mb-6 sm:mb-12"><Waves size={16} aria-hidden="true" />An island by Akhil Vanga</span>
           <h1 id="island-title" className="portfolio-hero-title portfolio-hero-accent mb-6 sm:mb-10">Drift</h1>
           <p className="text-[22px] sm:text-[28px] md:text-[32px] font-semibold leading-tight tracking-tight">A portfolio you can walk through.</p>
           <p className={styles.intro}>I’m Akhil. Pick a book in my cottage to see what I build at work. For what I build after hours, look for a bottle beside the dock.</p>

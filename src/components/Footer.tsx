@@ -7,7 +7,7 @@ const fullWidthRoutes: ReadonlySet<string> = new Set(["/ux-architect"]);
 
 export function Footer() {
   const pathname = usePathname();
-  if (pathname === "/pip") return null;
+  if (pathname === "/drift") return null;
   const frameWidth = fullWidthRoutes.has(pathname) ? "max-w-[160rem]" : "max-w-[var(--max-w)]";
 
   return (
