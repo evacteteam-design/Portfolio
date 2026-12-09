@@ -8,7 +8,7 @@
   "scripts": {
     "build:design-system": "tsc -p packages/design-system/tsconfig.json",
     "predev": "npm run build:design-system",
-    "dev": "next dev --webpack -H 127.0.0.1",
+    "dev": "next dev --turbopack -H 127.0.0.1",
     "prebuild": "npm run build:design-system",
     "build": "next build --webpack",
     "prestart": "npm run build:design-system",
@@ -28,6 +28,7 @@
     "three": "^0.182.0"
   },
   "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",

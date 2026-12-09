@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Code2, Workflow } from "lucide-react";
-import { DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
+import { Button, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
 import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
@@ -307,10 +307,10 @@ export default function HomePage() {
               <div className="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
                 <Link
                   href="/ux-architect"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border-0 sm:bg-white sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:text-[var(--black)] sm:transition-all sm:duration-300 sm:hover:scale-[1.02] sm:hover:bg-white/90 sm:hover:text-[var(--black)]"
+                  className="av-button av-button--primary min-w-0"
                 >
                   Try UX Architect
-                  <ArrowUpRight className="size-3.5 shrink-0 text-[var(--accent-light)] sm:size-4 sm:text-current" aria-hidden="true" />
+                  <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/design-system"
@@ -507,7 +507,7 @@ export default function HomePage() {
               </p>
               <Link
                 href="/ux-architect"
-                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--accent)] px-6 py-3 text-[12px] font-semibold text-white transition-colors hover:bg-[var(--accent-dark)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+                className="av-button av-button--primary av-button--lg shrink-0"
               >
                 Explore the product I built
                 <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -677,7 +677,7 @@ export default function HomePage() {
               <div className="flex flex-col gap-4">
                 <a
                   href="/design-system"
-                  className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--accent-dark)] px-6 py-3 text-[12px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[var(--black)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-dark)] sm:w-fit"
+                  className="av-button av-button--primary av-button--lg w-full sm:w-fit"
                 >
                   Explore the design system
                   <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -889,12 +889,13 @@ export default function HomePage() {
                       placeholder="What can I help you with..."
                     />
                   </div>
-                  <button
+                  <Button
                     type="submit"
-                    className="w-full py-4 bg-white text-[var(--black)] text-[13px] font-semibold tracking-[0.08em] uppercase rounded-lg hover:bg-white/90 transition-all duration-300 hover:scale-[1.01]"
+                    size="lg"
+                    className="w-full"
                   >
                     Open email draft
-                  </button>
+                  </Button>
                   <p className="text-[12px] leading-relaxed text-white/60">
                     Opens your email app with these details. Review and send the message there,
                     or email akhil.vang@gmail.com directly.

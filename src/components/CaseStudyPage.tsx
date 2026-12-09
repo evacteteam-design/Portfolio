@@ -509,10 +509,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     aria-pressed={activeTab === tab}
                     className={`px-3 sm:px-5 md:px-6 py-2 sm:py-2.5 text-[10px] sm:text-[12px] font-medium tracking-[0.06em] uppercase border-r last:border-r-0 border-[var(--border)] transition-colors ${
                       activeTab === tab
-                        ? "text-white"
+                        ? "bg-[var(--av-color-brand)] text-white"
                         : "bg-[var(--white)] text-[var(--ink3)] hover:bg-[var(--surface)]"
                     }`}
-                    style={activeTab === tab ? { background: study.accentDark } : {}}
                   >
                     {tab.replace(/-/g, " ")}
                   </button>

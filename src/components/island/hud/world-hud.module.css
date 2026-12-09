@@ -1,0 +1,193 @@
+/* In-world game HUD: objective, toolbar, minimap, map and settings dialogs. Shares the site's thin dividers, pill labels and palette. */
+.pill {
+  display: inline-block; padding: 4px 10px; border: 1px solid rgba(37, 91, 112, .25); border-radius: 999px;
+  background: rgba(255, 255, 255, .6); font-size: 10px; font-weight: 600; letter-spacing: .12em; line-height: 1.4;
+}
+
+/* Kept deliberately quiet: the world is the interface. Plain text for the next step, small round buttons, a see-through minimap. */
+.gameHud {
+  position: absolute; z-index: 3; inset: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) auto max(16px, env(safe-area-inset-left));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 16px; pointer-events: none;
+}
+.gameHud :is(button,a) { pointer-events: auto; }
+/* The native modal makes its background inert. Keep the opener mounted for focus restoration. */
+.behindDialog { opacity: 0; }
+.behindDialog .gameHud :is(button,a), .behindDialog { pointer-events: none; }
+.messages { grid-column: 1; grid-row: 1; display: grid; justify-items: start; gap: 6px; max-width: 340px; }
+.navigation { grid-column: 2; grid-row: 1; display: grid; justify-items: end; gap: 10px; }
+.objective, .feedback {
+  margin: 0; pointer-events: none;
+  color: #fff; background: #23465a; border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 600; line-height: 1.45;
+}
+.feedback:empty { display: none; }
+.toolbar { display: flex; gap: 8px; justify-self: end; }
+.chip, .round {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 999px; background: #23465a; color: #fff; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.chip { padding: 0 12px; }
+.chip span { padding-left: 6px; border-left: 1px solid #90acbc; }
+.chip:hover, .round:hover { background: #173a53; }
+.round[aria-pressed="true"] { color: #ffe2a6; border-color: #e4c487; background: #242d49; }
+.gaze {
+  position: absolute; z-index: 4; left: 50%; bottom: max(18px,env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - max(16px,env(safe-area-inset-left)) - max(16px,env(safe-area-inset-right)));
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; border-radius: 18px;
+  padding: 10px 14px; background: #14283bee; border: 1px solid #ffffff50; color: #fff;
+}
+.gaze small { color: #b7d8de; font-size: 10px; letter-spacing: .12em; }
+.gaze h2 { font-size: 18px; line-height: 1.2; }
+.gaze p { max-width: 29ch; font-size: 12px; }
+.gaze p:empty { display: none; }
+.gazeActions { display: flex; gap: 8px; }
+.minimap:hover { opacity: 1; border-color: rgba(255, 255, 255, .7); }
+.chip svg, .round svg { width: 16px; height: 16px; }
+.chip svg { color: #ffd98a; }
+
+.minimap {
+  justify-self: end; display: block; width: 168px; padding: 6px; border: 1px solid rgba(255, 255, 255, .3); border-radius: 22px;
+  background: transparent; color: #fff; font: inherit; cursor: pointer;
+}
+.minimapSvg { display: block; width: 100%; aspect-ratio: 1; filter: drop-shadow(0 1px 3px rgba(10, 40, 60, .45)); }
+.controls kbd, .tip kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; border: 1px solid rgba(32, 93, 120, .3);
+  border-bottom-width: 2px; border-radius: 8px; background: white; color: #173a53; font: inherit; font-size: 11px; font-weight: 600;
+}
+.playerArrow { fill: #e8553d; stroke: white; stroke-width: .22; }
+.pinNew { fill: white; stroke: #235d82; stroke-width: .22; }
+.pinFound { fill: #17684f; stroke: white; stroke-width: .22; }
+.pinPip { fill: #fff6c9; stroke: #79500f; stroke-width: .35; }
+
+.tip {
+  margin: 0; padding: 8px 12px;
+  border-radius: 12px; background: #23465a; color: #fff; font-size: 12px; font-weight: 500; pointer-events: none;
+}
+.controls { display: grid; gap: 0; margin: 0; }
+.controls > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid rgba(32, 93, 120, .14); font-size: 12px; }
+.controls > div:first-child { border-top: 0; }
+.controls dt { display: flex; flex: none; gap: 4px; }
+.controls dd { margin: 0; text-align: right; line-height: 1.35; }
+/* A short message when something is discovered or you arrive somewhere. */
+.toast {
+  position: absolute; z-index: 4; left: 50%; bottom: 92px; margin: 0; padding: 10px 20px; transform: translate(-50%, 12px);
+  border: 1px solid rgba(255, 255, 255, .85); border-radius: 999px; background: #235d82; color: white; font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; max-width: 90vw; text-align: center;
+}
+.toast[data-visible="true"] { opacity: 1; transform: translate(-50%, 0); }
+.fade { position: absolute; z-index: 5; inset: 0; background: #eaf7fc; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.fade[data-on="true"] { opacity: 1; pointer-events: auto; }
+
+/* Dialogs. */
+.dialogIntro { margin: 6px 0 4px; font-size: 13px; line-height: 1.6; color: #3d6279; }
+.dialogIntro a { color: #195779; text-decoration: underline; }
+.listHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #3d6279; }
+.listHeading span { font-size: 11px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+.mapLayout { display: grid; gap: 18px; margin-top: 10px; }
+.mapZones { margin-top: 12px; }
+.mapFigure { display: grid; gap: 8px; margin: 0; justify-items: start; align-content: start; }
+.mapCanvas { position: relative; container-type: inline-size; width: 100%; overflow: hidden; border: 1px solid rgba(32, 93, 120, .2); border-radius: 18px; }
+.mapCanvas svg { display: block; width: 100%; height: 100%; }
+.mapPin {
+  position: absolute; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; transform: translate(-50%, -50%);
+  border: 2px solid #235d82; border-radius: 50%; background: white; color: white; cursor: pointer;
+}
+.mapPin span { width: 8px; height: 8px; border-radius: 50%; background: #235d82; }
+.mapPin svg { width: 14px; height: 14px; }
+.mapPin em {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; padding: 3px 9px; transform: translateX(-50%); border-radius: 999px;
+  background: #173a53; color: white; font-size: 10px; font-style: normal; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none;
+}
+.mapPin:focus-visible { z-index: 1; }
+.mapPin:is(:hover,:focus-visible) em { opacity: 1; }
+.mapPinFound { border-color: #173a53; background: #17684f; }
+.mapPinPlace { border-color: #79500f; }
+.mapPinPlace span { background: #79500f; }
+.staticPin { display: none; }
+/* At small scales adjacent rooms cannot fit independent touch targets. Use the named place list. */
+@container (max-width: 325px) {
+  button.mapPin { display: none; }
+  .staticPin { display: grid; width: 12px; height: 12px; pointer-events: none; }
+  .staticPin :is(svg,span) { width: 8px; height: 8px; }
+}
+.youAreHere { position: absolute; width: 22px; height: 22px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.youAreHere svg { width: 100%; height: 100%; fill: #e8553d; stroke: white; stroke-width: .12; }
+.placeList { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.placeList button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; border: 1px solid rgba(32, 93, 120, .18);
+  border-radius: 16px; background: white; color: #173a53; font: inherit; text-align: left; cursor: pointer;
+}
+.placeList button:hover { border-color: #235d82; background: #f2f9fd; }
+.placeList svg { flex: none; width: 18px; height: 18px; color: #235d82; }
+.placeList .tick { color: #17684f; }
+.placeList span { display: grid; gap: 1px; }
+.placeList strong { font-size: 13px; font-weight: 600; }
+.placeList small { font-size: 11px; color: #3d6279; }
+
+.settingsDialog { height: 710px; }
+.settingsDialog > [role="region"] { flex: 1; scrollbar-gutter: stable; }
+.settingsLayout, .settingsSide { display: grid; align-items: start; gap: 12px; }
+.settingsLayout { padding-block: 4px; }
+.settingGroup { min-width: 0; padding: clamp(12px, 2vw, 20px); border: 1px solid #d6e4ec; border-radius: 16px; background: white; }
+.settingHeading { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; }
+.settingHeading svg { width: 18px; height: 18px; color: var(--av-color-brand); }
+.settingHeading + .controls { margin-top: 12px; }
+.discoveryBar { display: block; width: 100%; height: 7px; margin: 16px 0 8px; accent-color: var(--av-color-brand); }
+.settingsSide .settingRow { align-items: flex-start; flex-direction: column; padding: 0; gap: 12px; }
+.setting { min-width: 0; margin: 12px 0 0; padding: 0; border: 0; }
+.setting legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.setting p, .settingRow p { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: #3d6279; }
+.segmented { display: inline-flex; max-width: 100%; padding: 3px; border: 1px solid rgba(32, 93, 120, .22); border-radius: 999px; background: rgba(35, 93, 130, .06); }
+.segmented label { position: relative; }
+.segmented input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.segmented span {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 6px 16px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.segmented input:checked + span { background: #235d82; color: white; }
+.segmented input:focus-visible + span { outline: 3px solid #256c9b; outline-offset: 2px; }
+.setting .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; border-color: transparent; background: #edf3f7; }
+.setting .segmented span { justify-content: center; width: 100%; min-height: 44px; padding: 4px; border-radius: 9px; white-space: normal; text-align: center; line-height: 1.25; }
+.setting .segmented input { width: 100%; height: 100%; }
+.setting .segmented input:checked + span { background: var(--av-color-brand); }
+.settingRow { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0 12px; }
+.settingRow strong { font-size: 13px; font-weight: 600; }
+.switch {
+  display: inline-flex; align-items: center; gap: 8px; min-width: 88px; min-height: 44px; padding: 8px 16px; border: 1px solid rgba(32, 93, 120, .25);
+  border-radius: 999px; background: white; color: #173a53; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.switch[aria-checked="true"] { background: var(--av-color-brand); border-color: var(--av-color-brand); color: white; }
+.switch svg { width: 16px; height: 16px; }
+.confirm { display: inline-flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.settingHeading + .settingRow { margin-top: 12px; border-bottom: 1px solid #d6e4ec; }
+@media (min-width: 700px) {
+  .settingsLayout { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; }
+}
+
+@media (min-width: 680px) {
+  .mapLayout { grid-template-columns: minmax(0,.82fr) minmax(0,1fr); }
+  .mapFigure { align-self: start; position: sticky; top: 0; }
+}
+@media (max-width: 679px) {
+  .mapFigure { grid-row: 1; justify-self: center; width: min(100%,36dvh); }
+  .mapLayout { gap: 6px; }
+  .listHeading { flex-wrap: wrap; }
+}
+@media (max-width: 1024px), (pointer: coarse) {
+  .minimap { width: clamp(90px,13vmin,136px); }
+  .mapZones span { min-height: 44px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .minimap { display: none; }
+  .mapFigure { position: static; }
+  .gaze { padding-block: 6px; }
+}
+@media (max-width: 600px) {
+  .gameHud { grid-template-columns: 1fr; }
+  .navigation { grid-column: 1; }
+  .toolbar { grid-column: 1; grid-row: 1; gap: 6px; flex-wrap: wrap; }
+  .messages { grid-row: 2; }
+  .minimap { display: none; }
+  .segmented span { padding: 6px 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast, .fade { transition: none; }
+}

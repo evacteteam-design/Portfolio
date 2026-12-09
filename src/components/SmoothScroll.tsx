@@ -19,7 +19,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    // The Pip page uses the wheel to zoom, so it opts out of smooth page scrolling.
+    // The island page uses the wheel to zoom, so it opts out of smooth page scrolling.
     if (reduceMotion || pathname === "/pip") return;
     const lenis = new Lenis({
       duration: 1.2,

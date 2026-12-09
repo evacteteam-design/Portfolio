@@ -1,11 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import type { MouseEvent } from "react";
+import { PipEntryDialog } from "./PipEntryDialog";
+
+function navLabel(label: string, href: string) {
+  if (href !== "/pip") return label;
+  return <><span className="sr-only">{label}</span><span className="drift-word" aria-hidden="true">
+    {Array.from(label, (letter, index) => <span key={index} style={{ animationDelay: `${index * 85}ms` }}>{letter}</span>)}
+  </span></>;
+}
 
 export function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [pipDialog, setPipDialog] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -23,6 +34,7 @@ export function Navbar() {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         setMenuOpen(false);
         menuButtonRef.current?.focus();
       }
@@ -32,44 +44,38 @@ export function Navbar() {
   }, [menuOpen]);
 
   const showLight = !scrolled;
+  const driftGlow = showLight
+    ? "whitespace-nowrap text-white [text-shadow:0_0_5px_#79d9ff,0_0_14px_#53baff]"
+    : "whitespace-nowrap text-[#174c70] [text-shadow:0_0_8px_#80d9ff]";
   const links = [
     { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
     { label: "Design System", href: "/design-system" },
     { label: "UX Architect", href: "/ux-architect" },
-    { label: "Pip", href: "/pip" },
+    { label: "Drift", href: "/pip" },
     { label: "Contact", href: "/#contact" },
   ];
 
-  if (pathname.startsWith("/work/")) return null;
+  // The island is heavy, so confirm before leaving the page (modified clicks still open normally).
+  const onLinkClick = (event: MouseEvent<HTMLAnchorElement>, href: string) => {
+    setMenuOpen(false);
+    if (href !== "/pip") return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    setPipDialog(true);
+  };
+
+  if (pathname.startsWith("/work/") || pathname === "/pip") return null;
 
   return (
     <nav
+      aria-label="Portfolio"
       className={`fixed top-0 left-0 right-0 z-50 h-14 sm:h-16 px-4 sm:px-6 md:px-14 flex items-center justify-between transition-all duration-500 ${
-        scrolled
+        !showLight
           ? "bg-[var(--white)]/95 backdrop-blur-xl border-b border-[var(--border)] shadow-sm shadow-[var(--accent-light)]/5"
-          : "bg-transparent"
+          : "portfolio-nav-wash bg-transparent"
       }`}
     >
-      {/* Gradient behind nav: full top strip with extra contrast at the top-right. */}
-      {!scrolled && (
-        <>
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "linear-gradient(to bottom, rgba(5,8,18,0.72) 0%, rgba(5,8,18,0.30) 70%, transparent 100%)",
-            }}
-          />
-          {/* Extra darkening on the right side where sky is bright */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "linear-gradient(to left, rgba(5,8,18,0.55) 0%, transparent 50%)",
-            }}
-          />
-        </>
-      )}
-
       <Link
         href="/"
         className={`relative text-sm font-medium tracking-tight transition-all duration-300 hover:opacity-60 ${
@@ -84,13 +90,14 @@ export function Navbar() {
           <Link
             key={label}
             href={href}
+            onClick={(event) => onLinkClick(event, href)}
             className={`text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 sm:text-[11px] sm:tracking-[0.1em] ${
-              showLight
+              href === "/pip" ? driftGlow : showLight
                 ? "text-white/75 hover:text-white"
                 : "text-[var(--ink3)] hover:text-[var(--ink)]"
             }`}
           >
-            {label}
+            {navLabel(label, href)}
           </Link>
         ))}
       </div>
@@ -124,14 +131,23 @@ export function Navbar() {
             <Link
               key={label}
               href={href}
-              className="rounded-lg px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white/10"
-              onClick={() => setMenuOpen(false)}
+              className={`rounded-lg px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white/10 ${href === "/pip" ? driftGlow : ""}`}
+              onClick={(event) => onLinkClick(event, href)}
             >
-              {label}
+              {navLabel(label, href)}
             </Link>
           ))}
         </div>
       )}
+
+      <PipEntryDialog
+        open={pipDialog}
+        onClose={() => setPipDialog(false)}
+        onEnter={() => {
+          setPipDialog(false);
+          router.push("/pip");
+        }}
+      />
     </nav>
   );
 }

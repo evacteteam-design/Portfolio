@@ -406,7 +406,7 @@ export function DesignSystemCatalog() {
                   then import typed components and the stylesheet. A public npm release can follow.
                 </p>
               </div>
-              <a href="#getting-started" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[var(--accent)] px-4 py-2.5 text-[11px] font-semibold text-white transition hover:bg-[var(--accent-dark)]">
+              <a href="#getting-started" className="av-button av-button--primary shrink-0">
                 Get started <ArrowDown className="ml-2 size-3.5" aria-hidden="true" />
               </a>
             </div>

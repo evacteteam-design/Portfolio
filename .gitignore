@@ -61,3 +61,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Full-size Tripo exports, inputs for scripts/models/optimize-kit.mjs
+/assets-src/

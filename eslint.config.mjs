@@ -17,7 +17,7 @@ const eslintConfig = defineConfig([
   {
     // The Pip scene mutates three.js objects and shared state inside useFrame, which is how
     // React Three Fiber is meant to be used and which the compiler immutability rule can't model.
-    files: ["src/components/pip/**/*.{ts,tsx}"],
+    files: ["src/components/island/**/*.{ts,tsx}"],
     rules: { "react-hooks/immutability": "off" },
   },
 ]);
