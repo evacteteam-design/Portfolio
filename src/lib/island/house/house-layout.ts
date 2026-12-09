@@ -92,14 +92,26 @@ export function footprintOf(name: string): Footprint {
 /** Pieces that stand on the floor and block the traveller, measured from the models themselves. */
 export const SOLID_MODELS = ["bookshelf", "desk", "workbench", "chest", "bed", "telescope"] as const;
 
+/** Loveseat centers in InteriorDetails coordinates, angled toward the telescope window. */
+export const TELESCOPE_LOVESEAT_POSITIONS: readonly [number, number, number][] = [
+  [5.35, 0.3, 1.18],
+  [5.35, 4.1, 1.99],
+];
+const TELESCOPE_LOVESEAT_FOOTPRINTS: Footprint[] = TELESCOPE_LOVESEAT_POSITIONS.map(([, z]) => ({
+  minX: 4.51,
+  maxX: 6.19,
+  minZ: z - 8 - 0.96,
+  maxZ: z - 8 + 0.96,
+  height: 1.1,
+}));
+
 /** Furniture that is built in code in IslandCottage, so it has no model to measure. */
 const BUILT_IN: Footprint[] = [
   { minX: -7.1, maxX: -4.1, minZ: -13.05, maxZ: -11.9, height: 1.4 }, // sofa
   { minX: -6.4, maxX: -4.8, minZ: -10.4, maxZ: -8.8, height: 0.8 }, // coffee table
   { minX: 0.2, maxX: 1, minZ: -11.55, maxZ: -10.75, height: 1 }, // desk chair
   { minX: 7.1, maxX: 8.1, minZ: -12.85, maxZ: -11.85, height: 0.9 }, // bedside table
-  { minX: 4.51, maxX: 6.19, minZ: -8.21, maxZ: -6.29, height: 1.1 }, // loveseat angled toward the telescope window
-  { minX: 4.5, maxX: 6.2, minZ: -5.17, maxZ: -3.24, height: 1.1 }, // second loveseat, angled the other way
+  ...TELESCOPE_LOVESEAT_FOOTPRINTS,
 ];
 
 /** Solid furniture the traveller walks around (world coordinates). */

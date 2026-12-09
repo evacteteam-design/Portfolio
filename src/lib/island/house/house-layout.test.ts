@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as THREE from "three";
-import { DIMS, FOOTPRINTS, FURNITURE, HOTSPOTS, RESTS_ON, SOLID_MODELS, footprintOf, nearestHotspot } from "./house-layout";
+import { DIMS, FOOTPRINTS, FURNITURE, HOTSPOTS, RESTS_ON, SOLID_MODELS, TELESCOPE_LOVESEAT_POSITIONS, footprintOf, nearestHotspot } from "./house-layout";
 import { panelContent } from "./house-content";
 import { resolveIslandMovement } from "../world/island-collision";
 
@@ -86,4 +86,12 @@ test("furniture from the models sits against walls, not through them or each oth
   }
   // The partition at x = 3 stands from z = -13.2 to -7.2; nothing may poke through it.
   for (const [name, box] of solid) assert.ok(!(box.minZ < -7.2 && box.minX < 3.08 && box.maxX > 2.92), `${name} clears the partition`);
+});
+
+test("the loveseat gap leaves a clear walking route to the telescope", () => {
+  const first = FOOTPRINTS[FOOTPRINTS.length - 2];
+  const second = FOOTPRINTS[FOOTPRINTS.length - 1];
+  const walkableGap = second.minZ - first.maxZ - 2 * 0.35;
+  assert.ok(walkableGap >= 1, `loveseats leave ${walkableGap.toFixed(2)}m of player clearance`);
+  assert.equal(TELESCOPE_LOVESEAT_POSITIONS.length, 2);
 });

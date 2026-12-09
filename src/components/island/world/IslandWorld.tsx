@@ -8,13 +8,13 @@ import { Footprints, Volume2, VolumeX } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cameraDistanceBeforeWall, COTTAGE_DOOR, groundHeightAt, insideCottage, resolveIslandMovement } from "@/lib/island/world/island-collision";
-import { BEACH_BOTTLE, DOCK, DOCK_ENTRY, PIER_ROCK, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
+import { BEACH_BOTTLE, DOCK, DOCK_ENTRY, PIER_ROCK, PIP_PERCH, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
 import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId } from "@/lib/island/house/house-layout";
 import { panelContent } from "@/lib/island/house/house-content";
 import { night } from "@/lib/island/world/night";
-import { getMusicState, setMusic, subscribeMusic } from "@/lib/island/game/audio";
+import { getMusicState, playPipChirp, setMusic, subscribeMusic } from "@/lib/island/game/audio";
 import { objectiveFor } from "@/lib/island/game/world-guide";
-import { HOTSPOT_LABELS, type Place } from "@/lib/island/game/world-places";
+import { HOTSPOT_LABELS, petTargetAt, type PetTarget, type Place } from "@/lib/island/game/world-places";
 import { DEFAULT_SAVE, DISCOVERABLE, LOOK_SPEED, QUALITY_DPR, loadSave, persistSave, recordConstellation, recordDiscovery, type WorldSave, type WorldSettings } from "@/lib/island/game/world-save";
 import { SettingsDialog } from "../hud/SettingsDialog";
 import { HUD_MESSAGE_MS, WorldHud } from "../hud/WorldHud";
@@ -24,7 +24,7 @@ import hud from "../hud/world-hud.module.css";
 import { HotspotMarkers } from "../house/HotspotMarkers";
 import { HousePanel } from "../house/HousePanel";
 import { IslandCottage } from "../house/IslandCottage";
-import { Crabs, Fish, Gulls, PipPerch, Turtles } from "./IslandCreatures";
+import { Crabs, Fish, Gulls, PipPerch, Turtles, WaterCreatures } from "./IslandCreatures";
 import { IslandDock } from "./IslandDock";
 import { IslandFlora } from "./IslandFlora";
 import { IslandLandscape } from "./IslandLandscape";
@@ -41,9 +41,10 @@ function subscribePointer(change: () => void) {
   return () => media.removeEventListener("change", change);
 }
 
-function PromptAnchor({ button, hotspot, player }: {
+function PromptAnchor({ button, hotspot, targetPosition, player }: {
   button: RefObject<HTMLButtonElement | null>;
   hotspot: Hotspot | null;
+  targetPosition?: [number, number, number];
   player: RefObject<THREE.Vector3>;
 }) {
   const point = useMemo(() => new THREE.Vector3(), []);
@@ -51,7 +52,8 @@ function PromptAnchor({ button, hotspot, player }: {
     const element = button.current;
     if (!element) return;
     camera.updateMatrixWorld();
-    if (hotspot) point.fromArray(hotspot.position);
+    if (targetPosition) point.fromArray(targetPosition);
+    else if (hotspot) point.fromArray(hotspot.position);
     else point.set(COTTAGE_DOOR.x, 2.2, COTTAGE_DOOR.z);
     point.project(camera);
     // Keep the action reachable beside the traveller if the nearby object is behind the camera.
@@ -207,7 +209,7 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
   return null;
 }
 
-function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLook, lockAllowed, onDragLook, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, stargazing }: {
+function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLook, lockAllowed, onDragLook, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, stargazing, pipPetKey }: {
   reducedMotion: boolean;
   doorOpen: boolean;
   player: RefObject<THREE.Vector3>;
@@ -228,6 +230,7 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   lampOn: boolean;
   fireLit: boolean;
   stargazing: boolean;
+  pipPetKey: number;
 }) {
   const camera = useThree((state) => state.camera);
   const renderer = useThree((state) => state.gl);
@@ -305,7 +308,8 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
     <Crabs player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Fish reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Turtles reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <PipPerch player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
+    <WaterCreatures reducedMotion={reducedMotion} onStatus={assetStatus} />
+    <PipPerch player={player} reducedMotion={reducedMotion} onStatus={assetStatus} petKey={pipPetKey} />
     <Gulls reducedMotion={reducedMotion} onStatus={assetStatus} />
     <IslandDock />
     <group position={[BEACH_BOTTLE.x, islandHeight(BEACH_BOTTLE.x, BEACH_BOTTLE.z) + 0.18, BEACH_BOTTLE.z]} rotation={[0.1, 0.35, -1.12]}>
@@ -413,6 +417,8 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [skyOpen, setSkyOpen] = useState(false);
   const [mapHere, setMapHere] = useState<PlayerView>({ ...ARRIVAL_VIEW });
   const [hotspot, setHotspot] = useState<Hotspot | null>(null);
+  const [petTarget, setPetTarget] = useState<PetTarget | null>(null);
+  const [pipPetKey, setPipPetKey] = useState(0);
   const [lampOn, setLampOn] = useState(false);
   const [fireLit, setFireLit] = useState(true);
   const [stargazing, setStargazing] = useState(false);
@@ -511,6 +517,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     if (showFurniture !== hasFurniture.current) { hasFurniture.current = showFurniture; setFurniture(showFurniture); }
     const nextInside = insideCottage(position);
     setIndoors((current) => (current === nextInside ? current : nextInside));
+    setPetTarget(petTargetAt(position, nextInside));
     const next = nearestHotspot(position, hotspotsFor(nextInside));
     if ((next?.id ?? null) !== nearest.current) {
       nearest.current = next?.id ?? null;
@@ -543,6 +550,12 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   }, [announce, doorOpen]);
   const interact = useCallback(() => {
     if (modalOpen || stargazing) return;
+    if (petTarget) {
+      setPipPetKey((key) => key + 1);
+      void playPipChirp().catch(() => announce("Pip's chirp could not play. Check your browser audio settings."));
+      announce("Pip chirps happily.");
+      return;
+    }
     if (hotspot) {
       if (hotspot.id === "lamp") {
         setLampOn((on) => !on);
@@ -569,7 +582,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       return;
     }
     if (nearDoor && (!doorOpen || indoors)) toggleDoor();
-  }, [modalOpen, stargazing, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
+  }, [modalOpen, stargazing, petTarget, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
   const standUp = useCallback(() => {
     if (temporaryMusic.current) void setMusic(false);
     temporaryMusic.current = false;
@@ -628,7 +641,9 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
 
   const failed = Object.values(failures);
   const objective = objectiveFor({ indoors, nearDoor, doorOpen, discovered: save.discovered, position: spot });
-  const prompt = hotspot
+  const prompt = petTarget
+    ? "Say hello to Pip"
+    : hotspot
     ? hotspot.id === "lamp" ? (lampOn ? "Switch the lamp off" : "Switch the lamp on")
       : hotspot.id === "firepit" && fireLit ? "Put out the firepit" : hotspot.prompt
     : nearDoor && (!doorOpen || indoors) ? (doorOpen ? "Close the front door" : "Open the front door") : null;
@@ -640,8 +655,13 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       <WorldScene reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
         mouseLook={!touchDevice} lockAllowed={lockAllowed} onDragLook={onDragLook}
         teleport={teleport} touch={touch} onPlayerMove={onPlayerMove} onTravellerStatus={setTraveller} onAssetStatus={onAssetStatus}
-        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn || stargazing} lampOn={lampOn} fireLit={fireLit} stargazing={stargazing} />
-      {prompt && !modalOpen && !stargazing && !touchDevice && <PromptAnchor button={promptButton} hotspot={hotspot} player={player} />}
+        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn || stargazing} lampOn={lampOn} fireLit={fireLit} stargazing={stargazing} pipPetKey={pipPetKey} />
+      {prompt && !modalOpen && !stargazing && !touchDevice && <PromptAnchor
+        button={promptButton}
+        hotspot={petTarget ? null : hotspot}
+        targetPosition={petTarget ? [PIP_PERCH.x, islandHeight(PIP_PERCH.x, PIP_PERCH.z) + 1.2, PIP_PERCH.z] : undefined}
+        player={player}
+      />}
     </Canvas>}
     {stargazing && <section className={hud.gaze} aria-labelledby="pier-gaze-title">
       <div><small>END OF THE PIER</small><h2 id="pier-gaze-title">Stargazing</h2>
@@ -655,7 +675,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     </section>}
     {!stargazing && <div className={modalOpen ? hud.behindDialog : undefined}>
     <TouchJoystick input={touch} />
-    <WorldHud player={view} indoors={indoors} discovered={save.discovered} objective={prompt ? null : objective} toast={toast} showHint={hint && !prompt}
+    {!modalOpen && <WorldHud player={view} indoors={indoors} discovered={save.discovered} objective={prompt ? null : objective} toast={toast} showHint={hint && !prompt}
       nightOn={nightOn} onToggleNight={() => {
         changeSettings({ timeOfDay: nightOn ? "day" : "night" });
         document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
@@ -664,7 +684,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       {traveller.state === "loading" && "Loading the traveller..."}
       {traveller.state === "error" && `The traveller could not load: ${traveller.error.message}`}
       {failed.length > 0 && ` Could not load: ${failed.join(", ")}.`}
-    </div> : null} />
+    </div> : null} />}
     {prompt && <button ref={promptButton} type="button" aria-keyshortcuts="E" className={touchDevice ? styles.touchPrompt : styles.prompt} onClick={() => {
       document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
       interact();

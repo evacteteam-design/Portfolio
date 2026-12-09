@@ -8,7 +8,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 import { angleDelta, headingOf, yawFor } from "@/lib/island/world/creature-orientation";
 import {
-  PIP_PERCH, WATER_LEVEL, generateCrabs, generateFish, generateTurtles, isSand, islandHeight, onDock,
+  PIP_PERCH, WATER_LEVEL, generateCrabs, generateFish, generateKrakens, generateOctopuses, generateTurtles, isSand, islandHeight, onDock,
+  type WaterSwimmerSpot,
 } from "@/lib/island/world/island-layout";
 
 const CREATURES = MODEL.creatures;
@@ -181,16 +182,64 @@ export function Turtles({ reducedMotion, onStatus }: { reducedMotion: boolean; o
       const angle = turtle.phase + t * turtle.speed;
       const direction = Math.sign(turtle.speed);
       const heading = headingOf(-Math.sin(angle) * turtle.rx * direction, Math.cos(angle) * turtle.rz * direction);
-      // The shell rides just above the surface and rocks gently with each paddle stroke.
+      // Sink the body into the surface so the turtle swims through the water rather than riding on top.
       body.position.set(
         turtle.cx + Math.cos(angle) * turtle.rx,
-        WATER_LEVEL - 0.2 + Math.sin(t * 0.9 + turtle.phase) * 0.04,
+        WATER_LEVEL - 0.48 + Math.sin(t * 0.9 + turtle.phase) * 0.03,
         turtle.cz + Math.sin(angle) * turtle.rz,
       );
       body.rotation.set(Math.sin(t * 1.3 + index) * 0.03, yawFor("turtle", heading), Math.sin(t * 2 + turtle.phase) * 0.07, "YXZ");
     });
   });
   return <Bodies bodies={bodies} />;
+}
+
+function WaterSwimmers({ source, swimmers, reducedMotion, size = 1.15, motionScale = 1 }: {
+  source: THREE.Group | null;
+  swimmers: WaterSwimmerSpot[];
+  reducedMotion: boolean;
+  size?: number;
+  motionScale?: number;
+}) {
+  const bodies = useMemo(() => source ? swimmers.map((swimmer) => fitted(source, size * swimmer.scale)) : [], [source, size, swimmers]);
+  const clock = useRef(0);
+  useFrame((_, delta) => {
+    if (document.hidden) return;
+    if (!reducedMotion) clock.current += Math.min(delta, 0.05);
+    const t = clock.current;
+    swimmers.forEach((swimmer, index) => {
+      const body = bodies[index];
+      if (!body) return;
+      const angle = swimmer.phase + t * swimmer.speed;
+      const direction = Math.sign(swimmer.speed);
+      const dx = -Math.sin(angle) * swimmer.rx * direction;
+      const dz = Math.cos(angle) * swimmer.rz * direction;
+      const bodySize = size * swimmer.scale;
+      body.position.set(
+        swimmer.cx + Math.cos(angle) * swimmer.rx,
+        WATER_LEVEL - bodySize * 0.62 + Math.sin(t * 1.1 + swimmer.phase) * 0.025 * motionScale,
+        swimmer.cz + Math.sin(angle) * swimmer.rz,
+      );
+      body.rotation.set(
+        Math.sin(t * 0.8 + index) * 0.04 * motionScale,
+        yawFor("fish", headingOf(dx, dz)) + Math.sin(t * 0.65 + swimmer.phase) * 0.08,
+        Math.sin(t * 1.2 + swimmer.phase) * 0.055 * motionScale,
+        "YXZ",
+      );
+    });
+  });
+  return <Bodies bodies={bodies} />;
+}
+
+/** Octopuses and the larger Kraken drift through the shallows using the Desktop model. */
+export function WaterCreatures({ reducedMotion, onStatus }: { reducedMotion: boolean; onStatus: Status }) {
+  const source = useGLTF(CREATURES.octopus, onStatus);
+  const octopuses = useMemo(() => generateOctopuses(), []);
+  const krakens = useMemo(() => generateKrakens(), []);
+  return <>
+    <WaterSwimmers source={source} swimmers={octopuses} reducedMotion={reducedMotion} />
+    <WaterSwimmers source={source} swimmers={krakens} reducedMotion={reducedMotion} size={1.45} motionScale={1.7} />
+  </>;
 }
 
 interface Wing { bones: THREE.Bone[]; rest: THREE.Quaternion[]; axes: THREE.Vector3[]; sign: number }
@@ -246,18 +295,27 @@ export function Gulls({ reducedMotion, onStatus, count = 4 }: { reducedMotion: b
 }
 
 /** Pip waits at the edge of the path, turns to watch the traveller and hops now and then. */
-export function PipPerch({ player, reducedMotion, onStatus }: {
+export function PipPerch({ player, reducedMotion, onStatus, petKey }: {
   player: RefObject<THREE.Vector3>;
   reducedMotion: boolean;
   onStatus: Status;
+  petKey: number;
 }) {
   const source = useGLTF(MODEL.characters.pip, onStatus);
   const body = useMemo(() => source ? fitted(source, 1.15) : null, [source]);
   const state = useRef({ face: -Math.PI / 2, hop: 0, nextHop: 3, clock: 0 });
+  const lastPetKey = useRef(petKey);
   useFrame((_, delta) => {
     if (!body || document.hidden) return;
     const dt = Math.min(delta, 0.05);
     const pip = state.current;
+    if (lastPetKey.current !== petKey) {
+      lastPetKey.current = petKey;
+      if (!reducedMotion) {
+        pip.hop = 0.001;
+        pip.nextHop = 4;
+      }
+    }
     if (!reducedMotion) pip.clock += dt;
     const toX = player.current.x - PIP_PERCH.x;
     const toZ = player.current.z - PIP_PERCH.z;

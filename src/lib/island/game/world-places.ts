@@ -34,6 +34,13 @@ export const PLACES: Place[] = [
   { id: "telescope", label: "Telescope", detail: "Skills", zone: "inside", x: 6.9, z: -6.5, hotspot: "telescope" },
 ];
 
+export type PetTarget = "pip";
+
+/** Returns Pip when the traveller is close enough outdoors, separate from portfolio discoveries. */
+export function petTargetAt(position: { x: number; z: number }, indoors: boolean): PetTarget | null {
+  return !indoors && Math.hypot(position.x - PIP_PERCH.x, position.z - PIP_PERCH.z) < 2 ? "pip" : null;
+}
+
 export const HOTSPOT_LABELS: Record<HotspotId, { name: string; detail: string }> = Object.fromEntries(
   HOTSPOTS.map((hotspot) => {
     const place = PLACES.find((entry) => entry.hotspot === hotspot.id)!;

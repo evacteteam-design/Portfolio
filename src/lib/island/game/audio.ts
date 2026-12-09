@@ -16,6 +16,7 @@ export type MusicState = "off" | "on" | "resume";
 
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
+let effects: GainNode | null = null;
 let reverb: ConvolverNode | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let step = 0;
@@ -51,6 +52,9 @@ function ensureContext() {
   compressor.knee.value = 20;
   compressor.ratio.value = 3;
   gain.connect(compressor);
+  const effectGain = ctx.createGain();
+  effectGain.gain.value = 0.7;
+  effectGain.connect(compressor);
   compressor.connect(ctx.destination);
   const convolver = ctx.createConvolver();
   const length = Math.floor(ctx.sampleRate * 2.5);
@@ -67,6 +71,7 @@ function ensureContext() {
   ctx.onstatechange = publish;
   context = ctx;
   master = gain;
+  effects = effectGain;
   reverb = convolver;
   return ctx;
 }
@@ -130,6 +135,29 @@ export async function setMusic(on: boolean) {
   master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.8);
   step = 0;
   play();
+}
+
+/** Plays Pip's short chirp in response to a user interaction. */
+export async function playPipChirp() {
+  const ctx = ensureContext();
+  await ctx.resume();
+  if (ctx.state !== "running" || !effects) throw new Error("Audio is not available.");
+
+  const now = ctx.currentTime;
+  const oscillator = ctx.createOscillator();
+  const envelope = ctx.createGain();
+  oscillator.connect(envelope);
+  envelope.connect(effects);
+  oscillator.type = "triangle";
+  oscillator.frequency.setValueAtTime(930, now);
+  oscillator.frequency.linearRampToValueAtTime(1420, now + 0.09);
+  oscillator.frequency.setValueAtTime(1120, now + 0.14);
+  oscillator.frequency.linearRampToValueAtTime(1660, now + 0.23);
+  envelope.gain.setValueAtTime(0.0001, now);
+  envelope.gain.linearRampToValueAtTime(0.055, now + 0.025);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+  oscillator.start(now);
+  oscillator.stop(now + 0.35);
 }
 
 /** Returns to the music after the tab was hidden and the browser suspended audio. */

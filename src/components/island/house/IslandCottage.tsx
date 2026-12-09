@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { roofMaterial, wallMaterial } from "./house-paint";
 import { cabinRoof } from "./cabin-roof";
 import { DeckSeating } from "./DeckSeating";
-import { FOOTPRINTS } from "@/lib/island/house/house-layout";
+import { FOOTPRINTS, TELESCOPE_LOVESEAT_POSITIONS } from "@/lib/island/house/house-layout";
 import { COTTAGE_SIDES, wallBlocksView, type CottageSide } from "@/lib/island/world/island-collision";
 
 type Box = { position: [number, number, number]; size: [number, number, number] };
@@ -321,8 +321,8 @@ function InteriorDetails() {
   useEffect(() => () => { sofaShape.dispose(); sofaBody.dispose(); }, [sofaShape, sofaBody]);
   return <>
     <FurnitureShadows />
-    <Rug position={[-5.6, 0.025, -1.6]} radius={1.75} color="#83b5c3" />
-    <Rug position={[5.2, 0.026, 2.45]} radius={1.7} color="#a6c9bf" />
+    <Rug position={[-5.6, 0.025, -1.6]} radius={1.9} color="#83b5c3" />
+    <Rug position={[5.2, 0.026, 2.45]} radius={1.85} color="#a6c9bf" />
     <mesh position={[0, 0.026, 2.55]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[1.7, 4.6]} /><meshStandardMaterial color="#b4caca" roughness={1} />
     </mesh>
@@ -350,12 +350,16 @@ function InteriorDetails() {
       </mesh>))}
     </group>
     {/* Two loveseats angled in a V toward the telescope window on the right wall. */}
-    {[[5.35, 0.75, 1.18, "#a6c8c0", "#f1c8b7"], [5.35, 3.8, 1.99, "#b9c8e0", "#f3dba9"]].map(([x, z, yaw, color, cushion]) => <group key={String(z)} position={[Number(x), 0, Number(z)]} rotation={[0, Number(yaw), 0]}>
+    {TELESCOPE_LOVESEAT_POSITIONS.map(([x, z, yaw], index) => {
+      const color = index === 0 ? "#a6c8c0" : "#b9c8e0";
+      const cushion = index === 0 ? "#f1c8b7" : "#f3dba9";
+      return <group key={z} position={[x, 0, z]} rotation={[0, yaw, 0]}>
       <mesh geometry={sofaShape} position={[0, 0.34, 0]} scale={[1.6, 0.5, 1.1]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>
       <mesh geometry={sofaShape} position={[0, 0.82, -0.42]} scale={[1.6, 0.85, 0.26]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>
       {[-0.74, 0.74].map((dx) => <mesh key={dx} geometry={sofaShape} position={[dx, 0.6, 0]} scale={[0.22, 0.6, 1.1]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>)}
       <mesh geometry={sofaShape} position={[0.3, 0.7, 0.02]} scale={[0.42, 0.2, 0.4]}><meshStandardMaterial color={String(cushion)} roughness={1} /></mesh>
-    </group>)}
+      </group>;
+    })}
     <group position={[2.4, 0.97, -1.8]}>
       <mesh rotation={[-Math.PI / 2, 0, 0.18]}><planeGeometry args={[0.6, 0.42]} /><meshStandardMaterial color="#fff4df" /></mesh>
       <mesh position={[0.3, 0.03, 0.1]} rotation={[Math.PI / 2, 0, 0.35]}><cylinderGeometry args={[0.025, 0.025, 0.45, 8]} /><meshStandardMaterial color="#d49582" /></mesh>

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOTSPOTS, nearestHotspot } from "../house/house-layout";
 import { canStandAt, cottageObstacles, insideCottage, onDock, PLAYER_RADIUS } from "../world/island-collision";
-import { BEACH_BOTTLE, DOCK_ENTRY, islandHeight, isSand } from "../world/island-layout";
+import { BEACH_BOTTLE, DOCK_ENTRY, islandHeight, isSand, PIP_PERCH } from "../world/island-layout";
 import { objectiveFor } from "./world-guide";
-import { COTTAGE_VIEW, HOTSPOT_LABELS, ISLAND_VIEW, PLACES, mapFraction, shorePoints } from "./world-places";
+import { COTTAGE_VIEW, HOTSPOT_LABELS, ISLAND_VIEW, PLACES, mapFraction, petTargetAt, shorePoints } from "./world-places";
 import { DEFAULT_SAVE, DISCOVERABLE, parseSave, recordConstellation, recordDiscovery, serializeSave } from "./world-save";
 
 test("every fast-travel place is walkable, and discovery places put you next to their own object", () => {
@@ -28,6 +28,13 @@ test("every hotspot has a place and a friendly label", () => {
     assert.ok(PLACES.some((place) => place.hotspot === hotspot.id), hotspot.id);
     assert.ok(HOTSPOT_LABELS[hotspot.id].name.length > 0);
   }
+});
+
+test("Pip is pettable only outdoors and within reach", () => {
+  const pip = PLACES.find((place) => place.id === "pip")!;
+  assert.equal(petTargetAt(pip, false), "pip");
+  assert.equal(petTargetAt(pip, true), null);
+  assert.equal(petTargetAt({ x: PIP_PERCH.x + 2, z: PIP_PERCH.z }, false), null);
 });
 
 test("map outlines follow the real ground and map views contain their places", () => {

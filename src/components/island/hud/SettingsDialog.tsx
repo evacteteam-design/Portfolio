@@ -94,8 +94,8 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
     footerAction={<Link href="/" className={styles.portfolioExit}><ArrowLeft aria-hidden="true" />Return to portfolio</Link>}>
     <p className={styles.dialogIntro}>Choose your sound, display, motion, and camera preferences before you explore. You can change them at any time.</p>
     <Tabs label="Island settings sections" tabs={[
-      { label: "Preferences", content: preferences },
       { label: "Controls", content: controls },
+      { label: "Preferences", content: preferences },
     ]} />
     <p className={styles.settingsNote}>You can reopen these options anytime from the Settings menu in the top-right corner.</p>
   </Dialog>;
