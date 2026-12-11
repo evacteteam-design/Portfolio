@@ -23,12 +23,158 @@
   --warning: #E8A020;
   --danger: #D94F4F;
 
+  /* Portfolio surfaces and case-study themes */
+  --color-code-background: var(--surface);
+  --color-code-foreground: var(--ink);
+  --color-catalog-highlight: #8DCEFF;
+  --color-catalog-detail: #B5DFFF;
+  --color-study-image-background: #0B1830;
+  --color-study-before-surface: #FEF0F0;
+  --color-study-before-ink: #8B2020;
+  --color-study-before-border: #F0C0C0;
+  --color-study-before-icon: #C0392B;
+  --color-study-after-surface: #EBF5FF;
+  --color-study-after-ink: #003380;
+  --color-study-after-border: #B8D4F5;
+  --color-study-after-dot: #0066CC;
+  --color-study-ccs-background: #002244;
+  --color-study-axiom-accent: #56B7F8;
+  --color-study-axiom-background: #061A2E;
+  --color-study-chart-blue: #8ACBFF;
+  --color-study-chart-mint: #7FD6C8;
+  --color-study-chart-ice: #B9EAF8;
+  --color-portrait-blue: #1A7DD4;
+  --color-contact-mid: #0F2847;
+  --color-section-start: #EFF6FD;
+  --color-section-middle: #F7FBFF;
+  --color-page-middle: #F2F7FD;
+  --color-drift-nav-ink: #174c70;
+  --color-drift-nav-glow-inner: #79d9ff;
+  --color-drift-nav-glow-outer: #53baff;
+  --color-drift-nav-glow-light: #80d9ff;
+
+  /* Drift controls and sky chart */
+  --drift-color-ink: #173a53;
+  --drift-color-muted: #3d6279;
+  --drift-color-action: #235d82;
+  --drift-color-chip: #23465a;
+  --drift-color-panel: #fafdff;
+  --drift-color-panel-border: #c8d6dd;
+  --drift-color-background: #b7e5f7;
+  --drift-color-preview: #102947;
+  --drift-color-welcome-ink: #fffaf0;
+  --drift-color-notice-background: #edf9fc;
+  --drift-color-map-player: #e8553d;
+  --drift-color-map-found: #17684f;
+  --drift-color-map-special: #fff6c9;
+  --drift-color-map-special-border: #79500f;
+  --drift-color-pressed: #ffe2a6;
+  --drift-color-pressed-border: #e4c487;
+  --drift-color-pressed-background: #242d49;
+  --drift-color-icon: #ffd98a;
+  --drift-color-gaze-muted: #b7d8de;
+  --drift-color-dialog-label: #355976;
+  --drift-color-dialog-note: #465e70;
+  --drift-color-divider: #90acbc;
+  --drift-color-gaze-background: #14283bee;
+  --drift-color-gaze-border: #ffffff50;
+  --drift-color-fade: #eaf7fc;
+  --drift-color-link: #195779;
+  --drift-color-hover-surface: #f2f9fd;
+  --drift-color-setting-border: #d6e4ec;
+  --drift-color-setting-surface: #edf3f7;
+  --drift-color-focus: #163f59;
+  --drift-color-control-focus: #256c9b;
+  --drift-color-panel-outline: #718690;
+  --drift-color-joystick-border: #587b8c;
+  --drift-color-joystick-knob-border: #35576b;
+  --drift-color-border-rgb: 32 93 120;
+  --drift-color-pill-border-rgb: 37 91 112;
+  --drift-color-shadow-rgb: 25 80 110;
+  --drift-color-minimap-shadow-rgb: 10 40 60;
+  --drift-color-segment-surface: rgba(35, 93, 130, .06);
+  --drift-color-marker-shadow: rgba(0, 0, 0, .35);
+  --drift-cover-floor: linear-gradient(0deg, #08293bf5, #08293ba8 40%, transparent 78%);
+  --drift-cover-floor-mobile: linear-gradient(0deg, #08293b, #08293bd9 45%, transparent 85%);
+  --drift-cover-wash: linear-gradient(105deg, rgba(5,8,18,.78), rgba(5,8,18,.60) 38%, transparent 80%);
+  --drift-arrival-wash: linear-gradient(transparent, rgb(9 29 45 / 86%) 2.8rem, #091d2d);
+  --drift-panel-backdrop: rgba(23, 58, 83, .38);
+  --drift-prompt-shadow: #162a4233;
+  --sky-color-ink: #eaf1fa;
+  --sky-color-muted: #a7b6c9;
+  --sky-color-line: #91abc82f;
+  --sky-color-accent: #91e0d1;
+  --sky-color-focus: #f6db9d;
+  --sky-color-chart-overlay: #a5cbef0e;
+  --sky-color-chart-accent-surface: #91e0d111;
+  --sky-color-chart-grid: #98c4dd10;
+  --sky-color-chart-ring: #91afcb35;
+  --sky-color-chart-field: #a9e5e80f;
+  --sky-color-chart-field-border: #b2dfefb3;
+  --sky-color-chart-point: #142031;
+  --sky-color-chart-point-active: #314259;
+  --sky-color-chart-focus-ring: #bce2ef22;
+  --sky-color-list-border: #394652;
+  --sky-color-list-heading: #f2dfb6;
+  --sky-color-list-subheading: #bfced9;
+  --sky-color-link: #ffffffe6;
+  --sky-color-link-muted: #ffffffbf;
+  --sky-color-tooltip-ink: #fff5dc;
+  --sky-color-tooltip-surface: #10151de8;
+  --sky-color-chart-highlight: #ffffff0e;
+  --sky-color-chart-shadow: #0003;
+  --sky-gradient-background: radial-gradient(ellipse at 68% 28%, #15202d 0, transparent 56%), linear-gradient(160deg, #090e16, #090c13 70%, #101823);
+  --sky-gradient-chart: linear-gradient(150deg, #1b2633eb, #101722eb);
+  --sky-gradient-plot: radial-gradient(ellipse, #19263a, #0a121f);
+
+  /* Portfolio surface treatments */
+  --gradient-section: linear-gradient(160deg, var(--color-section-start) 0%, var(--color-section-middle) 40%, var(--surface) 100%);
+  --gradient-light-panel: linear-gradient(160deg, var(--white) 0%, var(--surface) 100%);
+  --gradient-contact: linear-gradient(165deg, var(--black) 0%, var(--color-contact-mid) 50%, var(--accent-dark) 100%);
+  --gradient-page: linear-gradient(175deg, var(--white) 0%, var(--color-page-middle) 50%, var(--white) 100%);
+
   /* Typography scale */
   --type-primary: var(--font-baloo-2), sans-serif;
   --type-detail: var(--font-poppins), sans-serif;
-  --text-xs: 0.6875rem;   /* 11px */
-  --text-sm: 0.8125rem;   /* 13px */
-  --text-base: 1rem;      /* 16px */
+  --type-size-micro: 0.5625rem;
+  --type-size-tiny: 0.625rem;
+  --type-size-small: 0.6875rem;
+  --type-size-compact: 0.75rem;
+  --type-size-dialog-label: 0.68rem;
+  --type-size-dialog-note: 0.8rem;
+  --type-size-dialog-copy: 0.94rem;
+  --type-size-drift-intro: clamp(1rem, 1.4vw, 1.125rem);
+  --type-size-drift-arrival: clamp(1.75rem, 3.2vw, 3rem);
+  --type-size-drift-panel: clamp(22px, 6vw, 28px);
+  --type-size-caption: var(--av-text-caption);
+  --type-size-body-sm: var(--av-text-sm);
+  --type-size-body-md: var(--av-text-md);
+  --type-size-body: var(--av-text-base);
+  --type-size-17: 1.0625rem;
+  --type-size-18: 1.125rem;
+  --type-size-21: 1.3125rem;
+  --type-size-22: 1.375rem;
+  --type-size-24: 1.5rem;
+  --type-size-28: 1.75rem;
+  --type-size-30: 1.875rem;
+  --type-size-32: 2rem;
+  --type-size-34: 2.125rem;
+  --type-size-40: 2.5rem;
+  --type-size-72: 4.5rem;
+  --type-size-96: 6rem;
+  --type-size-section: clamp(2rem, 3.8vw, 3.375rem);
+  --type-size-portfolio-hero: clamp(2.4rem, 10.5vw, 9.5rem);
+  --type-size-contact: clamp(2rem, 5vw, 4rem);
+  --type-size-study-hero: clamp(2.2rem, 8vw, 7.25rem);
+  --type-size-study-quote: clamp(1.8rem, 4vw, 3.25rem);
+  --type-size-study-metric: clamp(1.35rem, 6vw, 1.8rem);
+  --type-size-study-metric-lg: clamp(1.8rem, 4vw, 3.375rem);
+  --type-size-study-metric-sm: 1.8rem;
+  --type-size-catalog-hero: clamp(1.75rem, 8vw, 2.8rem);
+  --type-size-catalog-title: clamp(2.8rem, 7vw, 5.5rem);
+  --text-xs: var(--type-size-body-sm);
+  --text-sm: var(--type-size-body-md);
+  --text-base: var(--type-size-body);
   --text-lg: 1.125rem;    /* 18px */
   --text-xl: 1.5rem;      /* 24px */
   --text-2xl: clamp(2rem, 3.8vw, 3.375rem);
@@ -57,13 +203,14 @@
   --dur-reveal: 0.85s;
 
   /* Layout */
-  --max-w: 1200px;
+  --max-w: 160rem;
   --max-w-narrow: 760px;
 }
 
 @theme inline {
   --color-background: var(--white);
   --color-foreground: var(--ink);
+  --color-white: var(--av-color-on-brand);
   --font-sans: var(--type-primary);
   --font-detail: var(--type-detail);
   --font-mono: var(--type-detail);
@@ -90,7 +237,7 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
-  background-image: linear-gradient(175deg, #F6FAFF 0%, #EDF5FE 50%, #F6FAFF 100%);
+  background-image: var(--gradient-page);
   background-attachment: fixed;
 }
 
@@ -100,7 +247,7 @@ body {
 
 .portfolio-hero-title {
   font-family: var(--type-primary);
-  font-size: clamp(2.4rem, 10.5vw, 9.5rem);
+  font-size: var(--type-size-portfolio-hero);
   font-weight: 400;
   line-height: .88;
   letter-spacing: -.03em;
@@ -115,12 +262,117 @@ body {
   box-shadow: 0 0 0 4px var(--accent);
 }
 
+.case-study-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.case-study-tabs button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--av-color-on-brand);
+}
+
+.home-section-light {
+  background: var(--av-color-on-brand);
+}
+.home-section-blue {
+  background: color-mix(in srgb, var(--accent) 12%, var(--av-color-on-brand));
+}
+.home-section-faq {
+  background: color-mix(in srgb, var(--accent) 16%, var(--av-color-on-brand));
+}
+.home-section-blue,
+.home-section-faq,
+.home-section-work {
+  --border: color-mix(in srgb, var(--accent) 30%, var(--av-color-on-brand));
+}
+
+.catalog-code {
+  --av-scrollbar-track: var(--color-code-background);
+}
+.catalog-code:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    :where(html, body, body *)::-webkit-scrollbar {
+      width: var(--av-scrollbar-size);
+      height: var(--av-scrollbar-size);
+    }
+    :where(html, body, body *)::-webkit-scrollbar-track,
+    :where(html, body, body *)::-webkit-scrollbar-corner {
+      background: var(--av-scrollbar-track);
+    }
+    :where(html, body, body *)::-webkit-scrollbar-thumb {
+      border-radius: var(--av-radius-lg);
+      background: var(--av-scrollbar-thumb);
+    }
+    :where(html, body, body *)::-webkit-scrollbar-thumb:hover {
+      background: var(--av-scrollbar-thumb-hover);
+    }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :where(html, body, body *) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--av-scrollbar-thumb) var(--av-scrollbar-track);
+    }
+  }
+  :where(.hero-credits-window) {
+    --av-scrollbar-thumb: var(--accent-light);
+    --av-scrollbar-thumb-hover: var(--color-catalog-highlight);
+    --av-scrollbar-track: var(--black);
+  }
+}
+
 @media (max-width: 39.999rem) {
+  .case-study-tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.25rem;
+    width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+  .case-study-tabs button {
+    position: relative;
+    flex: 0 0 auto;
+    min-height: 48px;
+    padding: 0 0.25rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink3);
+    font-size: var(--type-size-body-sm);
+    letter-spacing: 0;
+    text-transform: capitalize;
+    white-space: nowrap;
+  }
+  .case-study-tabs button[aria-pressed="true"] {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .case-study-tabs button[aria-pressed="true"]::after {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0;
+    left: 0.25rem;
+    height: 2px;
+    background: var(--accent);
+    content: "";
+  }
+  .case-study-tabs button[aria-pressed="true"]:focus-visible {
+    outline-color: var(--accent);
+  }
+
   .av-root .av-input,
   .av-root .av-select,
   #contact input,
   #contact textarea {
-    font-size: 1rem;
+    font-size: var(--type-size-body);
   }
 }
 
@@ -220,6 +472,16 @@ html.lenis, html.lenis body {
 .hero-anim-3 { animation: hero-up 0.7s 0.4s var(--ease-out-expo) both; }
 .hero-anim-4 { animation: hero-up 0.7s 0.55s var(--ease-out-expo) both; }
 .hero-anim-5 { animation: hero-up 0.75s 0.7s var(--ease-out-expo) both; }
+
+@keyframes hero-credits-roll {
+  to { transform: translateY(-50%); }
+}
+.hero-credits-roll {
+  animation: hero-credits-roll linear infinite;
+}
+.hero-credits-window:has(.hero-credits-roll) {
+  mask-image: linear-gradient(transparent, black 8%, black 88%, transparent);
+}
 
 /* Hero accent word: subtle glow pulse */
 @keyframes hero-glow-pulse {
@@ -342,29 +604,6 @@ html.lenis, html.lenis body {
   50% { transform: scaleY(1); transform-origin: top; }
 }
 
-/* Project card light sweep */
-.motion-card__media {
-  isolation: isolate;
-}
-.motion-card__sheen {
-  position: absolute;
-  inset: -20% -60%;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,0.12) 48%, rgba(255,255,255,0.3) 50%, transparent 60%);
-  transform: translateX(-58%) rotate(8deg);
-  transition: transform 0.9s var(--ease-out-expo);
-}
-.motion-card:hover .motion-card__sheen {
-  transform: translateX(58%) rotate(8deg);
-}
-.motion-card__media > div:not(.motion-card__sheen) {
-  transition: transform 0.8s var(--ease-out-expo);
-}
-.motion-card:hover .motion-card__media > div:not(.motion-card__sheen) {
-  transform: translateY(-2px);
-}
-
 /* ══════════════════════════════════════
    PARALLAX UTILITY
    ══════════════════════════════════════ */
@@ -465,14 +704,6 @@ html.lenis, html.lenis body {
   --ux-surface: var(--av-color-surface);
   --ux-bar: color-mix(in srgb, var(--av-color-ink) 10%, white);
   --ux-ease-back: cubic-bezier(0.34, 1.3, 0.64, 1);
-
-  /* A dotted design canvas */
-  background-color: color-mix(in srgb, var(--av-color-surface) 70%, white);
-  background-image: radial-gradient(
-    color-mix(in srgb, var(--av-color-brand) 26%, transparent) 1px,
-    transparent 1.5px
-  );
-  background-size: 18px 18px;
 }
 
 /* Paint (fills, strokes) */
@@ -497,20 +728,16 @@ html.lenis, html.lenis body {
 .ux-scene .ux-s-line { stroke: var(--ux-line); }
 .ux-scene .ux-s-white { stroke: #fff; }
 
-/* Artboards: design-system cards that light up while the crew works on them */
+/* Illustrations lift while the crew works on them. */
 .ux-scene .ux-scene__board {
   --crew: var(--ux-brand);
   position: relative;
   aspect-ratio: 200 / 220;
-  transition: border-color 0.35s ease, box-shadow 0.35s ease,
-    translate 0.35s var(--ease-out-expo), transform 160ms ease;
+  transition: translate 0.35s var(--ease-out-expo), transform 160ms ease;
 }
 .ux-scene .ux-scene__board[data-tone="success"] { --crew: var(--ux-success); }
 .ux-scene .ux-scene__board[data-tone="warning"] { --crew: var(--ux-amber); }
 .ux-scene .ux-scene__board[data-active="true"] {
-  border-color: var(--crew);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--crew) 18%, transparent),
-    0 14px 30px rgb(15 35 55 / 10%);
   translate: 0 -3px;
   animation: ux-scene-board-in 0.5s var(--ease-out-expo) both;
 }
@@ -740,7 +967,7 @@ html.lenis, html.lenis body {
     transform: none;
   }
   .hero-ambient, .hero-scroll-indicator, .hero-scroll-line,
-  .motion-card__sheen, .hero-image-drift, .hero-light-source, .hero-light-rays {
+  .hero-image-drift, .hero-light-source, .hero-light-rays {
     animation: none !important;
     transform: none !important;
   }

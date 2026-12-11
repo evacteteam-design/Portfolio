@@ -156,11 +156,13 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", blur);
 
-    let frame = 0, time = 0, last = performance.now(), lastRegion: string | null | undefined;
+    let frame = 0, time = 0, last = performance.now(), nextFrame = 0, lastRegion: string | null | undefined;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
+      if (document.hidden || reading.current) { keys.clear(); last = now; nextFrame = now; return; }
+      if (now < nextFrame) return;
+      nextFrame = Math.max(nextFrame + 1000 / 60, now);
       const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
-      if (document.hidden || reading.current) { keys.clear(); return; }
       if (reducedMotion && !dirty.current && !keys.size && !goal.current) return;
       if (!reducedMotion) time += dt;
       let v = view.current;
@@ -204,7 +206,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
           ctx.drawImage(image, p.x - size / 2, p.y - height / 2, size, height);
         } else {
           let animate = animators.get(creature.name);
-          if (!animate) { animate = animatedZodiac(image, creature.name); animators.set(creature.name, animate); }
+          if (!animate) { animate = animatedZodiac(image, creature.name, i / CREATURES.length); animators.set(creature.name, animate); }
           animate(ctx, p.x, p.y, size, time + i * 1.9);
         }
       }

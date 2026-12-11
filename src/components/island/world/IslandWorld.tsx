@@ -381,8 +381,10 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
   </div>;
 }
 
-// The star sky is only fetched when the telescope is first used.
-const TelescopeSky = dynamic(() => import("../telescope/TelescopeSky"), { ssr: false });
+const TelescopeSky = dynamic(() => import("../telescope/TelescopeSky"), {
+  ssr: false,
+  loading: () => <div className={`${styles.sceneLoading} ${styles.telescopeLoading}`} role="status">Preparing the telescope...</div>,
+});
 
 const HOTSPOT_COUNT = DISCOVERABLE.length;
 const ARRIVAL_POSITION: [number, number, number] = [
@@ -427,6 +429,12 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const standButton = useRef<HTMLButtonElement>(null);
   const [hint, setHint] = useState(false);
   const [teleport, setTeleport] = useState<{ key: number; position: [number, number, number] } | null>(null);
+  useEffect(() => {
+    if (hotspot?.id !== "telescope") return;
+    void import("../telescope/TelescopeSky").catch((error: unknown) => {
+      console.error("Could not preload the telescope:", error);
+    });
+  }, [hotspot?.id]);
   useEffect(() => {
     if (stargazing) standButton.current?.focus({ preventScroll: true });
     else if (teleport) document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });

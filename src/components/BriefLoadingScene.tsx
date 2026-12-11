@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from "react";
-import { Badge, Card, Skeleton } from "@akhil-vanga/design-system";
+import { Badge, Skeleton } from "@akhil-vanga/design-system";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
   LOADING_CREW,
@@ -327,7 +327,7 @@ export function BriefLoadingScene({ run }: { run: number }) {
 
       <div
         aria-hidden="true"
-        className="ux-scene relative w-full max-w-4xl rounded-[var(--av-radius-lg)] border border-[var(--av-color-border)] p-4 sm:p-5"
+        className="ux-scene relative w-full max-w-4xl py-4 sm:py-5"
       >
         <Decorations />
         <div className="relative z-10 grid gap-3 @lg/brief:grid-cols-3 @lg/brief:gap-4">
@@ -350,9 +350,9 @@ export function BriefLoadingScene({ run }: { run: number }) {
                     </span>
                   )}
                 </div>
-                <Card className="ux-scene__board" data-active={active} data-tone={member.tone}>
+                <div className="ux-scene__board" data-active={active} data-tone={member.tone}>
                   {plays === 0 ? <WaitingBoard /> : <Art key={plays} />}
-                </Card>
+                </div>
               </div>
             );
           })}

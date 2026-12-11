@@ -39,14 +39,22 @@ export function Navbar() {
         menuButtonRef.current?.focus();
       }
     };
+    const desktop = window.matchMedia("(min-width: 48rem)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
   }, [menuOpen]);
 
   const showLight = !scrolled;
   const driftGlow = showLight
-    ? "whitespace-nowrap text-white [text-shadow:0_0_5px_#79d9ff,0_0_14px_#53baff]"
-    : "whitespace-nowrap text-[#174c70] [text-shadow:0_0_8px_#80d9ff]";
+    ? "whitespace-nowrap text-white [text-shadow:0_0_5px_var(--color-drift-nav-glow-inner),0_0_14px_var(--color-drift-nav-glow-outer)]"
+    : "whitespace-nowrap text-[var(--color-drift-nav-ink)] [text-shadow:0_0_8px_var(--color-drift-nav-glow-light)]";
   const links = [
     { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
@@ -78,20 +86,20 @@ export function Navbar() {
     >
       <Link
         href="/"
-        className={`relative text-sm font-medium tracking-tight transition-all duration-300 hover:opacity-60 ${
+        className={`relative shrink-0 text-[length:var(--type-size-body)] font-medium tracking-tight transition-all duration-300 hover:opacity-60 ${
           showLight ? "text-white/90" : "text-[var(--ink)]"
         }`}
       >
         Akhil Vanga
       </Link>
 
-      <div className="relative hidden items-center gap-4 sm:flex sm:gap-6 md:gap-8">
+      <div className="relative hidden items-center gap-6 md:flex lg:gap-8">
         {links.map(({ label, href }) => (
           <Link
             key={label}
             href={href}
             onClick={(event) => onLinkClick(event, href)}
-            className={`text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 sm:text-[11px] sm:tracking-[0.1em] ${
+            className={`whitespace-nowrap text-[length:var(--type-size-body-sm)] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${
               href === "/drift" ? driftGlow : showLight
                 ? "text-white/75 hover:text-white"
                 : "text-[var(--ink3)] hover:text-[var(--ink)]"
@@ -105,7 +113,7 @@ export function Navbar() {
       <button
         ref={menuButtonRef}
         type="button"
-        className={`relative grid h-10 w-10 place-items-center rounded-lg transition-colors sm:hidden ${
+        className={`relative grid h-10 w-10 place-items-center rounded-lg transition-colors md:hidden ${
           showLight ? "text-white hover:bg-white/10" : "text-[var(--ink)] hover:bg-black/5"
         }`}
         aria-label={menuOpen ? "Close navigation" : "Open navigation"}
@@ -121,9 +129,10 @@ export function Navbar() {
       {menuOpen && (
         <div
           id="mobile-navigation"
-          className={`fixed inset-x-0 top-14 z-50 grid gap-1 border-b p-3 shadow-xl sm:hidden ${
+          data-lenis-prevent=""
+          className={`fixed inset-x-0 top-14 z-50 grid max-h-[calc(100dvh-3.5rem)] gap-1 overflow-y-auto overscroll-contain border-b p-3 shadow-xl sm:top-16 sm:max-h-[calc(100dvh-4rem)] md:hidden ${
             showLight
-              ? "border-white/10 bg-[#0B1929]/95 text-white backdrop-blur-xl"
+              ? "border-white/10 bg-[var(--black)]/95 text-white backdrop-blur-xl"
               : "border-[var(--border)] bg-[var(--white)]/98 text-[var(--ink)] backdrop-blur-xl"
           }`}
         >

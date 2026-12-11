@@ -1,21 +1,51 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Code2, Workflow } from "lucide-react";
-import { Button, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
+import { ArrowDown, ArrowUpRight, Code2, Copy, Plus, Workflow } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
 import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { FAQ } from "@/components/FAQ";
 import { caseStudies } from "@/content/caseStudies";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { SKILL_GROUPS } from "@/lib/island/skills/skills";
+
+const heroCredits = [
+  { name: "Experience", items: ["12+ years in enterprise UX", "United Airlines", "Quest Diagnostics", "Australian government", "Borouge"] },
+  { name: "Certification", items: ["Salesforce Certified Platform User Experience Designer"] },
+  { name: "Education", items: ["Master's in Computer Science", "Computer Science & Engineering"] },
+  ...SKILL_GROUPS.map((group) => ({ name: group.name, items: group.skills.map((skill) => skill.name) })),
+];
+
+const creditsDurationSeconds = 150;
+
+function HeroCreditsList() {
+  return (
+    <div className="space-y-8 pb-8">
+      {heroCredits.map((group) => (
+        <div key={group.name}>
+          <p className="font-detail text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)] 2xl:text-[clamp(0.75rem,0.65vw,1rem)]">{group.name}</p>
+          <ul className="mt-3 space-y-1">
+            {group.items.map((item) => (
+              <li key={item} className="text-[length:var(--type-size-body)] leading-relaxed text-white 2xl:text-[clamp(1rem,0.9vw,1.375rem)]">{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const capabilities = [
   {
     number: "1",
     title: "AI-First Product Design",
+    summary: "Thoughtful AI experiences grounded in evidence, human control, and working prototypes.",
+    href: "/ux-architect",
+    linkLabel: "Explore UX Architect",
     items: [
       "Build interactive tools such as UX Architect to explore how AI can support structured UX work, from product briefs to wireframe blueprints.",
       "Design AI-assisted workflows around visible evidence, uncertainty, and human control, as explored in Axiom CI.",
@@ -26,6 +56,9 @@ const capabilities = [
   {
     number: "2",
     title: "Design & Product Ownership",
+    summary: "From defining the right problem to shaping, building, and supporting the product.",
+    href: "#product-ownership",
+    linkLabel: "See product ownership",
     items: [
       "Own UX Architect from product definition and interaction design through a working interface and AI-service integration.",
       "Translate a product idea into a focused experience: an answer, audience hypotheses, a journey, and wireframe blueprints.",
@@ -36,6 +69,9 @@ const capabilities = [
   {
     number: "3",
     title: "Reusable Systems & Implementation",
+    summary: "Connected design and code that make consistent experiences easier to build.",
+    href: "/design-system",
+    linkLabel: "Explore the design system",
     items: [
       "Design configurable patterns instead of treating every screen as a separate problem, as shown in the CCS+ trip-customization workflow.",
       "Build reusable React and TypeScript components with shared tokens, documented examples, and working interactions.",
@@ -46,6 +82,9 @@ const capabilities = [
   {
     number: "4",
     title: "Product Judgment & Evidence",
+    summary: "Clear decisions informed by the wider workflow, real constraints, and honest evidence.",
+    href: "/work/ccs-trade-center",
+    linkLabel: "Explore a case study",
     items: [
       "Connect interface problems to the decisions people need to make, from evaluating a pilot trip to reviewing an invoice exception.",
       "Frame the wider workflow before refining individual screens, including context, business rules, and the consequences of an action.",
@@ -54,6 +93,57 @@ const capabilities = [
     ],
   },
 ];
+
+function CapabilityRow({
+  capability,
+  hidden = false,
+  open = false,
+  onToggle,
+}: {
+  capability: (typeof capabilities)[number];
+  hidden?: boolean;
+  open?: boolean;
+  onToggle?: () => void;
+}) {
+  return (
+    <details
+      hidden={hidden}
+      open={open}
+      className="group border-b border-[var(--border)] open:flex open:min-h-full open:flex-col"
+    >
+      <summary
+        onClick={onToggle ? (event) => {
+          event.preventDefault();
+          onToggle();
+        } : undefined}
+        className="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-start gap-x-3 py-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:grid-cols-[3rem_minmax(0,1fr)_1.5rem] sm:gap-x-5 sm:py-7 [&::-webkit-details-marker]:hidden"
+      >
+        <span aria-hidden="true" className="font-detail pt-1 text-[length:var(--type-size-caption)] font-semibold tabular-nums text-[var(--accent)]">0{capability.number}</span>
+        <span className="min-w-0">
+          <span className="block text-[length:var(--type-size-22)] font-semibold leading-snug tracking-[-0.02em] text-[var(--black)] transition-colors group-hover:text-[var(--accent)]">{capability.title}</span>
+          <span className="mt-1.5 block max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.65] text-[var(--ink2)]">{capability.summary}</span>
+        </span>
+        <Plus aria-hidden="true" className="mt-1 size-5 text-[var(--accent)] transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
+      </summary>
+      <div className="flex flex-1 flex-col pb-7 pl-11 sm:pl-[4.25rem]">
+        <ul className="grid flex-1 content-start gap-3 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6">
+          {capability.items.map((item) => (
+            <li key={item} className="max-w-prose text-[length:var(--type-size-body-sm)] leading-[1.7] text-[var(--ink2)]">{item}</li>
+          ))}
+        </ul>
+        <Link
+          href={capability.href}
+          className="mt-5 inline-flex min-h-11 items-center gap-2 self-start text-[length:var(--type-size-body-sm)] font-semibold text-[var(--accent)] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent)]"
+        >
+          {capability.linkLabel}
+          {capability.href.startsWith("#")
+            ? <ArrowDown className="size-4" aria-hidden="true" />
+            : <ArrowUpRight className="size-4" aria-hidden="true" />}
+        </Link>
+      </div>
+    </details>
+  );
+}
 
 type PreviewMember = { id: number; name: string; role: string };
 const previewMembers: PreviewMember[] = [
@@ -64,6 +154,7 @@ const previewMembers: PreviewMember[] = [
   { id: 5, name: "Amara Okafor", role: "Engineer" },
 ];
 const previewColumns: DataTableColumn<PreviewMember>[] = [
+  { key: "id", header: "ID", compact: true },
   { key: "name", header: "Member" },
   { key: "role", header: "Role" },
 ];
@@ -77,7 +168,13 @@ interface TrailParticle {
 }
 
 export default function HomePage() {
-  const [activeCapability, setActiveCapability] = useState(0);
+  const [openCapability, setOpenCapability] = useState<string | null>(null);
+  const [emailCopyState, setEmailCopyState] = useState<"idle" | "copied" | "error">("idle");
+  const [creditsPaused, setCreditsPaused] = useState(false);
+  const [creditsListOpen, setCreditsListOpen] = useState(false);
+  const [creditsAnimationDelay, setCreditsAnimationDelay] = useState(0);
+  const creditsWindowRef = useRef<HTMLDivElement>(null);
+  const creditsScrollPositionRef = useRef(0);
   const heroRef = useRef<HTMLElement>(null);
   const heroBackgroundRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -85,6 +182,39 @@ export default function HomePage() {
   const moveCountRef = useRef(0);
   const rafRef = useRef<number>(0);
   const reduceMotion = usePrefersReducedMotion();
+  const creditsScrollable = creditsPaused || creditsListOpen || reduceMotion;
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText("akhil.vang@gmail.com");
+      setEmailCopyState("copied");
+    } catch {
+      setEmailCopyState("error");
+    }
+  };
+
+  useLayoutEffect(() => {
+    if (creditsPaused && creditsWindowRef.current) {
+      creditsWindowRef.current.scrollTop = creditsScrollPositionRef.current;
+    }
+  }, [creditsPaused]);
+
+  const toggleCredits = () => {
+    const creditsWindow = creditsWindowRef.current;
+    if (!creditsWindow) return;
+
+    if (creditsPaused) {
+      const listHeight = creditsWindow.firstElementChild?.getBoundingClientRect().height ?? 0;
+      setCreditsAnimationDelay(listHeight ? -(creditsWindow.scrollTop / listHeight) * creditsDurationSeconds : 0);
+    } else {
+      const roll = creditsWindow.querySelector(".hero-credits-roll");
+      if (roll) {
+        const transform = window.getComputedStyle(roll).transform;
+        creditsScrollPositionRef.current = transform === "none" ? 0 : -new DOMMatrixReadOnly(transform).m42;
+      }
+    }
+    setCreditsPaused(!creditsPaused);
+  };
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -220,7 +350,7 @@ export default function HomePage() {
           ═══════════════════════════════════════════════════ */}
       <section
         ref={heroRef}
-        className="relative flex flex-col justify-center items-center px-4 sm:px-6 md:px-14 pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
+        className="relative flex flex-col justify-center items-center pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
       >
         {/* Hero background image with parallax */}
         <div
@@ -261,177 +391,172 @@ export default function HomePage() {
           style={{ zIndex: 1 }}
         />
 
-        <div className="relative z-10 max-w-6xl mx-auto w-full">
-
-          {/* Display headline */}
-          <h1 className="hero-anim-1 portfolio-hero-title mb-6 text-white sm:mb-10">
-            Enterprise UX,<br />
-            <em className="portfolio-hero-accent italic hero-accent-glow">Powered</em>{" "}
-            by AI.
-          </h1>
-
-          {/* Animated horizontal rule */}
-          <div className="hero-rule w-full h-px bg-white/25 mb-6 sm:mb-10" />
-
-          {/* Identity and actions stay separate from the experience summary. */}
-          <div className="hero-anim-2 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:gap-16">
-
-            {/* Left: name, title, and links */}
-            <div className="flex min-w-0 flex-col gap-6">
-              <div>
-                <p className="text-white text-[22px] sm:text-[28px] md:text-[32px] font-semibold leading-tight tracking-tight mb-1">
+        <div className="relative z-10 mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14">
+          <div className="pointer-events-none absolute -inset-y-10 inset-x-0 bg-[radial-gradient(ellipse_at_center,rgba(5,8,18,0.65),transparent_72%)]" aria-hidden="true" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(ellipse_at_center,rgba(5,8,18,0.65),transparent_75%)] lg:block" aria-hidden="true" />
+          <div className="relative mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-center lg:gap-16 2xl:max-w-[min(88vw,160rem)] 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] 2xl:gap-[clamp(4rem,5vw,9rem)]">
+          <div className="text-left md:text-center lg:text-left">
+            <div className="hero-anim-1 flex flex-col">
+              <h1 className="portfolio-hero-title mb-6 !text-[clamp(2.5rem,7vw,7.5rem)] !leading-[1.05] text-white md:order-2 md:mb-0 md:mt-10 lg:mt-12 lg:!text-[clamp(2.5rem,5.4vw,6rem)] 2xl:!text-[clamp(6rem,6vw,9rem)]">
+                Enterprise UX,<br />
+                <em className="portfolio-hero-accent italic hero-accent-glow">Powered</em>{" "}
+                by AI.
+              </h1>
+              <div className="flex flex-col items-start gap-1 border-t border-white/25 pt-6 text-white md:order-1 md:items-center md:gap-2 md:border-0 md:pt-0 lg:items-start">
+                <p className="text-[length:var(--type-size-22)] font-semibold 2xl:text-[clamp(1.375rem,1.25vw,1.875rem)]">
                   Akhil Vanga
                 </p>
-                <p className="text-[13px] leading-relaxed sm:text-[15px]" style={{ color: "var(--accent-light)" }}>
+                <p className="text-[length:var(--type-size-body-sm)] leading-relaxed text-[var(--accent-light)] md:text-[length:var(--type-size-body-md)] md:text-white/90 2xl:text-[clamp(1rem,0.9vw,1.375rem)]">
                   Senior UX &amp; AI-First Product Designer
                 </p>
-                <p className="mt-1 text-[12px] text-white/60 sm:text-[13px]">
+                <p className="text-[length:var(--type-size-caption)] text-white/75 sm:text-[length:var(--type-size-body-sm)] 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]">
                   Sacramento, California
                 </p>
               </div>
-
-              <div className="grid grid-cols-2 gap-x-5 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+            </div>
+            <div className="hero-anim-2 mt-6 md:mt-10">
+              <div className="grid grid-cols-2 gap-x-5 md:mx-auto md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-6 md:gap-y-3 lg:justify-start">
+                <a
+                  href="#work"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:justify-center md:rounded-full md:border-0 md:bg-white md:px-7 md:py-3.5 md:text-[var(--black)] md:hover:bg-[var(--color-catalog-highlight)] 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
+                >
+                  View my work
+                  <ArrowDown className="size-4 shrink-0 text-[var(--accent-light)] md:text-current" aria-hidden="true" />
+                </a>
                 <Link
                   href="/ux-architect"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-1 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:inline-flex md:justify-center md:gap-2 md:rounded-full md:border md:border-white/30 md:bg-white/10 md:px-7 md:py-3.5 md:backdrop-blur-sm md:transition-all md:duration-300 md:hover:border-white/50 md:hover:bg-white/20 md:hover:text-white 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
                 >
                   Try UX Architect
-                  <ArrowUpRight className="size-4 shrink-0 text-[var(--accent-light)] sm:text-current" aria-hidden="true" />
+                  <ArrowUpRight className="size-4 shrink-0 text-[var(--accent-light)] md:text-current" aria-hidden="true" />
                 </Link>
                 <Link
                   href="/design-system"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:inline-flex md:justify-center md:border-0 md:font-medium md:text-white/90 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
                 >
                   Design System
-                  <ArrowUpRight className="size-3.5 shrink-0 text-[var(--accent-light)] sm:hidden" aria-hidden="true" />
+                  <ArrowUpRight className="size-3.5 shrink-0 text-[var(--accent-light)]" aria-hidden="true" />
                 </Link>
                 <a
-                  href="#work"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-center sm:rounded-full sm:border sm:border-white/30 sm:bg-white/10 sm:px-7 sm:py-3.5 sm:text-[13px] sm:tracking-[0.04em] sm:backdrop-blur-sm sm:transition-all sm:duration-300 sm:hover:border-white/50 sm:hover:bg-white/20 sm:hover:text-white"
-                >
-                  View my work
-                  <ArrowDown className="size-3.5 shrink-0 text-[var(--accent-light)] sm:text-current" aria-hidden="true" />
-                </a>
-                <a
                   href="#contact"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-xs font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inline-flex sm:justify-start sm:border-0 sm:px-2 sm:text-[13px] sm:font-medium sm:text-white/85 sm:hover:text-white"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:inline-flex md:justify-start md:border-0 md:px-2 md:font-medium md:text-white/85 md:hover:text-white 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
                 >
                   Get in touch
-                  <ArrowDown className="size-3.5 shrink-0 text-[var(--accent-light)] sm:hidden" aria-hidden="true" />
+                  <ArrowDown className="size-3.5 shrink-0 text-[var(--accent-light)] md:hidden" aria-hidden="true" />
                 </a>
               </div>
             </div>
-
-            {/* Right: experience and focus */}
-            <dl className="min-w-0 divide-y divide-white/15 border-y border-white/15">
+            <dl className="hero-anim-3 mx-auto mt-8 grid max-w-5xl grid-cols-1 divide-y divide-white/15 border-y border-white/15 md:mt-14 md:grid-cols-3 md:gap-8 md:divide-y-0 md:border-b-0 md:border-t-white/25 md:pt-7 lg:mx-0">
               {[
                 { value: "12+ years", label: "Experience" },
                 { value: "End-to-end", label: "Design ownership" },
                 { value: "Design + code", label: "Systems thinking" },
               ].map(({ value, label }) => (
-                <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5 sm:py-4">
-                  <dt className="text-[10px] font-medium uppercase tracking-[0.1em] text-white/60 sm:text-[11px]">
+                <div key={label} className="flex min-w-0 items-baseline justify-between gap-4 py-2.5 md:block md:py-0">
+                  <dt className="text-[length:var(--type-size-caption)] leading-snug text-white/75 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]">
                     {label}
                   </dt>
-                  <dd className="text-[16px] font-medium leading-snug text-white sm:text-[18px]">
+                  <dd className="mt-1 text-[length:var(--type-size-body-sm)] font-semibold leading-snug text-white sm:text-[length:var(--type-size-body)] 2xl:text-[clamp(1rem,0.9vw,1.375rem)]">
                     {value}
                   </dd>
                 </div>
               ))}
             </dl>
           </div>
+          <aside className="hero-anim-2 hidden min-w-0 [text-shadow:0_1px_12px_rgba(5,8,18,0.9)] lg:block 2xl:w-full 2xl:max-w-[38rem]" aria-label="Skills and experience">
+            <div className="flex items-center justify-between gap-4 border-b border-white/25 pb-4">
+              <p className="font-detail text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)] 2xl:text-[clamp(0.75rem,0.65vw,1rem)]">The practice</p>
+              {!reduceMotion && (
+                <div className="flex items-center gap-4">
+                  {!creditsListOpen && (
+                    <button
+                      type="button"
+                      onClick={toggleCredits}
+                      className="min-h-11 text-[length:var(--type-size-caption)] font-semibold text-white underline decoration-white/60 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]"
+                    >
+                      {creditsPaused ? "Play credits" : "Pause credits"}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setCreditsListOpen((open) => !open)}
+                    className="min-h-11 text-[length:var(--type-size-caption)] font-semibold text-white underline decoration-white/60 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]"
+                  >
+                    {creditsListOpen ? "Back to credits" : "View all"}
+                  </button>
+                </div>
+              )}
+            </div>
+            <div
+              key={creditsScrollable ? "list" : "credits"}
+              ref={creditsWindowRef}
+              data-lenis-prevent={creditsScrollable ? "" : undefined}
+              className={`hero-credits-window mt-4 h-[min(48vh,28rem)] 2xl:h-[min(48vh,36rem)] ${creditsScrollable ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}
+              tabIndex={creditsScrollable ? 0 : undefined}
+              aria-label={creditsScrollable ? "Scroll through skills and experience" : undefined}
+            >
+              <div
+                className={creditsScrollable ? undefined : "hero-credits-roll"}
+                style={creditsScrollable ? undefined : { animationDuration: `${creditsDurationSeconds}s`, animationDelay: `${creditsAnimationDelay}s` }}
+              >
+                <HeroCreditsList />
+                {!creditsScrollable && <div aria-hidden="true"><HeroCreditsList /></div>}
+              </div>
+            </div>
+          </aside>
+          </div>
         </div>
 
         {/* Scroll indicator */}
-        <div className="hero-anim-3 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex">
-          <span className="text-[9px] tracking-[0.2em] uppercase text-white/30">Scroll</span>
+        <div className="hero-anim-3 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex [@media(max-height:800px)]:hidden">
+          <span className="text-[length:var(--type-size-caption)] tracking-[0.2em] uppercase text-white/75">Scroll</span>
           <div className="hero-scroll-line w-px h-10 bg-gradient-to-b from-white/25 to-transparent" />
         </div>
       </section>
 
       {/* ═══════════════════════════════════════════════════
-          HOW I WORK: capability tabs
+          HOW I WORK: capabilities
           ═══════════════════════════════════════════════════ */}
-      <section className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full pointer-events-none opacity-30" style={{ background: 'radial-gradient(circle, rgba(75,163,227,0.15) 0%, transparent 70%)' }} />
-        <div className="max-w-[var(--max-w)] mx-auto relative z-10">
+      <section aria-labelledby="approach-title" className="home-section-light border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14 md:py-32">
+        <div className="mx-auto grid max-w-[var(--max-w)] gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16 2xl:gap-24">
           <Reveal>
-            <h2 className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
-              How I Approach Complex Work
-            </h2>
+            <div className="max-w-3xl">
+              <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">How I work</p>
+              <h2 id="approach-title" className="mb-6 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
+                A practical approach to <em className="italic text-[var(--accent)]">complex work.</em>
+              </h2>
+              <p className="max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
+                For more than 12 years, I&apos;ve designed products across aviation, healthcare, and
+                government. I work across research, interaction design, and front-end development,
+                and I use AI where it helps solve a real product problem.
+              </p>
+            </div>
           </Reveal>
 
-          <Reveal delay={1}>
-            <p className="text-[14px] sm:text-[16px] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
-              For more than 12 years, I&apos;ve designed products across aviation, healthcare, and
-              government. I work across research, interaction design, and front-end development,
-              and I use AI where it helps solve a real product problem.
-            </p>
-          </Reveal>
-
-          {/* Tabs + content */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
-            <label className="block lg:hidden">
-              <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.1em] text-[var(--ink2)]">
-                Explore an approach
-              </span>
-              <select
-                value={activeCapability}
-                onChange={(event) => setActiveCapability(Number(event.currentTarget.value))}
-                className="min-h-12 w-full rounded-lg border border-[var(--border)] bg-white px-4 text-base text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-              >
-                {capabilities.map((capability, index) => (
-                  <option key={capability.title} value={index}>{capability.title}</option>
+          <div className="grid min-w-0 max-w-5xl">
+            {/* Reserve space for the tallest view without exposing duplicate content. */}
+            <div aria-hidden="true" inert className="invisible pointer-events-none grid border-t border-[var(--border)] [grid-area:1/1]">
+              <div className="[grid-area:1/1]">
+                {capabilities.map((capability) => (
+                  <CapabilityRow key={capability.number} capability={capability} />
                 ))}
-              </select>
-            </label>
-            {/* Tab selectors */}
-            <div className="hidden lg:col-span-4 lg:block">
-              {capabilities.map((cap, i) => (
-                <Reveal key={i} delay={Math.min(i + 1, 4)}>
-                  <button
-                    onClick={() => setActiveCapability(i)}
-                    className={`w-full text-left px-6 py-5 border-l-2 transition-all duration-300 group ${
-                      activeCapability === i
-                        ? "border-[var(--accent-light)] bg-[var(--accent-light)]/8"
-                        : "border-transparent hover:border-[var(--border)] hover:bg-[var(--accent-light)]/5"
-                    }`}
-                  >
-                    <span className={`block text-[15px] font-semibold transition-colors ${
-                      activeCapability === i ? "text-[var(--black)]" : "text-[var(--ink2)] group-hover:text-[var(--black)]"
-                    }`}>
-                      {cap.title}
-                    </span>
-                  </button>
-                </Reveal>
+              </div>
+              {capabilities.map((capability) => (
+                <div key={capability.number} className="[grid-area:1/1]">
+                  <CapabilityRow capability={capability} open />
+                </div>
               ))}
             </div>
-
-            {/* Active content */}
-            <div className="lg:col-span-8">
-              <div className="space-y-6">
-                <h3 className="text-[22px] sm:text-[28px] md:text-[34px] leading-[1.1] tracking-[-0.02em] text-[var(--black)] mb-6 sm:mb-8 uppercase">
-                  {capabilities[activeCapability].title}
-                </h3>
-                <div className="space-y-5">
-                  {capabilities[activeCapability].items.map((item, i) => (
-                    <div
-                      key={`${activeCapability}-${i}`}
-                      className="flex items-start gap-3 sm:gap-4 p-3.5 sm:p-5 rounded-lg border border-[var(--border)] bg-[var(--white)] hover:bg-[var(--accent-light)]/5 hover:border-[var(--accent-light)]/30 hover:-translate-y-0.5 transition-all duration-300"
-                      style={{ animationDelay: `${i * 80}ms` }}
-                    >
-                      <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[var(--accent-light)]/8 border border-[var(--accent-light)]/20 flex items-center justify-center shrink-0 mt-0.5">
-                        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                          <path d="M2 7h10M8 3l4 4-4 4" stroke="var(--accent-light)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                        </svg>
-                      </div>
-                      <p className="text-[13px] sm:text-[14px] md:text-[15px] text-[var(--ink2)] leading-[1.75]">
-                        {item}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div className="border-t border-[var(--border)] [grid-area:1/1]">
+              {capabilities.map((capability) => (
+                <CapabilityRow
+                  key={capability.number}
+                  capability={capability}
+                  hidden={openCapability !== null && openCapability !== capability.number}
+                  open={openCapability === capability.number}
+                  onToggle={() => setOpenCapability((current) => current === capability.number ? null : capability.number)}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -440,27 +565,27 @@ export default function HomePage() {
       <section
         id="product-ownership"
         aria-labelledby="product-ownership-title"
-        className="scroll-mt-24 border-t border-[var(--border)] bg-[var(--surface)] px-4 py-16 sm:px-6 sm:py-24 md:px-14"
+        className="home-section-blue scroll-mt-24 border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14"
       >
         <div className="mx-auto max-w-[var(--max-w)]">
           <Reveal>
-            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+            <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
               Product Ownership in Practice
             </p>
             <h2
               id="product-ownership-title"
-              className="mb-6 max-w-3xl text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]"
+              className="mb-6 max-w-3xl text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]"
             >
               From idea to a working <em className="italic text-[var(--accent)]">AI product.</em>
             </h2>
-            <p className="mb-8 max-w-3xl text-[14px] leading-[1.85] text-[var(--ink2)] sm:text-[16px]">
+            <p className="mb-8 max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
               I designed and built UX Architect, from deciding what it should do to connecting it
               to an AI service. The project includes the interface, the generation flow, and the
               practical limits needed to run it.
             </p>
           </Reveal>
 
-          <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
+          <div className="grid gap-8 lg:grid-cols-3 lg:gap-12">
             {[
               {
                 title: "Product definition",
@@ -476,9 +601,9 @@ export default function HomePage() {
               },
             ].map((item, i) => (
               <Reveal key={item.title} delay={i + 1} className="h-full">
-                <div className="h-full rounded-xl border border-[var(--border)] bg-[var(--white)] p-5 sm:p-7">
-                  <h3 className="mb-3 text-[16px] font-semibold text-[var(--ink)]">{item.title}</h3>
-                  <p className="text-[14px] leading-[1.85] text-[var(--ink2)]">{item.body}</p>
+                <div className="h-full border-t border-[var(--border)] pt-5">
+                  <h3 className="mb-3 text-[length:var(--type-size-body)] font-semibold text-[var(--accent)]">{item.title}</h3>
+                  <p className="text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)]">{item.body}</p>
                 </div>
               </Reveal>
             ))}
@@ -486,7 +611,7 @@ export default function HomePage() {
 
           <Reveal>
             <div className="mt-8 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
-              <p className="max-w-2xl text-[14px] leading-[1.85] text-[var(--ink2)]">
+              <p className="max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)]">
                 I&apos;m looking for Product Owner, senior design, and hands-on UX lead roles. The
                 next step for UX Architect is to test whether people can turn a generated brief
                 into useful work. Adoption and business impact have not been measured.
@@ -506,25 +631,25 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════════════
           ABOUT ME: experience and background
           ═══════════════════════════════════════════════════ */}
-      <section id="about" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden" style={{ background: 'linear-gradient(160deg, #E3F0FC 0%, #F0F7FD 40%, #EAF2FB 100%)' }}>
+      <section id="about" className="home-section-light relative overflow-hidden border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-20 md:px-14 lg:py-24">
         <div className="max-w-[var(--max-w)] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-16 lg:gap-24">
-            {/* Left: introduction */}
-            <div>
+          <div className="grid gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-x-12 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.8fr)_minmax(17rem,0.7fr)]">
+            {/* Introduction */}
+            <div className="min-w-0">
               <Reveal>
-                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
+                <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
                   About Me
                 </p>
               </Reveal>
 
               <Reveal delay={1}>
-                <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
+                <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
                   Hi, I&apos;m <em className="italic text-[var(--accent)]">Akhil.</em>
                 </h2>
               </Reveal>
 
               <Reveal delay={2}>
-                <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-6">
+                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-6">
                   I&apos;m a UX and product designer in Sacramento, California. I work on enterprise
                   tools and AI-assisted products, with a focus on making complex tasks easier to
                   understand and leaving important decisions with the people who use them.
@@ -532,26 +657,36 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delay={3}>
-                <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-10">
+                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-6">
                   I have more than 12 years of experience across aviation, healthcare, and government.
                   I&apos;ve often been the individual designer responsible for carrying work from early
-                  discovery through delivery. I&apos;m now looking for staff-level individual contributor,
-                  hands-on UX lead, or Product Owner roles.
+                  discovery through delivery.
                 </p>
+              </Reveal>
+
+              <Reveal delay={3}>
+                <div className="mb-8 max-w-prose border-l-2 border-[var(--accent)] pl-4">
+                  <p className="mb-1 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">
+                    What I&apos;m looking for
+                  </p>
+                  <p className="text-[length:var(--type-size-body-sm)] leading-relaxed text-[var(--ink)]">
+                    Staff-level individual contributor, hands-on UX lead, or Product Owner roles.
+                  </p>
+                </div>
               </Reveal>
 
               {/* Contact info */}
               <Reveal delay={4}>
                 <div className="flex flex-col sm:flex-row gap-6 pt-6 border-t border-[var(--border)]">
                   <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Phone</p>
-                    <a href="tel:+13413457337" className="text-[15px] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
+                    <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Phone</p>
+                    <a href="tel:+13413457337" className="text-[length:var(--type-size-body-md)] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
                       +1 (341) 345-7337
                     </a>
                   </div>
                   <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Email</p>
-                    <a href="mailto:akhil.vang@gmail.com" className="text-[15px] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
+                    <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Email</p>
+                    <a href="mailto:akhil.vang@gmail.com" className="text-[length:var(--type-size-body-md)] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
                       akhil.vang@gmail.com
                     </a>
                   </div>
@@ -559,41 +694,10 @@ export default function HomePage() {
               </Reveal>
             </div>
 
-            {/* Right: experience and capabilities */}
-            <div className="flex flex-col justify-center">
-              <Reveal delay={2}>
-                <ul aria-label="Experience and capabilities" className="grid gap-3">
-                  {[
-                    { title: "Years of experience", detail: "Complex enterprise UX", Icon: null },
-                    { title: "Product ownership", detail: "From concept to delivery", Icon: Workflow },
-                    { title: "Design systems", detail: "Reusable foundations, built in code", Icon: Code2 },
-                  ].map(({ title, detail, Icon }) => (
-                    <li key={title} className="flex min-w-0 items-center gap-4 rounded-xl border border-[var(--border)] bg-white/80 p-4 sm:p-5">
-                      <div className="grid size-12 shrink-0 place-items-center rounded-lg bg-[var(--accent)]/10 text-[var(--accent)]">
-                        {Icon ? (
-                          <Icon className="size-6" aria-hidden="true" />
-                        ) : (
-                          <span className="text-[18px] font-semibold leading-none tabular-nums">
-                            <AnimatedCounter end={12} suffix="+" />
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[14px] font-semibold leading-snug text-[var(--ink)] sm:text-[15px]">
-                          {title}
-                        </p>
-                        <p className="mt-1 text-[12px] leading-relaxed text-[var(--ink2)] sm:text-[13px]">
-                          {detail}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </Reveal>
-
-              {/* Portrait photo */}
+            {/* Portrait photo */}
+            <div className="mx-auto w-full max-w-md lg:mx-0 lg:max-w-xl">
               <Reveal delay={3}>
-                <div className="mt-4 relative flex items-start justify-center md:justify-start md:-ml-4">
+                <div className="mt-4 relative flex max-w-xl items-start justify-center md:justify-start md:-ml-4">
                   {/* Hidden SVG with clip-path definition */}
                   <svg className="absolute w-0 h-0" aria-hidden="true">
                     <defs>
@@ -604,7 +708,7 @@ export default function HomePage() {
                   </svg>
                   {/* Blob background (slightly larger, peeks out) */}
                   <div
-                    className="absolute inset-[-16px] bg-gradient-to-br from-[#4BA3E3]/30 via-[#1A7DD4]/20 to-[#0C3A5E]/25"
+                    className="absolute inset-[-16px] bg-gradient-to-br from-[var(--accent-light)]/30 via-[var(--color-portrait-blue)]/20 to-[var(--accent-dark)]/25"
                     style={{ clipPath: "url(#blobClip)" }}
                   />
                   {/* Image clipped to same blob shape */}
@@ -616,13 +720,44 @@ export default function HomePage() {
                       src="/images/my-image.jpeg"
                       alt="Akhil Vanga, UX and product designer"
                       fill
-                      sizes="(min-width: 1280px) 552px, (min-width: 1024px) 45vw, 100vw"
+                      sizes="(min-width: 1280px) 576px, (min-width: 1024px) 45vw, 100vw"
                       className="object-cover object-[50%_25%]"
                     />
                   </div>
                 </div>
               </Reveal>
             </div>
+
+            {/* Experience and capabilities */}
+            <Reveal delay={2} className="min-w-0 lg:col-span-2 2xl:col-span-1">
+              <ul aria-label="Experience and capabilities" className="grid gap-x-6 divide-y divide-[var(--border)] border-y border-[var(--border)] sm:grid-cols-3 sm:divide-y-0 2xl:grid-cols-1 2xl:divide-y">
+                {[
+                  { title: "Years of experience", detail: "Complex enterprise UX", Icon: null },
+                  { title: "Product ownership", detail: "From concept to delivery", Icon: Workflow },
+                  { title: "Design systems", detail: "Reusable foundations, built in code", Icon: Code2 },
+                ].map(({ title, detail, Icon }) => (
+                  <li key={title} className="flex min-w-0 items-center gap-4 py-4 sm:py-5">
+                    <div className="grid size-10 shrink-0 place-items-center text-[var(--accent)]">
+                      {Icon ? (
+                        <Icon className="size-6" aria-hidden="true" />
+                      ) : (
+                        <span className="text-[length:var(--type-size-18)] font-semibold leading-none tabular-nums">
+                          <AnimatedCounter end={12} suffix="+" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-[length:var(--type-size-body-sm)] font-semibold leading-snug text-[var(--ink)] sm:text-[length:var(--type-size-body-md)]">
+                        {title}
+                      </p>
+                      <p className="mt-1 text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)] sm:text-[length:var(--type-size-body-sm)]">
+                        {detail}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           </div>
         </div>
       </section>
@@ -632,26 +767,25 @@ export default function HomePage() {
           ═══════════════════════════════════════════════════ */}
       <section
         id="design-system"
-        className="relative overflow-hidden border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14 md:py-28"
-        style={{ background: "linear-gradient(160deg, #F6FAFF 0%, #EAF2FB 100%)" }}
+        className="home-section-blue relative overflow-hidden border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14 md:py-28"
       >
         <div className="relative mx-auto grid max-w-[var(--max-w)] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div className="min-w-0">
             <Reveal>
-              <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+              <p className="mb-4 flex items-center gap-2 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
                 Open React component library
               </p>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="mb-6 text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
+              <h2 className="mb-6 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
                 A design system <em className="italic text-[var(--accent)]">you can build on.</em>
               </h2>
             </Reveal>
 
             <Reveal delay={2}>
-              <p className="mb-8 max-w-xl text-[15px] leading-[1.85] text-[var(--ink2)] sm:text-[16px]">
+              <p className="mb-8 max-w-xl text-[length:var(--type-size-body-md)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
                 This React and TypeScript library includes design tokens, accessible components,
                 live examples, and code you can copy. It covers common patterns such as buttons,
                 forms, dialogs, navigation, and data tables. I built it to show how shared styles
@@ -668,16 +802,16 @@ export default function HomePage() {
                   Explore the design system
                   <ArrowUpRight className="size-4" aria-hidden="true" />
                 </a>
-                <div className="flex flex-wrap gap-2" role="group" aria-label="Design system highlights">
-                  <span className="rounded-full border border-[var(--border)] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[var(--ink2)]">30 catalog entries</span>
-                  <span className="rounded-full border border-[var(--border)] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[var(--ink2)]">React + TypeScript</span>
-                  <span className="rounded-full border border-[var(--border)] bg-white/70 px-3 py-1.5 text-[11px] font-medium text-[var(--ink2)]">MIT licensed</span>
+                <div className="flex flex-wrap gap-x-5 gap-y-1" role="group" aria-label="Design system highlights">
+                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">30 catalog entries</span>
+                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">React + TypeScript</span>
+                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">MIT licensed</span>
                 </div>
               </div>
             </Reveal>
           </div>
 
-          <Reveal delay={2} direction="scale" className="min-w-0">
+          <Reveal delay={2} direction="scale" className="min-w-0 border-t border-[var(--border)] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
             <section className="av-root min-w-0" aria-labelledby="data-table-preview-title">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
                 Interactive example
@@ -690,7 +824,7 @@ export default function HomePage() {
               </p>
               <DataTable
                 caption="Sample team members"
-                searchPlaceholder="Search names or roles"
+                searchPlaceholder="Search names, roles or IDs"
                 columns={previewColumns}
                 rows={previewMembers}
                 columnsToggleable={false}
@@ -708,30 +842,30 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════════════
           FEATURED PROJECTS
           ═══════════════════════════════════════════════════ */}
-      <section id="work" className="py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
+      <section id="work" className="home-section-light home-section-work py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
         <div className="max-w-[var(--max-w)] mx-auto">
           <Reveal>
-            <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
+            <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
               Featured Projects
             </p>
           </Reveal>
 
           <Reveal delay={1}>
-            <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
+            <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
               Case studies in{" "}
               <em className="italic text-[var(--accent)]">enterprise UX.</em>
             </h2>
           </Reveal>
 
           <Reveal delay={2}>
-            <p className="text-[14px] sm:text-[16px] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
+            <p className="text-[length:var(--type-size-body-sm)] sm:text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
               One project focuses on pilot scheduling. The other explores AI-assisted contract and
               invoice review. Each case study explains my role, the decisions I made, and what the
               available evidence can and cannot tell us.
             </p>
           </Reveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8">
+          <div className="grid grid-cols-1 gap-y-10 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto] lg:gap-y-0">
             {caseStudies.map((project, i) => (
               <ProjectCard key={project.slug} project={project} index={i} />
             ))}
@@ -746,12 +880,12 @@ export default function HomePage() {
       <FAQ />
 
       {/* ═══════════════════════════════════════════════════
-          LET'S WORK TOGETHER: contact form
+          LET'S WORK TOGETHER: contact
           ═══════════════════════════════════════════════════ */}
       <section
         id="contact"
-        className="relative py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 overflow-hidden"
-        style={{ background: "linear-gradient(165deg, #0B1929 0%, #0F2847 50%, #0C3A5E 100%)" }}
+        className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 md:px-14 md:py-24"
+        style={{ background: "var(--gradient-contact)" }}
       >
         {/* Dot grid */}
         <div
@@ -771,124 +905,62 @@ export default function HomePage() {
         />
 
         <div className="relative z-10 max-w-[var(--max-w)] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 sm:gap-16 lg:gap-24">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-16 xl:gap-24">
             <div>
               <Reveal>
-                <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--accent-light)] mb-4">
+                <p className="mb-5 flex items-center gap-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent-light)]">
+                  <span className="h-px w-8 bg-[var(--accent-light)]" aria-hidden="true" />
                   Let&apos;s Work Together
                 </p>
               </Reveal>
               <Reveal delay={1}>
-                <h2 className="text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
+                <h2 className="mb-6 max-w-3xl text-[length:var(--type-size-contact)] leading-[1.05] tracking-[-0.02em] text-white">
                   Let&apos;s build something{" "}
                   <em className="italic text-[var(--accent-light)]">impactful</em> together.
                 </h2>
               </Reveal>
               <Reveal delay={2}>
-                <p className="text-[16px] text-white/45 leading-relaxed mb-10">
+                <p className="max-w-prose text-[length:var(--type-size-body)] leading-relaxed text-white/80">
                   I&apos;m looking for staff-level design, hands-on UX lead, and Product Owner roles.
                   If you&apos;re working on an enterprise product or an AI experience, I&apos;d be glad to
                   hear what you&apos;re building.
                 </p>
               </Reveal>
-
-              <Reveal delay={3}>
-                <div className="space-y-5">
-                  <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-white/25 mb-1.5">Email</p>
-                    <a href="mailto:akhil.vang@gmail.com" className="text-[16px] text-white/80 hover:text-white transition-colors">
-                      akhil.vang@gmail.com
-                    </a>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-white/25 mb-1.5">Phone</p>
-                    <a href="tel:+13413457337" className="text-[16px] text-white/80 hover:text-white transition-colors">
-                      +1 (341) 345-7337
-                    </a>
-                  </div>
-                </div>
-              </Reveal>
             </div>
-
-            {/* Right: form */}
-            <div>
-              <Reveal delay={2}>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const form = e.currentTarget;
-                    const name = (form.elements.namedItem("name") as HTMLInputElement).value;
-                    const email = (form.elements.namedItem("email") as HTMLInputElement).value;
-                    const service = (form.elements.namedItem("service") as HTMLInputElement).value;
-                    const message = (form.elements.namedItem("message") as HTMLTextAreaElement).value;
-                    window.location.href = `mailto:akhil.vang@gmail.com?subject=Portfolio Inquiry from ${encodeURIComponent(name)}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\nService: ${service}\n\n${message}`)}`;
-                  }}
-                  className="space-y-5"
+            <Reveal delay={2} className="min-w-0 border-t border-white/20 pt-7 lg:border-l lg:border-t-0 lg:py-2 lg:pl-10">
+              <p className="mb-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent-light)]">
+                Get in touch
+              </p>
+              <a
+                href="mailto:akhil.vang@gmail.com"
+                className="group inline-flex min-h-11 max-w-full items-center gap-3 text-[length:var(--type-size-22)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)] sm:text-[length:var(--type-size-28)]"
+              >
+                <span className="break-all">akhil.vang@gmail.com</span>
+                <ArrowUpRight className="size-5 shrink-0 text-[var(--accent-light)]" aria-hidden="true" />
+              </a>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:border-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]"
                 >
-                  <div>
-                    <label htmlFor="name" className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-white/30 mb-2">
-                      Name
-                    </label>
-                    <input
-                      type="text"
-                      id="name"
-                      name="name"
-                      required
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3.5 text-[14px] text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--accent-light)]/50 focus:bg-white/8 transition-all"
-                      placeholder="Your name"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="email" className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-white/30 mb-2">
-                      Email
-                    </label>
-                    <input
-                      type="email"
-                      id="email"
-                      name="email"
-                      required
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3.5 text-[14px] text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--accent-light)]/50 focus:bg-white/8 transition-all"
-                      placeholder="your@email.com"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="service" className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-white/30 mb-2">
-                      Service Needed
-                    </label>
-                    <input
-                      type="text"
-                      id="service"
-                      name="service"
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3.5 text-[14px] text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--accent-light)]/50 focus:bg-white/8 transition-all"
-                      placeholder="e.g. Product Design, Design System, UX Audit"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="message" className="block text-[11px] font-semibold tracking-[0.1em] uppercase text-white/30 mb-2">
-                      Message
-                    </label>
-                    <textarea
-                      id="message"
-                      name="message"
-                      rows={4}
-                      className="w-full bg-white/5 border border-white/10 rounded-lg px-4 py-3.5 text-[14px] text-white placeholder:text-white/20 focus:outline-none focus:border-[var(--accent-light)]/50 focus:bg-white/8 transition-all resize-none"
-                      placeholder="What can I help you with..."
-                    />
-                  </div>
-                  <Button
-                    type="submit"
-                    size="lg"
-                    className="w-full"
-                  >
-                    Open email draft
-                  </Button>
-                  <p className="text-[12px] leading-relaxed text-white/60">
-                    Opens your email app with these details. Review and send the message there,
-                    or email akhil.vang@gmail.com directly.
-                  </p>
-                </form>
-              </Reveal>
-            </div>
+                  <Copy className="size-4" aria-hidden="true" />
+                  Copy email
+                </button>
+                <div className="flex flex-wrap items-center gap-x-6">
+                  <a href="tel:+13413457337" className="inline-flex min-h-11 items-center text-[length:var(--type-size-body-sm)] font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]">
+                    +1 (341) 345-7337
+                  </a>
+                  <a href="https://www.linkedin.com/in/akvanga/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)" className="inline-flex min-h-11 items-center text-[length:var(--type-size-body-sm)] font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]">
+                    LinkedIn
+                  </a>
+                </div>
+              </div>
+              <p role="status" className="mt-3 text-[length:var(--type-size-caption)] text-white/85">
+                {emailCopyState === "copied" && "Email address copied."}
+                {emailCopyState === "error" && "Could not copy. Select the email address above to copy it."}
+              </p>
+            </Reveal>
           </div>
         </div>
       </section>

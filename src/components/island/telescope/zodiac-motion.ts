@@ -69,10 +69,10 @@ export function zodiacMotion(name: ZodiacName, aspect: number): Motion {
   return motions[name];
 }
 
-const PAD = .14, COLS = 26, ROWS = 15, STRIDE = COLS + 1;
+const PAD = .14, COLS = 20, ROWS = 12, STRIDE = COLS + 1;
 
-/** Cache deformed artwork at 15 fps while the telescope itself can pan at display refresh rate. */
-export function animatedZodiac(image: HTMLImageElement, name: ZodiacName) {
+/** Cache deformed artwork at 15 fps while the telescope pans more smoothly. */
+export function animatedZodiac(image: HTMLImageElement, name: ZodiacName, stagger: number) {
   const frame = document.createElement("canvas");
   const w = Math.min(640, image.naturalWidth), h = Math.round(w * image.naturalHeight / image.naturalWidth);
   frame.width = Math.ceil(w * (1 + 2 * PAD)); frame.height = Math.ceil(h * (1 + 2 * PAD));
@@ -83,11 +83,11 @@ export function animatedZodiac(image: HTMLImageElement, name: ZodiacName) {
   const cw = w / COLS, ch = h / ROWS, sw = image.naturalWidth / COLS, sh = image.naturalHeight / ROWS;
   let lastFrame = -1;
   return (g: CanvasRenderingContext2D, x: number, y: number, width: number, time: number) => {
-    const sample = Math.floor(time * 15);
+    const sample = Math.floor(time * 15 + stagger);
     if (sample !== lastFrame) {
       lastFrame = sample;
       for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
-        const u = i / COLS, v = j / ROWS, [dx, dy] = motion(u, v, sample / 15), n = 2 * (j * STRIDE + i);
+        const u = i / COLS, v = j / ROWS, [dx, dy] = motion(u, v, (sample - stagger) / 15), n = 2 * (j * STRIDE + i);
         nodes[n] = (PAD + u + dx) * w; nodes[n + 1] = (PAD + v + dy) * h;
       }
       ctx.resetTransform(); ctx.clearRect(0, 0, frame.width, frame.height);
