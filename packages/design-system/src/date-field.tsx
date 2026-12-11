@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from "react";
 import { Button, type TextFieldProps } from "./components.js";
+import { SelectControl } from "./select.js";
 import {
   MAX_YEAR,
   MIN_YEAR,
@@ -434,7 +435,7 @@ function DateCalendarPopup({
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
           <div className="av-calendar__selects">
-            <select
+            <SelectControl
               className="av-calendar__select"
               aria-label="Month"
               value={viewMonth}
@@ -445,8 +446,8 @@ function DateCalendarPopup({
                   {monthName}
                 </option>
               ))}
-            </select>
-            <select
+            </SelectControl>
+            <SelectControl
               className="av-calendar__select"
               aria-label="Year"
               value={viewYear}
@@ -457,7 +458,7 @@ function DateCalendarPopup({
                   {year}
                 </option>
               ))}
-            </select>
+            </SelectControl>
           </div>
           <button
             type="button"

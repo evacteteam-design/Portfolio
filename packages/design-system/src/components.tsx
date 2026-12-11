@@ -1,7 +1,10 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Inbox, Upload, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Columns3, Inbox, ListFilter, RotateCcw, Upload, X } from "lucide-react";
+import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
 import {
+  cloneElement,
+  forwardRef,
   useEffect,
   useId,
   useMemo,
@@ -11,11 +14,13 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactElement,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TableHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { SelectControl } from "./select.js";
+import { Popover } from "./overlays.js";
 
 type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 type ComponentSize = "sm" | "md" | "lg";
@@ -27,7 +32,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-export function Button({
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button({
   variant = "primary",
   size = "md",
   loading = false,
@@ -35,10 +40,11 @@ export function Button({
   children,
   className = "",
   ...props
-}: ButtonProps) {
+}, ref) {
   return (
     <button
       className={`av-button av-button--${variant}${size === "md" ? "" : ` av-button--${size}`} ${className}`.trim()}
+      ref={ref}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...props}
@@ -47,20 +53,20 @@ export function Button({
       {children}
     </button>
   );
-}
+});
 
-export function IconButton({
+export const IconButton = forwardRef<HTMLButtonElement, Omit<ButtonProps, "children" | "aria-label"> & { label: string; children: ReactNode }>(function IconButton({
   label,
   children,
   variant = "secondary",
   ...props
-}: Omit<ButtonProps, "children" | "aria-label"> & { label: string; children: ReactNode }) {
+}, ref) {
   return (
-    <Button className="av-icon-button" variant={variant} aria-label={label} {...props}>
+    <Button ref={ref} className="av-icon-button" variant={variant} aria-label={label} {...props}>
       {children}
     </Button>
   );
-}
+});
 
 export function Spinner({ label = "Loading" }: { label?: string }) {
   return (
@@ -87,7 +93,7 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
-export function TextField({ label, hint, error, id, className = "", ...props }: TextFieldProps) {
+export function TextField({ label, hint, error, id, className = "", "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: TextFieldProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const descriptionId = `${fieldId}-description`;
@@ -98,8 +104,8 @@ export function TextField({ label, hint, error, id, className = "", ...props }: 
       <input
         id={fieldId}
         className={`av-input ${className}`.trim()}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hint || error ? descriptionId : undefined}
+        aria-invalid={error ? true : invalid}
+        aria-describedby={[describedBy, hint || error ? descriptionId : ""].filter(Boolean).join(" ") || undefined}
         {...props}
       />
       {(hint || error) && (
@@ -163,26 +169,65 @@ export function FileDropzone({
   onFilesSelected?: (files: FileList | null) => void;
 }) {
   const id = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [fileNames, setFileNames] = useState<string[]>([]);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+    const reset = () => { setFileNames([]); setError(""); };
+    form.addEventListener("reset", reset);
+    return () => form.removeEventListener("reset", reset);
+  }, []);
+
+  function chooseFiles(files: FileList) {
+    const acceptedTypes = accept?.split(",").map((type) => type.trim().toLowerCase()).filter(Boolean) ?? [];
+    const rejected = Array.from(files).some((file) => acceptedTypes.length > 0 && !acceptedTypes.some((type) => {
+      if (type.startsWith(".")) return file.name.toLowerCase().endsWith(type);
+      if (type.endsWith("/*")) return file.type.toLowerCase().startsWith(type.slice(0, -1));
+      return file.type.toLowerCase() === type;
+    }));
+    if ((!multiple && files.length > 1) || rejected) {
+      if (inputRef.current) inputRef.current.value = "";
+      setFileNames([]);
+      setError(rejected ? "One or more files have an unsupported file type." : "Choose only one file.");
+      onFilesSelected?.(null);
+      return;
+    }
+    if (inputRef.current) inputRef.current.files = files;
+    setError("");
+    setFileNames(Array.from(files, (file) => file.name));
+    onFilesSelected?.(files);
+  }
 
   return (
     <div className="av-field">
-      <label className="av-file-dropzone" htmlFor={id}>
+      <label className="av-file-dropzone" htmlFor={id} onDragOver={(event) => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+      }} onDrop={(event) => {
+        event.preventDefault();
+        if (event.dataTransfer.files.length) chooseFiles(event.dataTransfer.files);
+      }}>
         <input
+          ref={inputRef}
           id={id}
           className="av-sr-only"
           type="file"
           accept={accept}
           multiple={multiple}
+          aria-labelledby={`${id}-label`}
+          aria-describedby={`${id}-hint`}
+          aria-invalid={error ? true : undefined}
           onChange={(event) => {
             const files = event.currentTarget.files;
-            setFileNames(files ? Array.from(files, (file) => file.name) : []);
-            onFilesSelected?.(files);
+            if (files) chooseFiles(files);
           }}
         />
         <span className="av-file-dropzone__icon" aria-hidden="true"><Upload size="1em" /></span>
-        <strong>{label}</strong>
-        <span className="av-hint">{fileNames.length ? fileNames.join(", ") : hint}</span>
+        <strong id={`${id}-label`}>{label}</strong>
+        <span id={`${id}-hint`} className={error ? "av-error" : "av-hint"} role={error ? "alert" : undefined}>{error || (fileNames.length ? fileNames.join(", ") : hint)}</span>
       </label>
     </div>
   );
@@ -194,7 +239,7 @@ export interface TextAreaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
   error?: string;
 }
 
-export function TextArea({ label, hint, error, id, className = "", ...props }: TextAreaProps) {
+export function TextArea({ label, hint, error, id, className = "", "aria-describedby": describedBy, "aria-invalid": invalid, ...props }: TextAreaProps) {
   const generatedId = useId();
   const fieldId = id ?? generatedId;
   const descriptionId = `${fieldId}-description`;
@@ -205,61 +250,10 @@ export function TextArea({ label, hint, error, id, className = "", ...props }: T
       <textarea
         id={fieldId}
         className={`av-input av-textarea ${className}`.trim()}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hint || error ? descriptionId : undefined}
+        aria-invalid={error ? true : invalid}
+        aria-describedby={[describedBy, hint || error ? descriptionId : ""].filter(Boolean).join(" ") || undefined}
         {...props}
       />
-      {(hint || error) && (
-        <span id={descriptionId} className={error ? "av-error" : "av-hint"}>
-          {error ?? hint}
-        </span>
-      )}
-    </label>
-  );
-}
-
-export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement> {
-  label: string;
-  hint?: string;
-  error?: string;
-  children: ReactNode;
-}
-
-export type SelectControlProps = SelectHTMLAttributes<HTMLSelectElement>;
-
-export function SelectControl({ className = "", children, ...props }: SelectControlProps) {
-  return (
-    <select className={`av-select ${className}`.trim()} {...props}>
-      {children}
-    </select>
-  );
-}
-
-export function SelectField({
-  label,
-  hint,
-  error,
-  id,
-  className = "",
-  children,
-  ...props
-}: SelectFieldProps) {
-  const generatedId = useId();
-  const fieldId = id ?? generatedId;
-  const descriptionId = `${fieldId}-description`;
-
-  return (
-    <label className="av-field" htmlFor={fieldId}>
-      <span className="av-label">{label}</span>
-      <SelectControl
-        id={fieldId}
-        className={className}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={hint || error ? descriptionId : undefined}
-        {...props}
-      >
-        {children}
-      </SelectControl>
       {(hint || error) && (
         <span id={descriptionId} className={error ? "av-error" : "av-hint"}>
           {error ?? hint}
@@ -481,7 +475,8 @@ export function Tabs({
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const id = useId();
-  const activeTab = tabs[activeIndex];
+  const selectedIndex = Math.min(activeIndex, tabs.length - 1);
+  const activeTab = tabs[selectedIndex];
 
   if (tabs.length === 0) return null;
 
@@ -495,9 +490,9 @@ export function Tabs({
             className="av-tab"
             type="button"
             role="tab"
-            aria-selected={index === activeIndex}
+            aria-selected={index === selectedIndex}
             aria-controls={`${id}-panel`}
-            tabIndex={index === activeIndex ? 0 : -1}
+            tabIndex={index === selectedIndex ? 0 : -1}
             onClick={() => setActiveIndex(index)}
             onKeyDown={(event) => {
               if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -507,7 +502,7 @@ export function Tabs({
                   ? 0
                   : event.key === "End"
                     ? tabs.length - 1
-                    : (activeIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+                    : (selectedIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
               setActiveIndex(nextIndex);
               document.getElementById(`${id}-tab-${nextIndex}`)?.focus();
             }}
@@ -516,7 +511,7 @@ export function Tabs({
           </button>
         ))}
       </div>
-      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${activeIndex}`} style={{ paddingTop: "1rem" }}>
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${selectedIndex}`} style={{ paddingTop: "1rem" }}>
         {activeTab?.content}
       </div>
     </div>
@@ -534,7 +529,10 @@ export function Accordion({
 }) {
   return (
     <details className="av-accordion" open={open}>
-      <summary>{title}</summary>
+      <summary className="av-accordion__trigger">
+        <span className="av-accordion__title">{title}</span>
+        <span className="av-accordion__icon" aria-hidden="true"><ChevronDown size={18} /></span>
+      </summary>
       <div className="av-accordion__content">{children}</div>
     </details>
   );
@@ -649,6 +647,7 @@ export function Pagination({
           <span className="av-pagination__ellipsis" key={item} aria-hidden="true">…</span>
         ),
       )}
+      <span className="av-pagination__compact" aria-hidden="true">{current} / {count}</span>
       <button className="av-pagination__edge" type="button" aria-label="Go to next page" disabled={current === count} onClick={() => onPageChange(current + 1)}>
         <ChevronRight size="1.25em" aria-hidden="true" />
       </button>
@@ -661,6 +660,8 @@ export interface DataTableColumn<Row> {
   header: string;
   render?: (value: Row[keyof Row], row: Row) => ReactNode;
   sortable?: boolean;
+  /** Use a narrower column for short values such as numbers, times, badges, and standalone icons. */
+  compact?: boolean;
   filterOptions?: Array<{ label: string; value: string }>;
 }
 
@@ -688,9 +689,9 @@ export function DataTable<Row extends { id: string | number }>({
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>({});
   const [columnsOpen, setColumnsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const generatedId = useId();
-  const [sortKey, setSortKey] = useState<keyof Row | null>(null);
-  const [sortDirection, setSortDirection] = useState<"ascending" | "descending">("ascending");
+  const [sorts, setSorts] = useState<Array<{ key: keyof Row; direction: "ascending" | "descending" }>>([]);
   const [page, setPage] = useState(1);
   const allowedSizes = pageSizeOptions.filter((size) => Number.isFinite(size) && size > 0);
   const fallbackSize = allowedSizes[0] ?? 5;
@@ -711,20 +712,23 @@ export function DataTable<Row extends { id: string | number }>({
       return matchesQuery && matchesFilters;
     });
 
-    if (!sortKey) return result;
-    const direction = sortDirection === "ascending" ? 1 : -1;
+    if (sorts.length === 0) return result;
     return [...result].sort((left, right) => {
-      const leftValue = left[sortKey];
-      const rightValue = right[sortKey];
-      if (typeof leftValue === "number" && typeof rightValue === "number") {
-        return (leftValue - rightValue) * direction;
+      for (const sort of sorts) {
+        const leftValue = left[sort.key];
+        const rightValue = right[sort.key];
+        const direction = sort.direction === "ascending" ? 1 : -1;
+        const comparison = typeof leftValue === "number" && typeof rightValue === "number"
+          ? leftValue - rightValue
+          : String(leftValue ?? "").localeCompare(String(rightValue ?? ""), undefined, {
+            numeric: true,
+            sensitivity: "base",
+          });
+        if (comparison !== 0) return comparison * direction;
       }
-      return String(leftValue ?? "").localeCompare(String(rightValue ?? ""), undefined, {
-        numeric: true,
-        sensitivity: "base",
-      }) * direction;
+      return 0;
     });
-  }, [columns, filters, query, rows, sortDirection, sortKey]);
+  }, [columns, filters, query, rows, sorts]);
 
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -735,6 +739,7 @@ export function DataTable<Row extends { id: string | number }>({
   const visibleColumns = columns.filter((column) => columnVisibility[String(column.key)] !== false);
   const hiddenColumnCount = columns.length - visibleColumns.length;
   const columnsPanelId = `${generatedId}-columns`;
+  const filterColumns = columns.filter((column) => column.filterOptions?.length);
 
   function updateQuery(value: string) {
     setQuery(value);
@@ -747,12 +752,23 @@ export function DataTable<Row extends { id: string | number }>({
   }
 
   function toggleSort(key: keyof Row) {
-    if (sortKey === key) {
-      setSortDirection((current) => (current === "ascending" ? "descending" : "ascending"));
-    } else {
-      setSortKey(key);
-      setSortDirection("ascending");
-    }
+    setSorts((current) => {
+      const existing = current.find((sort) => sort.key === key);
+      if (!existing) return [...current, { key, direction: "ascending" }];
+      return current.map((sort) => sort.key === key
+        ? { ...sort, direction: sort.direction === "ascending" ? "descending" : "ascending" }
+        : sort);
+    });
+    setPage(1);
+  }
+
+  function clearSorts() {
+    setSorts([]);
+    setPage(1);
+  }
+
+  function clearColumnFilters() {
+    setFilters({});
     setPage(1);
   }
 
@@ -762,56 +778,106 @@ export function DataTable<Row extends { id: string | number }>({
     setPage(1);
   }
 
+  function renderFilter(column: DataTableColumn<Row>) {
+    return (
+      <SelectControl
+        className="av-data-table__filter"
+        aria-label={column.header}
+        value={filters[String(column.key)] ?? ""}
+        onChange={(event) => updateFilter(column.key, event.currentTarget.value)}
+      >
+        <option value="">All {column.header.toLocaleLowerCase()}</option>
+        {column.filterOptions?.map((option) => (
+          <option value={option.value} key={option.value}>{option.label}</option>
+        ))}
+      </SelectControl>
+    );
+  }
+
   return (
-    <div className="av-data-table">
-      {(searchable || columns.some((column) => column.filterOptions?.length) || (columnsToggleable && columns.length > 1)) && (
+    <div className="av-data-table" data-lenis-prevent-wheel="">
+      {(searchable || filterColumns.length > 0 || (columnsToggleable && columns.length > 1) || sorts.length > 0) && (
         <div className="av-data-table__toolbar">
-          {searchable && (
-            <label className="av-data-table__search av-field">
-              <span className="av-label">Search</span>
-              <input
-                className="av-input"
-                type="search"
-                value={query}
-                placeholder={searchPlaceholder}
-                onChange={(event) => updateQuery(event.currentTarget.value)}
-              />
-            </label>
-          )}
-          <div className="av-data-table__filters" role="group" aria-label="Table filters">
-            {columns.filter((column) => column.filterOptions?.length).map((column) => (
-              <label className="av-field" key={String(column.key)}>
-                <span className="av-label">{column.header}</span>
-                <SelectControl
-                  className="av-data-table__filter"
-                  value={filters[String(column.key)] ?? ""}
-                  onChange={(event) => updateFilter(column.key, event.currentTarget.value)}
-                >
-                  <option value="">All {column.header.toLocaleLowerCase()}</option>
-                  {column.filterOptions?.map((option) => (
-                    <option value={option.value} key={option.value}>{option.label}</option>
-                  ))}
-                </SelectControl>
+          <div className={`av-data-table__toolbar-row${sorts.length > 0 && filterColumns.length > 0 && columnsToggleable && columns.length > 1 ? " av-data-table__toolbar-row--crowded" : ""}`}>
+            {searchable && (
+              <label className="av-data-table__search">
+                <span className="av-sr-only">Search</span>
+                <input
+                  className="av-input"
+                  type="search"
+                  value={query}
+                  placeholder={searchPlaceholder}
+                  onChange={(event) => updateQuery(event.currentTarget.value)}
+                />
               </label>
+            )}
+            {filterColumns.slice(0, 2).map((column) => (
+              <div className="av-data-table__inline-filter" key={String(column.key)}>{renderFilter(column)}</div>
             ))}
-            {hasActiveCriteria && (
-              <button className="av-button av-button--ghost av-button--sm" type="button" onClick={clearFilters}>
-                Reset filters
+            {activeFilters > 0 && (
+              <button className="av-data-table__clear av-data-table__clear-filters" type="button" onClick={clearColumnFilters}>
+                Clear filters
               </button>
             )}
+            {sorts.length > 0 && (
+              <button className="av-data-table__clear av-data-table__clear-sorts" type="button" aria-label="Clear sorts" title="Clear sorts" onClick={clearSorts}>
+                <RotateCcw size={16} aria-hidden="true" />
+                <span>Clear sorts</span>
+              </button>
+            )}
+            {filterColumns.length > 0 && (
+              <Popover
+                title="Filters"
+                className="av-data-table__filter-popover"
+                open={filtersOpen}
+                onOpenChange={(open) => {
+                  setFiltersOpen(open);
+                  if (open) setColumnsOpen(false);
+                }}
+                trigger={
+                  <button
+                    className={`av-button av-button--secondary av-data-table__filters-toggle${filterColumns.length <= 2 ? " av-data-table__filters-toggle--few" : ""}`}
+                    type="button"
+                    aria-label={`Filters${activeFilters ? `, ${activeFilters} active` : ""}`}
+                  >
+                    <ListFilter size={16} aria-hidden="true" />
+                    <span className="av-data-table__filters-label">Filters</span>
+                    <span className="av-data-table__filters-more" aria-hidden="true">+{filterColumns.length - 2}</span>
+                    {activeFilters > 0 && <span className="av-data-table__active-count" aria-hidden="true">{activeFilters}</span>}
+                  </button>
+                }
+              >
+                <div className="av-data-table__filters-panel">
+                  {filterColumns.map((column) => (
+                    <div className="av-field" key={String(column.key)}>
+                      <span className="av-label">{column.header}</span>
+                      {renderFilter(column)}
+                    </div>
+                  ))}
+                  {activeFilters > 0 && (
+                    <button className="av-button av-button--ghost av-button--sm av-data-table__filters-reset" type="button" onClick={clearColumnFilters}>
+                      Clear filters
+                    </button>
+                  )}
+                </div>
+              </Popover>
+            )}
             {columnsToggleable && columns.length > 1 && (
-              <div className="av-field av-data-table__columns-control">
-                <span className="av-label">Columns</span>
-                <button
-                  className="av-button av-button--secondary av-data-table__columns-toggle"
-                  type="button"
-                  aria-expanded={columnsOpen}
-                  aria-controls={columnsOpen ? columnsPanelId : undefined}
-                  onClick={() => setColumnsOpen((open) => !open)}
-                >
-                  Choose columns <span className="av-data-table__columns-count">{visibleColumns.length}/{columns.length}</span>
-                </button>
-              </div>
+              <button
+                className="av-button av-button--secondary av-data-table__columns-toggle"
+                type="button"
+                aria-label={`Choose columns, ${visibleColumns.length} of ${columns.length} visible`}
+                aria-expanded={columnsOpen}
+                aria-controls={columnsOpen ? columnsPanelId : undefined}
+                onClick={() => {
+                  setColumnsOpen((open) => !open);
+                  setFiltersOpen(false);
+                }}
+              >
+                <Columns3 size={16} aria-hidden="true" />
+                <span className="av-data-table__columns-label">Columns</span>
+                <span className="av-data-table__columns-count" aria-hidden="true">{visibleColumns.length}/{columns.length}</span>
+              </button>
             )}
           </div>
           {columnsToggleable && columnsOpen && columns.length > 1 && (
@@ -850,9 +916,6 @@ export function DataTable<Row extends { id: string | number }>({
               )}
             </fieldset>
           )}
-          {columns.length > 4 && (
-            <p className="av-data-table__scroll-hint">Scroll table horizontally to see all columns</p>
-          )}
         </div>
       )}
       <div className="av-data-table__scroll" role="region" tabIndex={0} aria-label={`${caption}: scroll horizontally to see all columns`}>
@@ -861,14 +924,23 @@ export function DataTable<Row extends { id: string | number }>({
           <thead>
             <tr>
               {visibleColumns.map((column) => {
-                const activeSort = sortKey === column.key;
-                const ariaSort = activeSort ? sortDirection : sortKey ? "none" : undefined;
+                const sortIndex = sorts.findIndex((sort) => sort.key === column.key);
+                const sort = sorts[sortIndex];
+                const nextDirection = sort?.direction === "ascending" ? "descending" : "ascending";
                 return (
-                  <th key={String(column.key)} scope="col" aria-sort={ariaSort}>
+                  <th
+                    key={String(column.key)}
+                    scope="col"
+                    aria-sort={sortIndex === 0 ? sort.direction : undefined}
+                    data-sort-direction={sort?.direction}
+                    className={[column.sortable !== false && "av-table__header--sortable", column.compact && "av-table__cell--compact"].filter(Boolean).join(" ") || undefined}
+                  >
                     {column.sortable === false ? column.header : (
                       <button
                         className="av-table__sort"
                         type="button"
+                        aria-label={`Sort ${column.header} ${nextDirection}${sort ? `; currently ${sort.direction}, priority ${sortIndex + 1} of ${sorts.length}` : ""}`}
+                        title={`Sort ${nextDirection}`}
                         onClick={() => toggleSort(column.key)}
                         onFocus={(event) => {
                           const button = event.currentTarget;
@@ -882,11 +954,9 @@ export function DataTable<Row extends { id: string | number }>({
                       >
                         {column.header}
                         <span className="av-table__sort-indicator" aria-hidden="true">
-                          {activeSort ? (sortDirection === "ascending" ? <ArrowUp size="1em" /> : <ArrowDown size="1em" />) : <ArrowUpDown size="1em" />}
+                          {sort?.direction === "descending" ? <ArrowDown size={14} /> : <ArrowUp size={14} />}
                         </span>
-                        <span className="av-sr-only">
-                          {activeSort ? `Sorted ${sortDirection}` : "Sort"}
-                        </span>
+                        {sort && sorts.length > 1 && <span className="av-table__sort-priority" aria-hidden="true">{sortIndex + 1}</span>}
                       </button>
                     )}
                   </th>
@@ -899,7 +969,7 @@ export function DataTable<Row extends { id: string | number }>({
               <tr key={row.id}>
                 {visibleColumns.map((column) => {
                   const value = row[column.key];
-                  return <td key={String(column.key)}>{column.render ? column.render(value, row) : String(value ?? "")}</td>;
+                  return <td key={String(column.key)} className={column.compact ? "av-table__cell--compact" : undefined}>{column.render ? column.render(value, row) : String(value ?? "")}</td>;
                 })}
               </tr>
             ))}
@@ -917,14 +987,14 @@ export function DataTable<Row extends { id: string | number }>({
           </div>
         )}
       </div>
-      <div className="av-data-table__footer">
+      <div className={`av-data-table__footer${filteredRows.length > pageSize ? " av-data-table__footer--paginated" : ""}`}>
         <span className="av-pagination__summary" aria-live="polite">
           {filteredRows.length === 0
             ? "0 results"
             : `${startIndex + 1}–${Math.min(startIndex + pageSize, filteredRows.length)} of ${filteredRows.length}`}
           {activeFilters > 0 && ` · ${activeFilters} filter${activeFilters === 1 ? "" : "s"} active`}
         </span>
-        <label className="av-field" style={{ display: "flex", alignItems: "center", flexDirection: "row", gap: ".5rem" }}>
+        <div className="av-data-table__rows">
           <span className="av-hint">Rows</span>
           <SelectControl
             className="av-data-table__page-size"
@@ -940,9 +1010,9 @@ export function DataTable<Row extends { id: string | number }>({
           >
             {allowedSizes.map((size) => <option key={size} value={size}>{size}</option>)}
           </SelectControl>
-        </label>
+        </div>
         {filteredRows.length > pageSize && (
-          <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} label={`${caption} pages`} />
+          <Pagination page={currentPage} pageCount={pageCount} onPageChange={setPage} label={`${caption} pages, page ${currentPage} of ${pageCount}`} />
         )}
       </div>
     </div>
@@ -974,11 +1044,26 @@ export function Breadcrumbs({
   );
 }
 
-export function Tooltip({ label, children }: { label: string; children: ReactNode }) {
+export function Tooltip({ label, children }: { label: string; children: ReactElement<{ "aria-describedby"?: string }> }) {
+  const descriptionId = useId();
+  const triggerRef = useRef<HTMLElement>(null);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | null>(null);
+  const describedBy = [children.props["aria-describedby"], descriptionId].filter(Boolean).join(" ");
+
   return (
-    <span className="av-tooltip" data-tooltip={label}>
-      {children}
-    </span>
+    <TooltipPrimitive.Provider>
+      <TooltipPrimitive.Root onOpenChange={(open) => {
+        if (open) setPortalContainer(triggerRef.current?.closest<HTMLElement>("dialog, .av-root") ?? null);
+      }}>
+        <TooltipPrimitive.Trigger ref={(element: HTMLButtonElement | null) => { triggerRef.current = element; }} render={cloneElement(children, { "aria-describedby": describedBy })} />
+        <span id={descriptionId} className="av-sr-only">{label}</span>
+        <TooltipPrimitive.Portal container={portalContainer ?? undefined}>
+          <TooltipPrimitive.Positioner className="av-tooltip__positioner" sideOffset={8} collisionPadding={8}>
+            <TooltipPrimitive.Popup className="av-tooltip__popup" aria-hidden="true">{label}</TooltipPrimitive.Popup>
+          </TooltipPrimitive.Positioner>
+        </TooltipPrimitive.Portal>
+      </TooltipPrimitive.Root>
+    </TooltipPrimitive.Provider>
   );
 }
 

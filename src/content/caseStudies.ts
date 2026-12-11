@@ -133,8 +133,8 @@ export const caseStudies: CaseStudy[] = [
     users: "10,000+ crew",
     duration: "2 years · 6+ sprints",
     impactHeadline: "Trip scheduling workflow",
-    accentColor: "#4BA3E3",
-    accentDark: "#002244",
+    accentColor: "var(--accent-light)",
+    accentDark: "var(--color-study-ccs-background)",
     heroScreenUrl: "/images/ccs-hero.png",
     heroScreenCaption: "CCS+ Trade Board showing 217 trips",
     previewImage: "/images/ccs-preview.png",
@@ -220,10 +220,10 @@ export const caseStudies: CaseStudy[] = [
       },
     ],
     stats: [
-      { value: "10k", suffix: "+", description: "Crew members in the project scope", barColor: "#4BA3E3" },
-      { value: "217", description: "Trips shown on the example board", barColor: "#E8A020" },
-      { value: "~65", suffix: "%", description: "Estimated reduction in trip evaluation time", caveat: "Based on pilot feedback sessions", barColor: "#4BA3E3" },
-      { value: "18", suffix: "mo", description: "Time the deadhead issue was in the backlog", barColor: "#D94F4F" },
+      { value: "10k", suffix: "+", description: "Crew members in the project scope", barColor: "var(--accent-light)" },
+      { value: "217", description: "Trips shown on the example board", barColor: "var(--warning)" },
+      { value: "~65", suffix: "%", description: "Estimated reduction in trip evaluation time", caveat: "Based on pilot feedback sessions", barColor: "var(--accent-light)" },
+      { value: "18", suffix: "mo", description: "Time the deadhead issue was in the backlog", barColor: "var(--danger)" },
     ],
     insights: [
       {
@@ -424,8 +424,8 @@ export const caseStudies: CaseStudy[] = [
     users: "Procurement · Accounts Payable · finance teams",
     duration: "6 weeks",
     impactHeadline: "Contract and invoice review",
-    accentColor: "#56B7F8",
-    accentDark: "#061A2E",
+    accentColor: "var(--color-study-axiom-accent)",
+    accentDark: "var(--color-study-axiom-background)",
     heroScreenUrl: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png",
     heroScreenCaption: "Axiom CI action queue with contract actions pending review",
     previewImage: "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png",
@@ -515,10 +515,10 @@ export const caseStudies: CaseStudy[] = [
       },
     ],
     stats: [
-      { value: "29", description: "Pending actions shown in the example", barColor: "#56B7F8" },
-      { value: "6", description: "Contract actions shown", barColor: "#8ACBFF" },
-      { value: "23", description: "Invoice actions shown", barColor: "#7FD6C8" },
-      { value: "1", description: "Review flow shown in the design", barColor: "#B9EAF8" },
+      { value: "29", description: "Pending actions shown in the example", barColor: "var(--color-study-axiom-accent)" },
+      { value: "6", description: "Contract actions shown", barColor: "var(--color-study-chart-blue)" },
+      { value: "23", description: "Invoice actions shown", barColor: "var(--color-study-chart-mint)" },
+      { value: "1", description: "Review flow shown in the design", barColor: "var(--color-study-chart-ice)" },
     ],
     insights: [
       {

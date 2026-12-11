@@ -17,7 +17,6 @@ import {
   Avatar,
   Badge,
   Button,
-  Card,
   SelectField,
   Tabs,
   TextArea,
@@ -46,8 +45,8 @@ interface BriefState {
 }
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
-const pageFrame = "mx-auto w-full max-w-[160rem] px-4 sm:px-6 md:px-14";
-const eyebrow = "text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-color-muted)]";
+const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
+const eyebrow = "text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-color-brand)]";
 const formatStep = (index: number) => String(index + 1).padStart(2, "0");
 const IDEA_MIN_LENGTH = 10;
 const IDEA_MAX_LENGTH = 500;
@@ -126,13 +125,13 @@ const previewTiles = [
   {
     label: "Journey",
     Icon: Route,
-    tint: "bg-[#eaf7f0] text-[var(--av-color-success)]",
+    tint: "bg-[var(--av-color-success-surface)] text-[var(--av-color-success)]",
     pose: "z-10 -translate-y-1",
   },
   {
     label: "Wireframes",
     Icon: LayoutTemplate,
-    tint: "bg-[#fff5df] text-[var(--av-color-warning)]",
+    tint: "bg-[var(--av-color-warning-surface)] text-[var(--av-color-warning)]",
     pose: "rotate-[8deg] translate-y-2 -ml-1",
   },
 ];
@@ -143,16 +142,8 @@ const presets = [
     idea: "I keep putting off big projects until the last minute. How can I stay focused and actually finish them?",
   },
   {
-    label: "Dog-walking marketplace",
+    label: "Find a dog walker",
     idea: "A neighborhood app that helps busy dog owners find trusted, last-minute walkers nearby.",
-  },
-  {
-    label: "Flight disruption assistant",
-    idea: "A travel assistant that helps airline passengers recover quickly when a flight is delayed or canceled.",
-  },
-  {
-    label: "Freelance invoice tracker",
-    idea: "A simple workspace for independent freelancers to track invoices, follow up on late payments, and forecast cash flow.",
   },
 ];
 
@@ -285,8 +276,8 @@ function PersonaCard({ persona, index }: { persona: UserPersona; index: number }
   const initialsSource = persona.archetype.replace(/^(the|a|an)\s+/i, "") || persona.archetype;
 
   return (
-    <Card className="@container/persona h-full">
-      <div className="grid h-full grid-cols-1 content-start gap-4 p-4 wrap-anywhere @sm/persona:p-5">
+    <div className={`@container/persona h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? "@4xl/brief:border-t-0 @4xl/brief:pt-0" : ""}`}>
+      <div className="grid h-full grid-cols-1 content-start gap-4 wrap-anywhere">
         <div className="flex min-w-0 items-start gap-3">
           <span className="shrink-0" aria-hidden="true">
             <Avatar name={initialsSource} />
@@ -308,7 +299,7 @@ function PersonaCard({ persona, index }: { persona: UserPersona; index: number }
           <PersonaDetail label="Tech comfort" value={persona.techComfort} />
         </dl>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -343,14 +334,14 @@ function JourneyMap({ stages }: { stages: JourneyStage[] }) {
               )}
             </div>
             {/* Stages share subgrid rows on wide layouts so each detail row lines up across the map. */}
-            <Card
-              className={`grid min-w-0 grid-cols-1 gap-3 p-4 wrap-anywhere @2xl/brief:grid-cols-3 @2xl/brief:gap-x-5 @6xl/brief:row-span-4 @6xl/brief:mb-0 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid ${isLast ? "" : "mb-4"}`}
+            <div
+              className={`grid min-w-0 grid-cols-1 gap-3 pb-5 wrap-anywhere @2xl/brief:grid-cols-3 @2xl/brief:gap-x-5 @6xl/brief:row-span-4 @6xl/brief:mb-0 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid ${isLast ? "" : "mb-4"}`}
             >
               <div className="min-w-0 @2xl/brief:col-span-3 @6xl/brief:col-span-1">
                 <h3 className="font-semibold leading-snug text-[var(--av-color-ink)]">
                   {stage.stageName}
                 </h3>
-                <p className="mt-2 w-fit max-w-full rounded-md bg-[var(--av-color-brand)]/10 px-2 py-1 text-xs leading-snug text-[var(--av-color-brand-hover)]">
+                <p className="mt-2 max-w-full text-xs leading-snug text-[var(--av-color-brand-hover)]">
                   <span className="font-semibold">Feeling · </span>
                   {stage.emotionalState}
                 </p>
@@ -358,7 +349,7 @@ function JourneyMap({ stages }: { stages: JourneyStage[] }) {
               <JourneyDetail label="Action" value={stage.userAction} />
               <JourneyDetail label="Friction" value={stage.friction} />
               <JourneyDetail label="Opportunity" value={stage.uxOpportunity} />
-            </Card>
+            </div>
           </li>
         );
       })}
@@ -648,7 +639,7 @@ function BlockNumber({ number, compact = false }: { number: number; compact?: bo
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-full bg-[var(--av-color-brand)] font-bold leading-none text-white ${
-        compact ? "h-4 w-4 text-[0.5625rem]" : "h-6 w-6 text-[0.6875rem]"
+        compact ? "h-4 w-4 text-[length:var(--type-size-micro)]" : "h-6 w-6 text-[length:var(--type-size-small)]"
       }`}
       aria-hidden="true"
     >
@@ -674,7 +665,7 @@ function WireframeBlockPreview({
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <BlockNumber number={number} compact />
-        <span className="truncate text-[0.6875rem] font-semibold text-[var(--av-color-ink)]">
+        <span className="truncate text-[length:var(--type-size-small)] font-semibold text-[var(--av-color-ink)]">
           {block.label}
         </span>
       </div>
@@ -701,7 +692,7 @@ function DeviceFrame({
       >
         <div className="@container/frame overflow-hidden rounded-[1.625rem] bg-[var(--av-color-canvas)]">
           <div className="flex items-center justify-between px-5 pb-1 pt-2.5">
-            <span className="text-[0.625rem] font-semibold text-[var(--av-color-ink)]">9:41</span>
+            <span className="text-[length:var(--type-size-tiny)] font-semibold text-[var(--av-color-ink)]">9:41</span>
             <span className="h-4 w-16 rounded-full bg-[var(--av-color-ink)]" />
             <span className="h-2 w-5 rounded-sm border border-[var(--av-color-ink)]" />
           </div>
@@ -764,10 +755,13 @@ function WireframeCard({
 }) {
   const isMobile = platform === "Mobile app";
   const fullRow = getFullRowFlags(screen.blocks);
+  const firstRowStyles = isMobile
+    ? "@4xl/brief:border-t-0 @4xl/brief:pt-0"
+    : "@6xl/brief:border-t-0 @6xl/brief:pt-0";
 
   return (
-    <Card className="@container/screen h-full">
-      <div className="grid h-full grid-cols-1 content-start gap-5 p-4 wrap-anywhere @sm/screen:p-5">
+    <div className={`@container/screen h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? firstRowStyles : ""}`}>
+      <div className="grid h-full grid-cols-1 content-start gap-5 wrap-anywhere">
         <div className="min-w-0">
           <p className={`mb-1 ${eyebrow}`}>Screen {formatStep(index)}</p>
           <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
@@ -815,7 +809,7 @@ function WireframeCard({
           </ol>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -846,11 +840,11 @@ function WireframeGallery({
 
 function QuickAnswerCard({ quickAnswer }: { quickAnswer: QuickAnswer }) {
   return (
-    <Card>
-      <section aria-labelledby="quick-answer-title" className="grid gap-4 p-5 wrap-break-word @3xl/brief:p-6">
+    <div className="border-t border-[var(--av-color-border)]">
+      <section aria-labelledby="quick-answer-title" className="grid gap-4 py-5 wrap-break-word">
         <div className="flex items-center gap-2.5">
           <span
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-[#fff5df] text-[var(--av-color-warning)]"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--av-color-warning-surface)] text-[var(--av-color-warning)]"
             aria-hidden="true"
           >
             <Lightbulb className="size-4" strokeWidth={2} />
@@ -864,7 +858,7 @@ function QuickAnswerCard({ quickAnswer }: { quickAnswer: QuickAnswer }) {
           {quickAnswer.steps.map((step, index) => (
             <li
               key={`${step.title}-${index}`}
-              className="grid min-w-0 content-start gap-1.5 rounded-xl border border-[var(--av-color-border)] bg-[var(--av-color-surface)] p-4"
+              className="grid min-w-0 content-start gap-1.5 border-t border-[var(--av-color-border)] pt-4"
             >
               <span className={eyebrow}>Step {formatStep(index)}</span>
               <p className="font-semibold leading-snug text-[var(--av-color-ink)]">{step.title}</p>
@@ -873,7 +867,7 @@ function QuickAnswerCard({ quickAnswer }: { quickAnswer: QuickAnswer }) {
           ))}
         </ol>
       </section>
-    </Card>
+    </div>
   );
 }
 
@@ -1190,7 +1184,7 @@ export function UXArchitectPage() {
                     >
                       {visual}
                     </svg>
-                    <p className="col-start-2 text-[0.9375rem] font-semibold text-white sm:order-3 sm:mt-3">{title}</p>
+                    <p className="col-start-2 text-[length:var(--type-size-body-md)] font-semibold text-white sm:order-3 sm:mt-3">{title}</p>
                     <p className="col-start-2 mt-1 text-sm leading-relaxed text-white/60 sm:hidden">{mobileDetail}</p>
                     <p className="mt-2 hidden text-sm leading-relaxed text-white/60 sm:order-4 sm:block">{detail}</p>
                   </div>
@@ -1213,12 +1207,13 @@ export function UXArchitectPage() {
       </section>
 
       <div
-        className={`${pageFrame} grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-8 lg:py-12 xl:grid-cols-[22rem_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[24rem_minmax(0,1fr)]`}
+        className={`${pageFrame} grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:py-12 xl:grid-cols-[24rem_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[26rem_minmax(0,1fr)]`}
       >
+        <div className="min-w-0 lg:border-r lg:border-[var(--av-color-border)] lg:pr-8">
         {/* Only stick when the viewport is tall enough to show the whole form. */}
         <aside id="start-brief" className="min-w-0 lg:self-start lg:[@media(min-height:50rem)]:sticky lg:[@media(min-height:50rem)]:top-24">
-          <Card>
-            <div className="av-card__body grid gap-5">
+          <div className="border-t border-[var(--av-color-border)] pt-5">
+            <div className="grid gap-5">
               <div>
                 <h2 className="text-xl font-semibold text-[var(--av-color-ink)]">Just say it</h2>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--av-color-muted)]">
@@ -1227,7 +1222,7 @@ export function UXArchitectPage() {
                 </p>
               </div>
 
-              <div className="grid gap-3 rounded-[var(--av-radius-lg)] border border-[color-mix(in_srgb,var(--av-color-brand)_22%,transparent)] bg-[color-mix(in_srgb,var(--av-color-brand)_6%,var(--av-color-canvas))] p-4">
+              <div className="grid gap-3">
                 {voiceUnavailable ? (
                   <p className="text-sm leading-relaxed text-[var(--av-color-muted)]">
                     Voice input works in Chrome, Edge, and Safari. In this browser, type your idea below.
@@ -1291,15 +1286,16 @@ export function UXArchitectPage() {
 
               <div>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--av-color-muted)]">
-                  Try a starting point
+                  Try an example
                 </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   {presets.map((preset) => (
                     <Button
                       key={preset.label}
                       type="button"
                       size="sm"
                       variant="secondary"
+                      className="min-w-0 !min-h-11 !justify-start !text-left !leading-snug"
                       onClick={() => {
                         dictation.cancel();
                         setVoiceNote("");
@@ -1382,8 +1378,9 @@ export function UXArchitectPage() {
                   " Voice input is transcribed by your browser's speech service, which may process audio online."}
               </p>
             </div>
-          </Card>
+          </div>
         </aside>
+        </div>
 
         <section
           ref={outputRef}
@@ -1391,18 +1388,18 @@ export function UXArchitectPage() {
           className="@container/brief min-w-0 scroll-mt-24"
         >
           {!brief && !loading && (
-            <Card className="h-full">
-              <div className="av-card__body grid h-full min-h-80 content-center justify-items-center gap-4 text-center">
+            <div className="h-full border-t border-[var(--av-color-border)]">
+              <div className="grid h-full min-h-80 content-center justify-items-center gap-4 py-8 text-center">
                 <div className="flex items-end justify-center pb-2" aria-hidden="true">
                   {previewTiles.map(({ label, Icon, tint, pose }) => (
                     <div
                       key={label}
-                      className={`grid w-20 justify-items-center gap-2 rounded-xl border border-[var(--av-color-border)] bg-white px-2 pb-3 pt-3.5 shadow-[0_10px_24px_rgb(15_35_55/0.09)] sm:w-24 ${pose}`}
+                      className={`grid w-20 justify-items-center gap-2 px-2 pb-3 pt-3.5 sm:w-24 ${pose}`}
                     >
                       <span className={`grid size-10 place-items-center rounded-full ${tint}`}>
                         <Icon className="size-5" strokeWidth={1.75} />
                       </span>
-                      <span className="text-[0.6875rem] font-semibold text-[var(--av-color-muted)]">{label}</span>
+                      <span className="text-[length:var(--type-size-caption)] font-semibold text-[var(--av-color-muted)]">{label}</span>
                     </div>
                   ))}
                 </div>
@@ -1414,13 +1411,13 @@ export function UXArchitectPage() {
                   personas, a journey map, and interactive wireframe blueprints.
                 </p>
               </div>
-            </Card>
+            </div>
           )}
 
           {loading && (
-            <Card className="h-full">
+            <div className="h-full border-t border-[var(--av-color-border)]">
               <BriefLoadingScene run={completedRuns} />
-            </Card>
+            </div>
           )}
 
           {brief && (
@@ -1436,8 +1433,8 @@ export function UXArchitectPage() {
                 </Alert>
               )}
               <QuickAnswerCard quickAnswer={brief.data.quickAnswer} />
-              <Card>
-                <div className="grid gap-5 p-5 wrap-break-word @3xl/brief:grid-cols-[minmax(0,1fr)_auto] @3xl/brief:items-start @3xl/brief:p-6">
+              <div className="border-t border-[var(--av-color-border)]">
+                <div className="grid gap-5 py-5 wrap-break-word @3xl/brief:grid-cols-[minmax(0,1fr)_auto] @3xl/brief:items-start">
                   <div className="grid min-w-0 gap-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-color-brand)]">
@@ -1445,7 +1442,7 @@ export function UXArchitectPage() {
                       </p>
                       <Badge>{brief.platform}</Badge>
                     </div>
-                    <h2 className="text-[1.5rem] font-semibold leading-tight text-[var(--av-color-ink)] @3xl/brief:text-[2rem]">
+                    <h2 className="text-[length:var(--type-size-24)] font-semibold leading-tight text-[var(--av-color-ink)] @3xl/brief:text-[length:var(--type-size-32)]">
                       {brief.data.projectTitle}
                     </h2>
                     <p className="max-w-3xl leading-relaxed text-[var(--av-color-muted)]">
@@ -1457,7 +1454,7 @@ export function UXArchitectPage() {
                   </div>
                   <ExportToolbar result={brief.data} onNotify={setNotice} />
                 </div>
-              </Card>
+              </div>
               {notice && <Toast title={notice} />}
               <ResultTabs brief={brief} />
             </div>

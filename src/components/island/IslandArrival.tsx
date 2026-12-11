@@ -107,7 +107,7 @@ export function IslandArrival() {
       {stage === "cover" && (
         <section className={styles.welcome} aria-labelledby="island-title">
           <h1 id="island-title" className="portfolio-hero-title portfolio-hero-accent mb-6 sm:mb-10">Drift</h1>
-          <p className="text-[22px] sm:text-[28px] md:text-[32px] font-semibold leading-tight tracking-tight">A portfolio you can walk through.</p>
+          <p className="text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] md:text-[length:var(--type-size-32)] font-semibold leading-tight tracking-tight">A portfolio you can walk through.</p>
           <p className={styles.intro}>I’m Akhil. Pick a book in my cottage to see what I build at work. For what I build after hours, look for a bottle beside the dock.</p>
           {support === "no" ? (
             <p className={styles.fallback} role="status">This browser cannot show the 3D island. Choose “Skip to portfolio” to explore my work instead.</p>

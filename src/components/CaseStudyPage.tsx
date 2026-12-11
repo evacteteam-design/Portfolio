@@ -5,7 +5,21 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ExternalLink, X } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
+import { caseStudyImageSize } from "@/lib/case-study-images";
 import type { CaseStudy, StudyTabId } from "@/content/caseStudies";
+
+function CaseStudyImage({ src, alt, sizes, priority = false }: { src: string; alt: string; sizes: string; priority?: boolean }) {
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      {...caseStudyImageSize(src)}
+      className="h-auto w-full rounded-t-xl"
+      sizes={sizes}
+      priority={priority}
+    />
+  );
+}
 
 function FullSizeImageLink({ src, description, dark = false }: { src: string; description: string; dark?: boolean }) {
   return (
@@ -14,7 +28,7 @@ function FullSizeImageLink({ src, description, dark = false }: { src: string; de
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`View full-size image: ${description} (opens in a new tab)`}
-      className={`flex min-h-11 items-center gap-2 px-4 text-xs font-semibold md:hidden ${dark ? "bg-[#0B1830] text-white/85" : "bg-[var(--surface)] text-[var(--accent-dark)]"}`}
+      className={`flex min-h-11 items-center gap-2 rounded-b-xl px-4 text-[length:var(--type-size-caption)] font-semibold ${dark ? "bg-[var(--color-study-image-background)] text-white/85" : "bg-[var(--surface)] text-[var(--accent-dark)]"}`}
     >
       View full-size image <ExternalLink className="size-3.5" aria-hidden="true" />
     </a>
@@ -68,7 +82,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       >
         <Link
           href="/"
-          className={`text-[13px] flex items-center gap-2 transition-opacity hover:opacity-55 ${
+          className={`text-[length:var(--type-size-caption)] flex items-center gap-2 transition-opacity hover:opacity-55 ${
             navMode === "hero" ? "text-white/75" : "text-[var(--ink3)]"
           }`}
         >
@@ -80,7 +94,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             <a
               key={id}
               href={`#${id}`}
-              className={`text-[11px] font-medium tracking-[0.1em] uppercase transition-opacity hover:opacity-50 ${
+              className={`text-[length:var(--type-size-caption)] font-medium tracking-[0.1em] uppercase transition-opacity hover:opacity-50 ${
                 navMode === "hero" ? "text-white/75" : "text-[var(--ink3)]"
               }`}
             >
@@ -135,7 +149,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
         <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 md:px-14 py-10 sm:py-16 max-w-[var(--max-w)] w-full mx-auto relative z-10">
           {/* Title */}
-          <h1 className="hero-anim-1 text-[clamp(2.2rem,8vw,7.25rem)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
+          <h1 className="hero-anim-1 text-[length:var(--type-size-study-hero)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
             {study.title.split(" ").map((word, i) => (
               <span key={i}>
                 {i === 1 ? (
@@ -151,10 +165,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </h1>
 
           <div className="flex flex-col">
-            <p className="hero-anim-3 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75] sm:text-white/52" style={{ borderColor: `${study.accentColor}80` }}>
+            <p className="hero-anim-3 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75]" style={{ borderColor: `color-mix(in srgb, ${study.accentColor} 50.196078%, transparent)` }}>
               {study.lede}
             </p>
-            <div className="hero-anim-2 mb-8 grid grid-cols-2 border-l border-t border-white/12 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
+            <div className="hero-anim-2 mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 pt-5 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
               {[
                 { label: "Role", value: study.role },
                 { label: "Platform", value: study.platform },
@@ -162,9 +176,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 { label: "Duration", value: study.duration },
                 { label: "Design focus", value: study.impactHeadline },
               ].map((m) => (
-                <div key={m.label} className="border-b border-r border-white/12 px-3 py-3 last:col-span-2 sm:col-span-1 sm:px-5 sm:py-4 sm:last:col-span-1">
-                  <p className="mb-1 text-[10px] uppercase tracking-[0.12em] text-white/55 sm:text-white/35">{m.label}</p>
-                  <p className="text-xs text-white/82 sm:text-[13px]">{m.value}</p>
+                <div key={m.label} className="last:col-span-2 sm:last:col-span-1">
+                  <p className="mb-1 text-[length:var(--type-size-caption)] uppercase tracking-[0.12em] text-white/75">{m.label}</p>
+                  <p className="text-xs text-white/82 sm:text-[length:var(--type-size-body-sm)]">{m.value}</p>
                 </div>
               ))}
             </div>
@@ -173,17 +187,13 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
         {/* Screenshot shelf */}
         <div className="hero-anim-4 relative z-10 px-4 sm:px-6 md:px-14 max-w-[var(--max-w)] w-full mx-auto">
-          <div className="rounded-lg sm:rounded-xl overflow-hidden border border-white/12 shadow-[0_32px_80px_rgba(0,0,0,0.5),0_8px_32px_rgba(0,0,0,0.3)] mb-10 sm:mb-16">
-            <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-              <Image
-                src={study.heroScreenUrl}
-                alt={study.heroScreenCaption}
-                fill
-                className="object-contain bg-[#0B1830]"
-                sizes="(max-width: 768px) 100vw, 1200px"
-                priority
-              />
-            </div>
+          <div className="mb-10 sm:mb-16">
+            <CaseStudyImage
+              src={study.heroScreenUrl}
+              alt={study.heroScreenCaption}
+              sizes="(max-width: 2560px) 100vw, 2560px"
+              priority
+            />
             <FullSizeImageLink src={study.heroScreenUrl} description={study.heroScreenCaption} dark />
           </div>
         </div>
@@ -192,19 +202,19 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
       <section id="ownership" aria-labelledby="ownership-title" className="scroll-mt-20 border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14">
         <div className="mx-auto max-w-[var(--max-w)]">
           <Reveal>
-            <p className="mb-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
+            <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
               Ownership &amp; Product Judgment
             </p>
-            <h2 id="ownership-title" className="mb-8 text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
+            <h2 id="ownership-title" className="mb-8 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
               From screens to workflow decisions.
             </h2>
           </Reveal>
-          <div className="grid gap-4 sm:gap-6 md:grid-cols-2">
+          <div className="grid gap-8 md:grid-cols-2 md:gap-12">
             {study.ownership.map((item, i) => (
               <Reveal key={item.title} delay={i + 1} className="h-full">
-                <div className="h-full rounded-xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-8">
-                  <h3 className="mb-3 text-[16px] font-semibold text-[var(--ink)]">{item.title}</h3>
-                  <p className="text-[14px] leading-[1.85] text-[var(--ink2)]">{item.body}</p>
+                <div className="h-full border-t border-[var(--border)] pt-5">
+                  <h3 className="mb-3 text-[length:var(--type-size-body)] font-semibold text-[var(--ink)]">{item.title}</h3>
+                  <p className="max-w-prose text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)]">{item.body}</p>
                 </div>
               </Reveal>
             ))}
@@ -217,14 +227,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="context">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 {contextSection.number} / {contextSection.label}
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {contextSection.title}{" "}
                 {contextSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{contextSection.titleAccent}</em>
@@ -236,7 +246,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             {contextSection.body.map((p, i) => (
               <Reveal key={i} delay={i + 2}>
                 <p
-                  className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
+                  className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
                   dangerouslySetInnerHTML={{ __html: p }}
                 />
               </Reveal>
@@ -244,12 +254,11 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             {contextSection.quote && (
               <Reveal>
-                <div className="my-8 sm:my-12 p-5 sm:p-8 md:p-10 rounded-xl relative overflow-hidden" style={{ background: study.accentDark }}>
-                  <span className="absolute top-2 left-7 text-[96px] text-white/5 leading-none pointer-events-none">&ldquo;</span>
-                  <p className="text-[17px] sm:text-[21px] italic text-white leading-relaxed mb-3 relative z-10">
+                <div className="my-8 max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:my-12 sm:pl-8">
+                  <p className="mb-3 text-[length:var(--type-size-17)] italic leading-relaxed text-[var(--ink)] sm:text-[length:var(--type-size-21)]">
                     &ldquo;{contextSection.quote.text}&rdquo;
                   </p>
-                  <cite className="text-[11px] tracking-[0.08em] uppercase text-white/75 relative z-10">
+                  <cite className="text-[length:var(--type-size-caption)] uppercase tracking-[0.08em] text-[var(--ink3)]">
                     Source: {contextSection.quote.cite}
                   </cite>
                 </div>
@@ -259,21 +268,17 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
           {/* Stats */}
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-10 sm:mt-14">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-10">
               {study.stats.map((stat, i) => (
                 <Reveal key={i} delay={i + 1} className="h-full">
-                  <div className="h-full bg-[var(--white)] p-4 sm:p-8 md:p-9 relative group hover:bg-[var(--surface)] transition-colors">
-                    <div
-                      className="absolute top-0 left-0 right-0 h-[3px] transition-[transform] duration-700 [transform:scaleX(0)] [transform-origin:left] group-hover:[transform:scaleX(1)]"
-                      style={{ background: stat.barColor }}
-                    />
-                    <p className="font-detail tabular-nums text-[clamp(1.8rem,4vw,3.25rem)] leading-none text-[var(--black)] mb-2">
+                  <div className="h-full border-t border-[var(--border)] pt-5">
+                    <p className="font-detail tabular-nums text-[length:var(--type-size-study-quote)] leading-none text-[var(--black)] mb-2">
                       {stat.value}
-                      {stat.suffix && <sup className="text-[16px] sm:text-[22px] align-super">{stat.suffix}</sup>}
+                      {stat.suffix && <sup className="text-[length:var(--type-size-body)] sm:text-[length:var(--type-size-22)] align-super">{stat.suffix}</sup>}
                     </p>
-                    <p className="text-[11px] sm:text-[13px] text-[var(--ink3)] leading-snug">{stat.description}</p>
+                    <p className="text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] text-[var(--ink3)] leading-snug">{stat.description}</p>
                     {stat.caveat && (
-                      <p className="text-[11px] text-[var(--ink2)] italic mt-1">* {stat.caveat}</p>
+                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)] italic mt-1">* {stat.caveat}</p>
                     )}
                   </div>
                 </Reveal>
@@ -287,21 +292,21 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
       {/* ═══ BEFORE & AFTER ═══ */}
       {study.beforeAfter && study.beforeAfter.length > 0 && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)] relative" id="before-after" style={{ background: 'linear-gradient(160deg, #E3F0FC 0%, #F0F7FD 40%, #EAF2FB 100%)' }}>
+        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)] relative" id="before-after" style={{ background: 'var(--gradient-section)' }}>
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 03 / Before and after
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
                 The older tools and <em className="italic text-[var(--accent)]">the redesign.</em>
               </h2>
             </Reveal>
             <Reveal delay={2}>
-              <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5">
+              <p className="text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">
                 These screens show how the older tools worked and what changed in CCS+.
               </p>
             </Reveal>
@@ -312,8 +317,8 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               <div key={i} className="py-12 sm:py-20 border-b last:border-b-0 border-[var(--border)]">
                 {/* Section eye */}
                 <Reveal>
-                  <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[var(--ink3)] mb-9 flex items-center gap-2.5">
-                    <span className="block w-5 h-px bg-[var(--ink3)]" />
+                  <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-9 flex items-center gap-2.5">
+                    <span className="block w-5 h-px bg-[var(--accent)]" />
                     {pair.label}
                   </p>
                 </Reveal>
@@ -322,23 +327,19 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   {/* Before column */}
                   <Reveal>
                     <div>
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase px-3 py-1 rounded mb-3 bg-[#FEF0F0] text-[#8B2020] border border-[#F0C0C0]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#D94F4F] shrink-0" />
+                      <span className="mb-3 inline-flex items-center gap-1.5 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--color-study-before-ink)]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--danger)] shrink-0" />
                         {pair.beforeLabel}
                       </span>
-                      <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
-                        <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                          <Image
-                            src={pair.beforeImage}
-                            alt={pair.beforeAlt}
-                            fill
-                            className="object-contain bg-white"
-                            sizes="(max-width: 768px) 100vw, 600px"
-                          />
-                        </div>
+                      <div>
+                        <CaseStudyImage
+                          src={pair.beforeImage}
+                          alt={pair.beforeAlt}
+                          sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
+                        />
                         <FullSizeImageLink src={pair.beforeImage} description={pair.beforeAlt} />
-                        <div className="px-4 py-3 bg-[var(--white)] border-t border-[var(--border)]">
-                          <p className="text-[12px] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.beforeCaption.replace(/^(Legacy|Before):/, '<strong>$1:</strong>') }} />
+                        <div className="py-3">
+                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.beforeCaption.replace(/^(Legacy|Before):/, '<strong>$1:</strong>') }} />
                         </div>
                       </div>
                     </div>
@@ -347,14 +348,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   {/* What changed + After */}
                   <Reveal delay={1}>
                     <div>
-                      <p className="text-[24px] tracking-[-0.01em] text-[var(--black)] mb-3">What changed</p>
-                      <p className="text-[14px] text-[var(--ink2)] leading-[1.8] mb-4">{pair.desc}</p>
+                      <p className="text-[length:var(--type-size-24)] tracking-[-0.01em] text-[var(--black)] mb-3">What changed</p>
+                      <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.8] mb-4">{pair.desc}</p>
 
                       {/* Delta before */}
                       <div className="border-t border-[var(--border)] mb-4">
                         {pair.deltaBefore.map((d, j) => (
-                          <div key={j} className="flex items-start gap-2.5 text-[14px] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
-                            <X className="mt-[3px] size-[18px] shrink-0" style={{ color: "#C0392B" }} aria-hidden="true" />
+                          <div key={j} className="flex items-start gap-2.5 text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
+                            <X className="mt-[3px] size-[18px] shrink-0" style={{ color: "var(--color-study-before-icon)" }} aria-hidden="true" />
                             {d.text}
                           </div>
                         ))}
@@ -363,31 +364,27 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                       <div className="h-px bg-[var(--border)] my-5" />
 
                       {/* After image */}
-                      <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.1em] uppercase px-3 py-1 rounded mb-3 bg-[#EBF5FF] text-[#003380] border border-[#B8D4F5]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0066CC] shrink-0" />
+                      <span className="mb-3 inline-flex items-center gap-1.5 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--color-study-after-ink)]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-study-after-dot)] shrink-0" />
                         {pair.afterLabel}
                       </span>
-                      <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-sm hover:-translate-y-0.5 hover:shadow-md transition-all duration-300">
-                        <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                          <Image
-                            src={pair.afterImage}
-                            alt={pair.afterAlt}
-                            fill
-                            className="object-contain bg-white"
-                            sizes="(max-width: 768px) 100vw, 600px"
-                          />
-                        </div>
+                      <div>
+                        <CaseStudyImage
+                          src={pair.afterImage}
+                          alt={pair.afterAlt}
+                          sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
+                        />
                         <FullSizeImageLink src={pair.afterImage} description={pair.afterAlt} />
-                        <div className="px-4 py-3 bg-[var(--white)] border-t border-[var(--border)]">
-                          <p className="text-[12px] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.afterCaption.replace(/^(CCS\+|After):/, '<strong>$1:</strong>') }} />
+                        <div className="py-3">
+                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.afterCaption.replace(/^(CCS\+|After):/, '<strong>$1:</strong>') }} />
                         </div>
                       </div>
 
                       {/* Delta after */}
                       <div className="border-t border-[var(--border)] mt-4">
                         {pair.deltaAfter.map((d, j) => (
-                          <div key={j} className="flex items-start gap-2.5 text-[14px] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
-                            <Check className="mt-[3px] size-[18px] shrink-0" style={{ color: "#1A6B35" }} aria-hidden="true" />
+                          <div key={j} className="flex items-start gap-2.5 text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
+                            <Check className="mt-[3px] size-[18px] shrink-0" style={{ color: "var(--success)" }} aria-hidden="true" />
                             {d.text}
                           </div>
                         ))}
@@ -406,14 +403,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="research">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 {researchSection.number} / {researchSection.label}
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {researchSection.title}{" "}
                 {researchSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{researchSection.titleAccent}</em>
@@ -425,7 +422,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
             {researchSection.body.map((p, i) => (
               <Reveal key={i} delay={i + 2}>
                 <p
-                  className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
+                  className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
                   dangerouslySetInnerHTML={{ __html: p }}
                 />
               </Reveal>
@@ -435,24 +432,23 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           {/* Insight cards */}
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-10 sm:mt-14">
             <Reveal>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[var(--border)] border border-[var(--border)] rounded-xl overflow-hidden">
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
                 {study.insights.map((insight, i) => (
                   <div
                     key={i}
-                    className="bg-[var(--white)] p-5 sm:p-8 md:p-9 relative overflow-hidden group hover:bg-[var(--surface)] transition-colors"
+                    className="border-t border-[var(--border)] pt-5"
                   >
-                    <div className="absolute bottom-0 left-0 right-0 h-[2px] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-300" style={{ background: study.accentDark }} />
-                    <p className="font-detail text-[11px] text-[var(--ink3)] tracking-[0.1em] mb-4">
+                    <p className="font-detail text-[length:var(--type-size-caption)] text-[var(--accent)] tracking-[0.1em] mb-4">
                       {insight.number}
                     </p>
-                    <p className="text-[15px] font-semibold text-[var(--black)] mb-2.5 leading-snug">
+                    <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2.5 leading-snug">
                       {insight.title}
                     </p>
-                    <p className="text-[14px] text-[var(--ink2)] leading-[1.75]">
+                    <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.75]">
                       {insight.body}
                     </p>
                     {insight.quote && (
-                      <p className="text-[var(--ink3)] italic text-[14px] mt-3 pt-3 border-t border-[var(--border)]">
+                      <p className="text-[var(--ink3)] italic text-[length:var(--type-size-body-sm)] mt-3 pt-3 border-t border-[var(--border)]">
                         &ldquo;{insight.quote}&rdquo;
                       </p>
                     )}
@@ -465,13 +461,13 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           {/* Tabs: Problem / Solution / Challenge / Summary */}
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-12 sm:mt-20">
             <Reveal>
-              <div className="flex flex-wrap border border-[var(--border)] rounded-lg overflow-hidden w-fit mb-0">
+              <div className="case-study-tabs flex flex-wrap border border-[var(--border)] rounded-lg overflow-hidden w-fit mb-0">
                 {tabOrder.map((tab) => (
                   <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
                     aria-pressed={activeTab === tab}
-                    className={`px-3 sm:px-5 md:px-6 py-2 sm:py-2.5 text-[10px] sm:text-[12px] font-medium tracking-[0.06em] uppercase border-r last:border-r-0 border-[var(--border)] transition-colors ${
+                    className={`px-3 sm:px-5 md:px-6 py-2 sm:py-2.5 text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] font-medium tracking-[0.06em] uppercase border-r last:border-r-0 border-[var(--border)] transition-colors ${
                       activeTab === tab
                         ? "bg-[var(--av-color-brand)] text-white"
                         : "bg-[var(--white)] text-[var(--ink3)] hover:bg-[var(--surface)]"
@@ -485,10 +481,10 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 pt-8 sm:pt-12">
               <div>
-                <p className="font-detail tabular-nums text-[40px] sm:text-[72px] leading-none text-[var(--accent-dark)]/5 mb-[-8px] sm:mb-[-12px] tracking-[-0.04em]">
+                <p className="font-detail tabular-nums text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] leading-none text-[var(--accent)] mb-3 tracking-[-0.04em]">
                   {String(tabOrder.indexOf(activeTab) + 1).padStart(2, "0")}
                 </p>
-                <p className="text-[22px] sm:text-[28px] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
+                <p className="text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
                   {activeTabData?.title ?? (
                     <>
                       {activeTab === "problem" && "Pilots knew the tools, but did not trust them"}
@@ -498,7 +494,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                     </>
                   )}
                 </p>
-                <p className="text-[15px] text-[var(--ink2)] leading-[1.85] mb-5">
+                <p className="text-[length:var(--type-size-body-md)] text-[var(--ink2)] leading-[1.85] mb-5">
                   {activeTabData?.body ?? (
                     <>
                       {activeTab === "problem" &&
@@ -513,42 +509,34 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   )}
                 </p>
               </div>
-              <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-[0_6px_28px_rgba(0,0,0,0.08)] hover:-translate-y-1 hover:shadow-[0_20px_56px_rgba(0,0,0,0.14)] transition-all duration-300">
+              <div>
                 {activeTabData ? (
                   <>
-                    <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                      <Image
-                        src={activeTabData.image}
-                        alt={activeTabData.alt}
-                        fill
-                        className="object-contain bg-white"
-                        sizes="(max-width: 768px) 100vw, 600px"
-                      />
-                    </div>
+                    <CaseStudyImage
+                      src={activeTabData.image}
+                      alt={activeTabData.alt}
+                      sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
+                    />
                     <FullSizeImageLink src={activeTabData.image} description={activeTabData.alt} />
-                    <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
-                      <p className="text-[12px] text-[var(--ink3)] leading-relaxed">
+                    <div className="py-3">
+                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed">
                         <strong>{activeTabData.captionTitle}:</strong> {activeTabData.captionBody}
                       </p>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                      <Image
-                        src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
-                        alt={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
-                        fill
-                        className="object-contain bg-white"
-                        sizes="(max-width: 768px) 100vw, 600px"
-                      />
-                    </div>
+                    <CaseStudyImage
+                      src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
+                      alt={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
+                      sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
+                    />
                     <FullSizeImageLink
                       src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
                       description={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
                     />
-                    <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
-                      <p className="text-[12px] text-[var(--ink3)] leading-relaxed">
+                    <div className="py-3">
+                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed">
                         {activeTab === "solution" && <><strong>CCS+ Trade Board:</strong> 217 trips, scannable in seconds. Block, TAFB, pay, layovers all visible per row. RT and DH badges immediately distinguish trip types.</>}
                         {activeTab === "summary" && <><strong>Category Summary Gantt:</strong> Full bid-period view. BLK 50:22 &middot; TAFB 163:32 &middot; LPV $35,919. Totals update as pilots evaluate trades.</>}
                       </p>
@@ -566,14 +554,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="process">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 {processSection.number} / {processSection.label}
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {processSection.title}{" "}
                 {processSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{processSection.titleAccent}</em>
@@ -583,29 +571,25 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             {processSection.body.map((p, i) => (
               <Reveal key={i} delay={i + 2}>
-                <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
+                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
               </Reveal>
             ))}
           </div>
 
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-8 sm:mt-12">
             <Reveal>
-              <div className="border border-[var(--border)] rounded-xl overflow-hidden">
+              <div className="border-t border-[var(--border)]">
                 {study.process.map((step, i) => (
                   <div
                     key={i}
-                    className="grid grid-cols-[36px_1fr] sm:grid-cols-[52px_1fr] gap-3 sm:gap-5 px-4 sm:px-8 py-5 sm:py-7 border-b last:border-b-0 border-[var(--border)] bg-[var(--white)] relative group hover:bg-[var(--surface)] transition-colors"
+                    className="grid grid-cols-[36px_1fr] gap-3 border-b border-[var(--border)] py-5 sm:grid-cols-[52px_1fr] sm:gap-5 sm:py-7"
                   >
-                    <div
-                      className="absolute left-0 top-0 bottom-0 w-[2px] origin-top scale-y-0 group-hover:scale-y-100 transition-transform duration-300"
-                      style={{ background: study.accentDark }}
-                    />
-                    <p className="font-detail text-[11px] text-[var(--ink3)] pt-0.5">
+                    <p className="font-detail text-[length:var(--type-size-caption)] text-[var(--accent)] pt-0.5">
                       {step.number}
                     </p>
                     <div>
-                      <p className="text-[15px] font-semibold text-[var(--black)] mb-2">{step.title}</p>
-                      <p className="text-[14px] text-[var(--ink2)] leading-[1.8]">{step.body}</p>
+                      <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2">{step.title}</p>
+                      <p className="max-w-prose text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.8]">{step.body}</p>
                     </div>
                   </div>
                 ))}
@@ -620,14 +604,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="decisions">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 {decisionsSection.number} / {decisionsSection.label}
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {decisionsSection.title}{" "}
                 {decisionsSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{decisionsSection.titleAccent}</em>
@@ -637,7 +621,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             {decisionsSection.body.map((p, i) => (
               <Reveal key={i} delay={i + 2}>
-                <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
+                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
               </Reveal>
             ))}
           </div>
@@ -651,35 +635,31 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                   }`}
                 >
                   <div>
-                    <span className="inline-block text-[10px] font-semibold tracking-[0.1em] uppercase px-3.5 py-1 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--ink3)] mb-5">
+                    <span className="mb-5 inline-block text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--accent)]">
                       Decision {dec.number} · {dec.label}
                     </span>
-                    <h3 className="text-[24px] sm:text-[30px] leading-[1.12] tracking-[-0.02em] text-[var(--black)] mb-4">
+                    <h3 className="text-[length:var(--type-size-24)] sm:text-[length:var(--type-size-30)] leading-[1.12] tracking-[-0.02em] text-[var(--black)] mb-4">
                       {dec.title}
                     </h3>
                     {dec.body.map((p, j) => (
-                      <p key={j} className="text-[15px] text-[var(--ink2)] leading-[1.88] mb-5">
+                      <p key={j} className="text-[length:var(--type-size-body-md)] text-[var(--ink2)] leading-[1.88] mb-5">
                         {p}
                       </p>
                     ))}
-                    <div className="p-5 bg-[var(--surface)] rounded-lg border-l-[3px] border-[var(--success)]">
-                      <p className="text-[14px] font-semibold text-[var(--ink)] mb-1">Design contribution</p>
-                      <p className="text-[13px] text-[var(--ink2)] leading-relaxed">{dec.impact}</p>
+                    <div className="border-l-[3px] border-[var(--success)] pl-5">
+                      <p className="text-[length:var(--type-size-body-sm)] font-semibold text-[var(--ink)] mb-1">Design contribution</p>
+                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)] leading-relaxed">{dec.impact}</p>
                     </div>
                   </div>
                   <div>
-                    <div className="rounded-lg overflow-hidden border border-[var(--border)] shadow-[0_6px_28px_rgba(0,0,0,0.08)] hover:-translate-y-1 hover:shadow-[0_24px_64px_rgba(0,0,0,0.14)] transition-all duration-300">
+                    <div>
                       {dec.image ? (
                         <>
-                          <div className="relative w-full" style={{ aspectRatio: "16/9" }}>
-                            <Image
-                              src={dec.image}
-                              alt={dec.imageAlt ?? dec.title}
-                              fill
-                              className="object-contain bg-white"
-                              sizes="(max-width: 768px) 100vw, 600px"
-                            />
-                          </div>
+                          <CaseStudyImage
+                            src={dec.image}
+                            alt={dec.imageAlt ?? dec.title}
+                            sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
+                          />
                           <FullSizeImageLink src={dec.image} description={dec.imageAlt ?? dec.title} />
                         </>
                       ) : (
@@ -688,8 +668,8 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                         </div>
                       )}
                       {dec.imageCaption && (
-                        <div className="px-4 py-3 bg-[var(--surface)] border-t border-[var(--border)]">
-                          <p className="text-[12px] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: dec.imageCaption.replace(/^([^:]+:)/, '<strong>$1</strong>') }} />
+                        <div className="py-3">
+                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: dec.imageCaption.replace(/^([^:]+:)/, '<strong>$1</strong>') }} />
                         </div>
                       )}
                     </div>
@@ -706,14 +686,14 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
         <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]">
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
             <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[11px] tracking-[0.14em]" style={{ color: study.accentColor }}>
+              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
                 {constraintsSection.number} / {constraintsSection.label}
-                <span className="block w-8 h-px" style={{ background: `${study.accentColor}50` }} />
+                <span className="block w-8 h-px bg-[var(--accent)]/30" />
               </div>
             </Reveal>
 
             <Reveal delay={1}>
-              <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
+              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
                 {constraintsSection.title}{" "}
                 {constraintsSection.titleAccent && (
                   <em className="italic text-[var(--accent)]">{constraintsSection.titleAccent}</em>
@@ -723,25 +703,21 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
             {constraintsSection.body.map((p, i) => (
               <Reveal key={i} delay={i + 2}>
-                <p className="text-[16px] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
+                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
               </Reveal>
             ))}
           </div>
 
           <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-8 sm:mt-12">
             <Reveal>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
                 {study.constraints.map((c, i) => (
                   <div
                     key={i}
-                    className="p-5 sm:p-7 border border-[var(--border)] rounded-lg relative overflow-hidden group bg-[var(--white)] hover:bg-[var(--surface)] hover:-translate-y-0.5 transition-all duration-200"
+                    className="border-t border-[var(--border)] pt-5"
                   >
-                    <div
-                      className="absolute top-0 left-0 right-0 h-[2px] origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-350"
-                      style={{ background: `linear-gradient(90deg, ${study.accentDark}, ${study.accentColor})` }}
-                    />
-                    <p className="text-[15px] font-semibold text-[var(--black)] mb-2">{c.title}</p>
-                    <p className="text-[14px] text-[var(--ink2)] leading-[1.75]">{c.body}</p>
+                    <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2">{c.title}</p>
+                    <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.75]">{c.body}</p>
                   </div>
                 ))}
               </div>
@@ -764,33 +740,33 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           }}
         />
         <div className="relative z-10 mx-auto mb-8 max-w-[var(--max-w)]">
-          <h2 className="mb-4 text-[clamp(2rem,3.8vw,3.375rem)] leading-tight text-white">
+          <h2 className="mb-4 text-[length:var(--type-size-section)] leading-tight text-white">
             Evidence, limits &amp; next steps.
           </h2>
-          <p className="max-w-3xl text-[14px] leading-[1.85] text-white/75">{study.evidenceNote}</p>
+          <p className="max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.evidenceNote}</p>
         </div>
-        <div className="relative z-10 max-w-[var(--max-w)] mx-auto grid grid-cols-2 lg:grid-cols-4 gap-px bg-white/7">
+        <div className="relative z-10 mx-auto grid max-w-[var(--max-w)] grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 lg:gap-x-10">
           {study.impact.map((m, i) => (
             <Reveal key={i} delay={i + 1} className="h-full">
-              <div className="h-full p-4 sm:p-8 md:p-10 hover:bg-white/4 transition-colors" style={{ background: study.accentDark }}>
-                <p className="font-detail tabular-nums text-[clamp(1.35rem,6vw,1.8rem)] leading-none text-white mb-2.5 sm:text-[1.8rem] xl:text-[clamp(1.8rem,4vw,3.375rem)]">
+              <div className="h-full border-t border-white/20 pt-5">
+                <p className="font-detail tabular-nums text-[length:var(--type-size-study-metric)] leading-none text-white mb-2.5 sm:text-[length:var(--type-size-study-metric-sm)] xl:text-[length:var(--type-size-study-metric-lg)]">
                   {m.value}
-                  {m.suffix && <sup className="text-[16px] sm:text-[24px] align-super">{m.suffix}</sup>}
+                  {m.suffix && <sup className="text-[length:var(--type-size-body)] sm:text-[length:var(--type-size-24)] align-super">{m.suffix}</sup>}
                 </p>
-                <p className="text-[11px] sm:text-[13px] text-white/75 leading-snug">{m.label}</p>
-                {m.caveat && <p className="text-[11px] text-white/70 italic mt-1">* {m.caveat}</p>}
+                <p className="text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] text-white/75 leading-snug">{m.label}</p>
+                {m.caveat && <p className="text-[length:var(--type-size-caption)] text-white/70 italic mt-1">* {m.caveat}</p>}
               </div>
             </Reveal>
           ))}
         </div>
         <div className="relative z-10 mx-auto mt-10 grid max-w-[var(--max-w)] gap-8 border-t border-white/15 pt-8 md:grid-cols-2">
           <div>
-            <h3 className="mb-3 text-[15px] font-semibold text-white">What I would measure next</h3>
-            <p className="text-[14px] leading-[1.85] text-white/75">{study.measurementPlan}</p>
+            <h3 className="mb-3 text-[length:var(--type-size-body-md)] font-semibold text-white">What I would measure next</h3>
+            <p className="text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.measurementPlan}</p>
           </div>
           <div>
-            <h3 className="mb-3 text-[15px] font-semibold text-white">Reflection</h3>
-            <p className="text-[14px] leading-[1.85] text-white/75">{study.reflection}</p>
+            <h3 className="mb-3 text-[length:var(--type-size-body-md)] font-semibold text-white">Reflection</h3>
+            <p className="text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.reflection}</p>
           </div>
         </div>
       </section>

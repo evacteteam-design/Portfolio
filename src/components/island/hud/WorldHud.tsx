@@ -13,9 +13,10 @@ export const HUD_MESSAGE_MS = 5000;
 function TimedHint({ children, className, suppressed }: { children: ReactNode; className: string; suppressed: boolean }) {
   const [expired, setExpired] = useState(false);
   useEffect(() => {
+    if (suppressed) return;
     const timer = window.setTimeout(() => setExpired(true), HUD_MESSAGE_MS);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [suppressed]);
   return expired || suppressed ? null : <p className={className}>{children}</p>;
 }
 

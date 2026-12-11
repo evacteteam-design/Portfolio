@@ -25,7 +25,7 @@ export const TOUCH_CONTROLS: ControlRow[] = [
 ];
 
 export function ControlsList({ touch }: { touch: boolean }) {
-  return <dl className={styles.controls}>
+  return <dl className={`${styles.controls}${touch ? ` ${styles.controlsTouch}` : ""}`}>
     {(touch ? TOUCH_CONTROLS : KEYBOARD_CONTROLS).map((row) => <div key={row.action}>
       <dt>{row.keys.map((key) => <kbd key={key}>{key}</kbd>)}</dt>
       <dd>{row.action}</dd>

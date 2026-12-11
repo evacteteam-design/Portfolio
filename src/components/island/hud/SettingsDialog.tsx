@@ -8,6 +8,7 @@ import type { MusicState } from "@/lib/island/game/audio";
 import { DISCOVERABLE, type WorldSettings } from "@/lib/island/game/world-save";
 import { ControlsList } from "./Controls";
 import { Dialog } from "./Dialog";
+import arrival from "../island.module.css";
 import styles from "./world-hud.module.css";
 
 function Choice<T extends string>({ legend, name, value, options, onChange }: {
@@ -48,7 +49,10 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
 }) {
   const [confirming, setConfirming] = useState(false);
   const musicOn = music === "on";
-  const preferences = <div className={styles.settingsLayout}>
+  const settingsNote = <p className={styles.settingsNote}>Reopen settings anytime from the game menu.</p>;
+  const preferences = <>
+    <p className={styles.settingsInstruction}>Adjust how the island looks, sounds, and feels.</p>
+    <div className={styles.settingsLayout}>
     <section className={styles.settingGroup} aria-labelledby="settings-comfort">
       <h3 id="settings-comfort" className={styles.settingHeading}><SlidersHorizontal aria-hidden="true" />Sound &amp; display</h3>
       <Row title="Island music">
@@ -84,19 +88,23 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
 
       <Button type="button" variant="secondary" onClick={onBackToDock}><Sailboat aria-hidden="true" size={16} />Return to the dock</Button>
     </div>
-  </div>;
-  const controls = <section className={styles.settingGroup} aria-labelledby="settings-inputs">
-    <h3 id="settings-inputs" className={styles.settingHeading}><Gamepad2 aria-hidden="true" />{touch ? "Touch controls" : "Keyboard & mouse"}</h3>
-    <ControlsList touch={touch} />
-  </section>;
+    </div>
+    {settingsNote}
+  </>;
+  const controls = <>
+    <p className={styles.settingsInstruction}>A quick guide to exploring the island.</p>
+    <section className={styles.settingGroup} aria-labelledby="settings-inputs">
+      <h3 id="settings-inputs" className={styles.settingHeading}><Gamepad2 aria-hidden="true" />{touch ? "Touch controls" : "Keyboard & mouse"}</h3>
+      <ControlsList touch={touch} />
+    </section>
+    {settingsNote}
+  </>;
   return <Dialog label="DRIFT" title="Island settings" titleId="world-settings-title" onClose={onClose}
     className={styles.settingsDialog} width="min(820px, 100%)" maxHeight="92dvh"
-    footerAction={<Link href="/" className={styles.portfolioExit}><ArrowLeft aria-hidden="true" />Return to portfolio</Link>}>
-    <p className={styles.dialogIntro}>Choose your sound, display, motion, and camera preferences before you explore. You can change them at any time.</p>
+    footerAction={<Link href="/" className={arrival.portfolioExit}><ArrowLeft aria-hidden="true" />Return to portfolio</Link>}>
     <Tabs label="Island settings sections" tabs={[
       { label: "Controls", content: controls },
       { label: "Preferences", content: preferences },
     ]} />
-    <p className={styles.settingsNote}>You can reopen these options anytime from the Settings menu in the top-right corner.</p>
   </Dialog>;
 }

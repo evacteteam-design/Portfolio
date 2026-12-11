@@ -2,11 +2,11 @@
 .entry :global(.av-dialog) { width: min(29rem, calc(100vw - 2rem)); overflow: hidden; }
 .entry :global(.av-dialog[open]) { display: flex; flex-direction: column; }
 .entry :global(.av-dialog__header), .entry :global(.av-dialog__footer) { flex: none; }
-.entry :global(.av-dialog__header strong) { font-family: var(--type-primary); font-weight: 500; font-size: 1.8rem; line-height: 1.15; }
+.entry :global(.av-dialog__header strong) { font-family: var(--type-primary); font-weight: 500; font-size: var(--type-size-study-metric-sm); line-height: 1.15; }
 .entry :global(.av-dialog__body) { overflow-y: auto; overscroll-behavior: contain; padding: 0; min-height: 0; }
 .entry :global(.av-dialog__footer) { flex-wrap: wrap; gap: .6rem; }
 .entry :global(.av-button) { min-height: 44px; }
-.preview { aspect-ratio: 1200 / 806; background-color: #102947; background-size: cover; background-position: center; }
-.copy { display: grid; gap: .65rem; padding: 1.15rem 1.25rem 1.35rem; font-size: .94rem; line-height: 1.6; }
-.label { color: #355976; font-family: var(--type-detail); font-size: .68rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
-.note { color: #465e70; font-size: .8rem; }
+.preview { aspect-ratio: 1200 / 806; background-color: var(--drift-color-preview); background-size: cover; background-position: center; }
+.copy { display: grid; gap: .65rem; padding: 1.15rem 1.25rem 1.35rem; font-size: var(--type-size-dialog-copy); line-height: 1.6; }
+.label { color: var(--drift-color-dialog-label); font-family: var(--type-detail); font-size: var(--type-size-dialog-label); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.note { color: var(--drift-color-dialog-note); font-size: var(--type-size-dialog-note); }
