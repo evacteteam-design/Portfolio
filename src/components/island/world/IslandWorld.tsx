@@ -13,6 +13,7 @@ import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId
 import { panelContent } from "@/lib/island/house/house-content";
 import { night } from "@/lib/island/world/night";
 import { getMusicState, playPipChirp, setMusic, subscribeMusic } from "@/lib/island/game/audio";
+import { cameraLookStep } from "@/lib/island/game/camera-look";
 import { objectiveFor } from "@/lib/island/game/world-guide";
 import { HOTSPOT_LABELS, petTargetAt, type PetTarget, type Place } from "@/lib/island/game/world-places";
 import { DEFAULT_SAVE, DISCOVERABLE, LOOK_SPEED, QUALITY_DPR, loadSave, persistSave, recordConstellation, recordDiscovery, type WorldSave, type WorldSettings } from "@/lib/island/game/world-save";
@@ -108,6 +109,7 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
     controls.current = instance;
     instance.update();
     const element = gl.domElement;
+    const pendingTurn = turn.current;
     const enableDrag = () => {
       instance.enableRotate = true;
       onDragLook();
@@ -120,9 +122,15 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
       }
     };
     const move = (event: MouseEvent) => {
-      if (document.pointerLockElement !== element) return;
-      turn.current.x += event.movementX;
-      turn.current.y += event.movementY;
+      if (document.pointerLockElement !== element || !lockAllowed.current) return;
+      pendingTurn.x += event.movementX;
+      pendingTurn.y += event.movementY;
+    };
+    const clearTurn = () => {
+      if (document.pointerLockElement !== element || document.hidden) {
+        pendingTurn.x = 0;
+        pendingTurn.y = 0;
+      }
     };
     // OrbitControls calls setPointerCapture on every press, which throws while the mouse is locked; look is handled by us here.
     const blockOrbitPress =     (event: Event) => {
@@ -132,11 +140,17 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
     element.addEventListener("click", capture);
     document.addEventListener("pointerlockerror", enableDrag);
     document.addEventListener("mousemove", move);
+    document.addEventListener("pointerlockchange", clearTurn);
+    document.addEventListener("visibilitychange", clearTurn);
     return () => {
       window.removeEventListener("pointerdown", blockOrbitPress, true);
       element.removeEventListener("click", capture);
       document.removeEventListener("pointerlockerror", enableDrag);
       document.removeEventListener("mousemove", move);
+      document.removeEventListener("pointerlockchange", clearTurn);
+      document.removeEventListener("visibilitychange", clearTurn);
+      pendingTurn.x = 0;
+      pendingTurn.y = 0;
       if (document.pointerLockElement === element) document.exitPointerLock();
       instance.dispose();
       controls.current = null;
@@ -155,11 +169,14 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
     if (turn.current.x !== 0 || turn.current.y !== 0) {
       // Free look: the mouse swings the camera around the traveller and tilts it up and down.
       const spherical = new THREE.Spherical().setFromVector3(orbitCamera.position.clone().sub(instance.target));
-      spherical.theta -= turn.current.x * 0.0026 * lookSpeed;
-      spherical.phi = THREE.MathUtils.clamp(spherical.phi - turn.current.y * 0.0026 * lookSpeed, 0.35, instance.maxPolarAngle);
+      const x = cameraLookStep(turn.current.x, delta, reducedMotion);
+      const y = cameraLookStep(turn.current.y, delta, reducedMotion);
+      spherical.theta -= x * 0.0026 * lookSpeed;
+      const phi = spherical.phi - y * 0.0026 * lookSpeed;
+      spherical.phi = THREE.MathUtils.clamp(phi, 0.35, instance.maxPolarAngle);
       orbitCamera.position.copy(instance.target).add(new THREE.Vector3().setFromSpherical(spherical));
-      turn.current.x = 0;
-      turn.current.y = 0;
+      turn.current.x -= x;
+      turn.current.y = spherical.phi === phi ? turn.current.y - y : 0;
     }
     instance.update();
     if (indoors) {
@@ -240,8 +257,8 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const lampLight = useRef<THREE.PointLight>(null);
-  const day = useMemo(() => ({ fog: new THREE.Color("#cdeaf2"), sun: new THREE.Color("#fff1d8"), sky: new THREE.Color("#eefaff") }), []);
-  const dusk = useMemo(() => ({ fog: new THREE.Color("#1d2a52"), sun: new THREE.Color("#8da2ff"), sky: new THREE.Color("#5b6ba8") }), []);
+  const day = useMemo(() => ({ fog: new THREE.Color("#a8dcec"), sun: new THREE.Color("#fff0cf"), sky: new THREE.Color("#e4f7ff") }), []);
+  const dusk = useMemo(() => ({ fog: new THREE.Color("#263d65"), sun: new THREE.Color("#adcaff"), sky: new THREE.Color("#9bbbe9") }), []);
   const blended = useMemo(() => new THREE.Color(), []);
   const initialNight = useRef(nightOn);
   useLayoutEffect(() => { night.value = initialNight.current ? 1 : 0; }, []);
@@ -249,11 +266,11 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
     night.value = reducedMotion ? (nightOn ? 1 : 0) : THREE.MathUtils.damp(night.value, nightOn ? 1 : 0, 2.5, Math.min(delta, 0.05));
     const level = night.value;
     if (hemisphere.current) {
-      hemisphere.current.intensity = THREE.MathUtils.lerp(1.1, 0.55, level);
+      hemisphere.current.intensity = THREE.MathUtils.lerp(0.95, 0.85, level);
       hemisphere.current.color.copy(blended.copy(day.sky).lerp(dusk.sky, level));
     }
     if (sun.current) {
-      sun.current.intensity = THREE.MathUtils.lerp(1.6, 0.35, level);
+      sun.current.intensity = THREE.MathUtils.lerp(1.35, 0.55, level);
       sun.current.color.copy(blended.copy(day.sun).lerp(dusk.sun, level));
     }
     if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(blended.copy(day.fog).lerp(dusk.fog, level));
@@ -299,10 +316,10 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   }, [onAssetStatus]);
 
   return <>
-    <hemisphereLight ref={hemisphere} args={["#eefaff", "#88b4a0", 1.1]} />
-    <directionalLight ref={sun} position={[15, 25, 12]} intensity={1.6} color="#fff1d8" />
+    <hemisphereLight ref={hemisphere} args={["#e4f7ff", "#88b4a0", 0.95]} />
+    <directionalLight ref={sun} position={[15, 25, 12]} intensity={1.35} color="#fff0cf" />
     <pointLight ref={lampLight} position={[7.6, 2.1, -12.2]} color="#ffcf8a" intensity={lampOn ? 14 : 0} distance={7} decay={1.6} />
-    <fog attach="fog" args={["#cdeaf2", 95, 175]} />
+    <fog attach="fog" args={["#a8dcec", 95, 175]} />
     <IslandLandscape reducedMotion={reducedMotion} stargazing={stargazing} />
     <IslandFlora player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Crabs player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
