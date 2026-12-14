@@ -98,15 +98,15 @@ function note(frequency: number, volume: number) {
   tone(frequency * 2, volume * 0.1, 0.12, 2);
 }
 
-function play() {
+function play(first = false) {
   if (!wanted || !context) return;
-  if (context.state === "running" && !document.hidden) {
+  if ((first || context.state === "running") && !document.hidden) {
     const part = MUSIC[Math.floor(step / 4) % MUSIC.length];
     if (step % 4 === 0) part.chord.forEach((f) => tone(f, 0.035, 1.4, 8.5));
     note(part.melody[step % 4], 0.085);
     step++;
   }
-  timer = setTimeout(play, 2000);
+  timer = setTimeout(() => play(), 2000);
 }
 
 /** Starts or stops the music. Rejects when the browser won't allow audio, so callers can tell the visitor. */
@@ -119,29 +119,35 @@ export async function setMusic(on: boolean) {
     if (context && master) master.gain.setTargetAtTime(0, context.currentTime, 0.25);
     return;
   }
-  const ctx = ensureContext();
-  publish();
   try {
-    await ctx.resume();
+    const ctx = ensureContext();
+    publish();
+    const resumed = ctx.resume();
+    if (!master) throw new Error("Audio is not available.");
+    master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.8);
+    step = 0;
+    // Safari can require audio sources to start synchronously in the user gesture.
+    play(true);
+    await resumed;
+    if (mine !== request || !wanted) return;
+    if (ctx.state !== "running") throw new Error("Audio is not available.");
+    publish();
   } catch (error) {
     if (mine === request) {
       wanted = false;
+      clearTimeout(timer);
+      if (context && master) master.gain.setTargetAtTime(0, context.currentTime, 0.25);
       publish();
     }
     throw error;
   }
-  if (mine !== request || !wanted || !master) return;
-  publish();
-  master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.8);
-  step = 0;
-  play();
 }
 
 /** Plays Pip's short chirp in response to a user interaction. */
 export async function playPipChirp() {
   const ctx = ensureContext();
-  await ctx.resume();
-  if (ctx.state !== "running" || !effects) throw new Error("Audio is not available.");
+  const resumed = ctx.resume();
+  if (!effects) throw new Error("Audio is not available.");
 
   const now = ctx.currentTime;
   const oscillator = ctx.createOscillator();
@@ -158,6 +164,11 @@ export async function playPipChirp() {
   envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
   oscillator.start(now);
   oscillator.stop(now + 0.35);
+  try {
+    await resumed;
+    if (ctx.state !== "running") throw new Error("Audio is not available.");
+  } catch (error) {
+    envelope.disconnect();
+    throw error;
+  }
 }
-
-/** Returns to the music after the tab was hidden and the browser suspended audio. */

@@ -41,8 +41,8 @@ const SKY_FRAGMENT = /* glsl */ `
   void main() {
     vec3 dir = normalize(v);
     float h = dir.y;
-    vec3 day = mix(vec3(.62,.86,.98), vec3(.22,.55,.96), smoothstep(0., .28, h));
-    vec3 dusk = mix(vec3(.080,.108,.19), vec3(.009,.014,.049), smoothstep(0., .6, h));
+    vec3 day = mix(vec3(.34,.69,.88), vec3(.12,.39,.82), smoothstep(0., .28, h));
+    vec3 dusk = mix(vec3(.10,.16,.29), vec3(.014,.025,.085), smoothstep(0., .6, h));
     vec3 c = mix(day, dusk, uNight);
     float above = smoothstep(.0, .12, h);
     // Soft layered cumulus, lit warm on top and shaded blue-grey underneath.

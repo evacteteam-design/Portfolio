@@ -78,9 +78,9 @@ const fragmentShader = /* glsl */ `
     float depth = max(${WATER_LEVEL.toFixed(2)} - terrain, 0.0);
     float k = 1.0 - exp(-depth * 1.15);
 
-    vec3 shallow = vec3(0.66, 0.96, 0.82);
-    vec3 mid = vec3(0.14, 0.74, 0.88);
-    vec3 deep = vec3(0.05, 0.32, 0.70);
+    vec3 shallow = vec3(0.38, 0.82, 0.72);
+    vec3 mid = vec3(0.07, 0.59, 0.76);
+    vec3 deep = vec3(0.025, 0.24, 0.58);
     vec3 color = mix(shallow, mid, smoothstep(0.0, 0.5, k));
     color = mix(color, deep, smoothstep(0.42, 1.0, k));
 
@@ -122,12 +122,12 @@ const fragmentShader = /* glsl */ `
     vec3 moonNormal = normalize(vec3(slope.x, 1., slope.y));
     float moonFacing = pow(1.0 - max(dot(moonNormal, V), 0.0), 3.0);
     float moonGlint = pow(max(dot(moonNormal, normalize(L + V)), 0.0), 64.0);
-    vec3 moonWater = mix(vec3(.045,.15,.17), vec3(.012,.036,.085), k)
-      + moonFacing * vec3(.055,.078,.115) + moonGlint * vec3(.11,.14,.18);
-    moonWater = mix(moonWater, vec3(.28,.36,.4), foam * .46);
+    vec3 moonWater = mix(vec3(.045,.20,.24), vec3(.012,.065,.16), k)
+      + moonFacing * vec3(.055,.10,.16) + moonGlint * vec3(.13,.19,.27);
+    moonWater = mix(moonWater, vec3(.28,.42,.49), foam * .46);
     color = mix(color, moonWater, night);
     float haze = smoothstep(80.0, 165.0, distance(cameraPosition.xz, vXZ));
-    color = mix(color, mix(vec3(0.78, 0.92, 0.97), vec3(.065,.085,.15), night), haze);
+    color = mix(color, mix(vec3(0.54, 0.78, 0.88), vec3(.08,.14,.25), night), haze);
     alpha = mix(alpha, 1.0, haze);
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
