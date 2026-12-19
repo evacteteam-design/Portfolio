@@ -12,7 +12,7 @@ type Bucket = { count: number; resetAt: number };
 type RedisConfig = { url: string; token: string };
 
 const WINDOW_SECONDS = 24 * 60 * 60;
-const DEFAULT_VISITOR_LIMIT = 3;
+const DEFAULT_VISITOR_LIMIT = 10;
 const DEFAULT_DAILY_LIMIT = 15;
 const MAX_VISITOR_BUCKETS = 5_000;
 const REDIS_TIMEOUT_MS = 3_000;
@@ -201,17 +201,16 @@ export function visitorGroup(address: string): string {
   return `${prefix.join(":")}::/64`;
 }
 
+export function getVisitorLimit(): number {
+  return readLimit("UX_ARCHITECT_VISITOR_LIMIT", DEFAULT_VISITOR_LIMIT);
+}
+
 // Counts one generation attempt for a visitor. Every call counts, whether or not it is allowed,
 // except on the local dev server.
 export function consumeVisitorLimit(address: string): Promise<LimitResult> {
   const digest = createHash("sha256").update(visitorGroup(address)).digest("hex");
   const key = `ux-architect:visitor:${digest}`;
-  return consume(
-    visitorBuckets,
-    MAX_VISITOR_BUCKETS,
-    key,
-    readLimit("UX_ARCHITECT_VISITOR_LIMIT", DEFAULT_VISITOR_LIMIT),
-  );
+  return consume(visitorBuckets, MAX_VISITOR_BUCKETS, key, getVisitorLimit());
 }
 
 // Counts one generation attempt against the total shared by every visitor.

@@ -55,35 +55,27 @@ const DICTATION_PAUSE_MS = 5_000;
 interface SpeechDictationOptions {
   maxLength: number;
   onText: (text: string) => void;
-  /** Runs when the speaker pauses to finish; not when they press stop, or speech hits the limit. */
-  onDone?: (text: string) => void;
 }
 
-export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictationOptions) {
+export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions) {
   // False during SSR and hydration, so the server markup never includes a control that might not work.
   const supported = useSyncExternalStore(
     subscribeToNothing,
     () => getRecognitionConstructor() !== null,
     () => false,
   );
-  // True once hydrated, so callers can tell "not checked yet" apart from "unsupported".
-  const ready = useSyncExternalStore(subscribeToNothing, () => true, () => false);
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const [limitReached, setLimitReached] = useState(false);
-  /** The speaker pressed stop, so their words wait in the field for a manual Generate. */
-  const [stoppedForReview, setStoppedForReview] = useState(false);
   const recognitionRef = useRef<Recognition | null>(null);
-  const endRef = useRef<((submit: boolean) => void) | null>(null);
+  const endRef = useRef<(() => void) | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const onTextRef = useRef(onText);
-  const onDoneRef = useRef(onDone);
 
   useEffect(() => {
     onTextRef.current = onText;
-    onDoneRef.current = onDone;
-  }, [onText, onDone]);
+  }, [onText]);
 
   const clearTimers = useCallback(() => {
     clearTimeout(timerRef.current);
@@ -95,7 +87,8 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
   /** Stops immediately and ignores anything still in flight. */
   const cancel = useCallback(() => {
     clearTimers();
-    setStoppedForReview(false);
+    setLimitReached(false);
+    setError("");
     const recognition = recognitionRef.current;
     if (!recognition) return;
     recognitionRef.current = null;
@@ -108,7 +101,7 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
 
   /** Finishes the current phrase and keeps what was heard for editing, without submitting it. */
   const stop = useCallback(() => {
-    endRef.current?.(false);
+    endRef.current?.();
   }, []);
 
   /** `base` is the text already in the field; speech is appended to it. */
@@ -128,11 +121,7 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
       // Events can still arrive after cancel(); only the active recognizer may touch state.
       const isActive = () => recognitionRef.current === recognition;
       let started = false;
-      let heard = "";
-      let failed = false;
-      let truncated = false;
-      // A recognizer that ends on its own (Android after one phrase) counts as a finished thought.
-      let submitOnEnd = true;
+      let stopping = false;
 
       const finish = () => {
         if (!isActive()) return;
@@ -140,23 +129,15 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
         recognitionRef.current = null;
         endRef.current = null;
         setListening(false);
-        if (!heard || failed || truncated) return;
-        if (submitOnEnd) onDoneRef.current?.(heard);
-        else setStoppedForReview(true);
       };
 
-      const end = (submit: boolean) => {
-        if (!isActive()) return;
-        submitOnEnd = submit;
+      // Keep any final words the browser delivers after stop, then let the user review.
+      const end = () => {
+        if (!isActive() || stopping) return;
+        stopping = true;
         clearTimers();
         recognition.stop();
-        // A pause is the submit signal; don't make submission depend on the browser
-        // delivering a later `onend` event.
-        if (submit) {
-          finish();
-          recognition.abort();
-          return;
-        }
+        if (!isActive()) return;
         timerRef.current = setTimeout(() => {
           finish();
           recognition.abort();
@@ -178,20 +159,17 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
         const spoken = Array.from(event.results, (result) => result[0]?.transcript ?? "").join(" ");
         const merged = mergeDictation(base, spoken, maxLength);
         onTextRef.current(merged.text);
-        if (spoken.trim()) heard = merged.text;
         if (merged.truncated) {
-          truncated = true;
           setLimitReached(true);
-          end(false);
+          end();
           return;
         }
         // Interim results stream in while someone talks, so this only fires once they go quiet.
         clearTimeout(pauseTimerRef.current);
-        if (heard) pauseTimerRef.current = setTimeout(() => end(true), DICTATION_PAUSE_MS);
+        if (!stopping && spoken.trim()) pauseTimerRef.current = setTimeout(end, DICTATION_PAUSE_MS);
       };
       recognition.onerror = (event) => {
         if (!isActive()) return;
-        failed = true;
         const message = describeDictationError(event.error);
         if (message) setError(message);
       };
@@ -200,7 +178,6 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
       clearTimers();
       setError("");
       setLimitReached(false);
-      setStoppedForReview(false);
       recognitionRef.current = recognition;
       endRef.current = end;
       try {
@@ -227,5 +204,5 @@ export function useSpeechDictation({ maxLength, onText, onDone }: SpeechDictatio
     [cancel, clearTimers, maxLength],
   );
 
-  return { ready, supported, listening, error, limitReached, stoppedForReview, start, stop, cancel };
+  return { supported, listening, error, limitReached, start, stop, cancel };
 }

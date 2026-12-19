@@ -1,32 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   ArrowDown,
   FileDown,
-  LayoutTemplate,
   Lightbulb,
   Mic,
-  Route,
-  Square,
-  Users,
 } from "lucide-react";
 import {
   Alert,
   Avatar,
   Badge,
   Button,
-  SelectField,
   Tabs,
-  TextArea,
   Toast,
 } from "@akhil-vanga/design-system";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
-import { TurnstileChallenge } from "@/components/TurnstileChallenge";
-import { useSpeechDictation } from "@/hooks/useSpeechDictation";
+import { BriefComposer, type BriefRequest } from "./BriefComposer";
+import { BriefPreview } from "./BriefPreview";
+import styles from "./ux-brief.module.css";
 import {
-  UX_PLATFORMS,
   type JourneyStage,
   type QuickAnswer,
   type UXArchitectureResponse,
@@ -47,8 +41,6 @@ interface BriefState {
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
 const formatStep = (index: number) => String(index + 1).padStart(2, "0");
-const IDEA_MIN_LENGTH = 10;
-const IDEA_MAX_LENGTH = 500;
 
 const deliverables = [
   {
@@ -114,42 +106,10 @@ const deliverables = [
 ];
 
 // Tiles for the empty state. The outer two lean in so the trio reads as a fanned stack.
-const previewTiles = [
-  {
-    label: "Personas",
-    Icon: Users,
-    tint: "bg-[color-mix(in_srgb,var(--av-color-brand)_12%,white)] text-[var(--av-color-brand-hover)]",
-    pose: "rotate-[-8deg] translate-y-2 -mr-1",
-  },
-  {
-    label: "Journey",
-    Icon: Route,
-    tint: "bg-[var(--av-color-success-surface)] text-[var(--av-color-success)]",
-    pose: "z-10 -translate-y-1",
-  },
-  {
-    label: "Wireframes",
-    Icon: LayoutTemplate,
-    tint: "bg-[var(--av-color-warning-surface)] text-[var(--av-color-warning)]",
-    pose: "rotate-[8deg] translate-y-2 -ml-1",
-  },
-];
-
-const presets = [
-  {
-    label: "Beat procrastination",
-    idea: "I keep putting off big projects until the last minute. How can I stay focused and actually finish them?",
-  },
-  {
-    label: "Find a dog walker",
-    idea: "A neighborhood app that helps busy dog owners find trusted, last-minute walkers nearby.",
-  },
-];
-
 const sampleBrief: UXArchitectureResponse = {
   quickAnswer: {
     answer:
-      "There's real demand when owners need last-minute care, but trust is the riskiest assumption. Prove owners will hand a nearby stranger their keys before investing in scheduling features.",
+      "Would you give a stranger a key to your home? Before building a booking calendar, find out what dog owners need to know about a walker before they’ll say yes.",
     steps: [
       {
         title: "Interview ten dog owners",
@@ -167,9 +127,9 @@ const sampleBrief: UXArchitectureResponse = {
   },
   projectTitle: "Neighborhood dog-walking marketplace",
   valueProposition:
-    "Help dog owners confidently find and coordinate trusted neighborhood care.",
+    "Help dog owners find a nearby walker they trust, even on short notice.",
   researchNote:
-    "This sample is illustrative. The personas and journey are assumptions, not findings from user research.",
+    "These personas and journey stages are hypotheses to check in interviews.",
   personas: [
     {
       archetype: "The time-pressed commuter",
@@ -955,42 +915,29 @@ function ResultTabs({ brief }: { brief: BriefState }) {
   return <Tabs label="Generated UX brief sections" tabs={content} />;
 }
 
-export function UXArchitectPage() {
-  const [idea, setIdea] = useState("");
-  const [platform, setPlatform] = useState<UXPlatform>("Mobile app");
+export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [brief, setBrief] = useState<BriefState | null>(null);
   const [loading, setLoading] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
-  const [turnstileGeneration, setTurnstileGeneration] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   // Each finished request nudges the loading scene so it doesn't open with the same joke twice.
   const [completedRuns, setCompletedRuns] = useState(0);
   const outputRef = useRef<HTMLElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
-  const [voiceNote, setVoiceNote] = useState("");
-  // The last idea sent, so a fresh mic tap after a brief starts a new question instead of appending.
-  const [lastRequestedIdea, setLastRequestedIdea] = useState("");
-  const dictation = useSpeechDictation({
-    maxLength: IDEA_MAX_LENGTH,
-    onText: setIdea,
-    // Like voice search: once the speaker pauses, their idea goes straight to the generator.
-    onDone: (spokenIdea) => {
-      if (spokenIdea.trim().length >= IDEA_MIN_LENGTH) void requestBrief(spokenIdea);
-      else setVoiceNote("That's a little short. Add a few more words, then generate.");
-    },
-  });
+  const sampleButtonRef = useRef<HTMLButtonElement>(null);
 
-  // When the output stacks below the form (small screens), bring the loading scene into view.
+  // On small screens the output appears below the editor, outside the viewport.
   useEffect(() => {
     const output = outputRef.current;
-    if (!loading || !output) return;
-    if (output.getBoundingClientRect().top <= window.innerHeight * 0.6) return;
+    if (!output || (!loading && brief?.source !== "sample")) return;
+    output.focus({ preventScroll: true });
+    const { top } = output.getBoundingClientRect();
+    if (top <= window.innerHeight * 0.4 && top >= 65) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     output.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
-  }, [loading]);
+  }, [loading, brief]);
 
-  // ...and bring a failure message back into view, since it sits above the output.
+  // Bring a failure message back into view, since it sits above the output.
   useEffect(() => {
     const alert = errorRef.current;
     if (!error || !alert) return;
@@ -1001,45 +948,8 @@ export function UXArchitectPage() {
     }
   }, [error]);
 
-  // Text that's already been answered doesn't count as a new draft.
-  const hasFreshDraft =
-    !dictation.listening && idea.trim().length >= IDEA_MIN_LENGTH && (idea !== lastRequestedIdea || Boolean(error));
-  const voiceUnavailable = dictation.ready && !dictation.supported;
-  const turnstileRequired = process.env.NODE_ENV === "production";
-
-  const handleTurnstileToken = useCallback((token: string) => {
-    setTurnstileToken(token);
-  }, []);
-
-  function toggleDictation() {
-    if (dictation.listening) return dictation.stop();
-    setVoiceNote("");
-    const startFresh = idea === lastRequestedIdea && !error;
-    if (startFresh) setIdea("");
-    dictation.start(startFresh ? "" : idea);
-  }
-
-  function generate(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    // Enter can submit the form even while the button shows its loading state.
+  async function requestBrief(request: BriefRequest) {
     if (loading) return;
-    // Submit exactly what's on screen; late speech results shouldn't rewrite the idea mid-request.
-    dictation.cancel();
-    void requestBrief(idea);
-  }
-
-  async function requestBrief(requestedIdea: string) {
-    if (turnstileRequired && !turnstileToken) {
-      setError("Complete the security check before generating a brief.");
-      return;
-    }
-
-    const requestedPlatform = platform;
-    const verificationToken = turnstileToken;
-    setTurnstileToken("");
-    if (turnstileRequired) setTurnstileGeneration((generation) => generation + 1);
-    setLastRequestedIdea(requestedIdea);
-    setVoiceNote("");
     setError("");
     setNotice("");
     setBrief(null);
@@ -1049,11 +959,7 @@ export function UXArchitectPage() {
       const response = await fetch("/api/generate-ux", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idea: requestedIdea,
-          platform: requestedPlatform,
-          ...(turnstileRequired ? { turnstileToken: verificationToken } : {}),
-        }),
+        body: JSON.stringify(request),
       });
       // Host timeouts can return non-JSON pages; fall back to a generic message.
       const payload: unknown = await response.json().catch(() => null);
@@ -1075,7 +981,7 @@ export function UXArchitectPage() {
       ) {
         throw new Error("The generated brief was incomplete. Please try again.");
       }
-      setBrief({ data: payload.result, platform: requestedPlatform, source: "generated" });
+      setBrief({ data: payload.result, platform: request.platform, source: "generated" });
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -1119,7 +1025,7 @@ export function UXArchitectPage() {
                 href="/#product-ownership"
                 className="font-medium text-white underline underline-offset-4 hover:text-[var(--accent-light)]"
               >
-                See the product ownership behind this tool.
+                See how I built it.
               </Link>
             </p>
             <a
@@ -1183,220 +1089,31 @@ export function UXArchitectPage() {
                 </p>
               </div>
               <p className="text-xs leading-relaxed text-white/60">
-                A starting point of hypotheses, not research.
+                Test the assumptions with real users.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-      <div
-        className={`${pageFrame} grid grid-cols-1 gap-6 py-8 sm:py-10 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-8 lg:py-12 xl:grid-cols-[24rem_minmax(0,1fr)] xl:gap-10 2xl:grid-cols-[26rem_minmax(0,1fr)]`}
-      >
-        <div className="min-w-0 lg:border-r lg:border-[var(--av-color-border)] lg:pr-8">
-        {/* Only stick when the viewport is tall enough to show the whole form. */}
-        <aside id="start-brief" className="min-w-0 lg:self-start lg:[@media(min-height:50rem)]:sticky lg:[@media(min-height:50rem)]:top-24">
-          <div className="border-t border-[var(--av-color-border)] pt-5">
-            <div className="grid gap-5">
-              <div>
-                <h2 className="text-xl font-semibold text-[var(--av-color-ink)]">Just say it</h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--av-color-muted)]">
-                  A product idea, a question, or something you&apos;re stuck on. No typing needed;
-                  leave out names and private details.
-                </p>
+      <div id="start-brief" className={`${pageFrame} ${styles.workspace}`} data-results={Boolean(brief || loading)}>
+        <div className="min-w-0">
+          <div className={styles.editorColumn}>
+            <BriefComposer loading={loading} onGenerate={requestBrief} visitorLimit={visitorLimit} />
+            {error && (
+              <div ref={errorRef} className="mt-4 scroll-mt-24">
+                <Alert tone="danger" title="Couldn't generate the brief">{error}</Alert>
               </div>
-
-              <div className="grid gap-3">
-                {voiceUnavailable ? (
-                  <p className="text-sm leading-relaxed text-[var(--av-color-muted)]">
-                    Voice input works in Chrome, Edge, and Safari. In this browser, type your idea below.
-                  </p>
-                ) : (
-                  <>
-                    {/* Rendered disabled until hydration confirms support, so the layout doesn't jump. */}
-                    <Button
-                      type="button"
-                      size="lg"
-                      variant={dictation.listening ? "danger" : hasFreshDraft ? "secondary" : "primary"}
-                      className="w-full"
-                      disabled={!dictation.supported || loading}
-                      onClick={toggleDictation}
-                    >
-                      {dictation.listening ? (
-                        <Square className="size-4" fill="currentColor" aria-hidden="true" />
-                      ) : (
-                        <Mic className="size-5" aria-hidden="true" />
-                      )}
-                      {dictation.listening ? "Stop listening" : "Tap and talk"}
-                    </Button>
-                    <p
-                      role="status"
-                      className={`text-center text-xs leading-relaxed ${
-                        dictation.error ? "text-[var(--av-color-danger)]" : "text-[var(--av-color-muted)]"
-                      }`}
-                    >
-                      {dictation.listening ? (
-                        <span className="inline-flex items-center gap-2">
-                          <span
-                            className="size-2 shrink-0 rounded-full bg-[var(--av-color-danger)] motion-safe:animate-pulse"
-                            aria-hidden="true"
-                          />
-                          Listening. Say it like you&apos;d tell a friend, then pause.
-                        </span>
-                      ) : dictation.error ? (
-                        dictation.error
-                      ) : dictation.limitReached ? (
-                        `Stopped at the ${IDEA_MAX_LENGTH}-character limit. Edit the text to tighten it up.`
-                      ) : dictation.stoppedForReview ? (
-                        "Stopped. Edit if you like, then press Enter to send."
-                      ) : (
-                        voiceNote || "Tap, talk, then pause. Your answer and UX brief start on their own."
-                      )}
-                    </p>
-                  </>
-                )}
-              </div>
-
-              {!voiceUnavailable && (
-                <div
-                  className="flex items-center gap-3 text-sm font-medium text-[var(--av-color-muted)]"
-                  aria-hidden="true"
-                >
-                  <span className="h-px flex-1 bg-[var(--av-color-border)]" />
-                  or type it
-                  <span className="h-px flex-1 bg-[var(--av-color-border)]" />
-                </div>
-              )}
-
-              <div>
-                <p className="mb-2 text-sm font-medium text-[var(--av-color-muted)]">
-                  Try an example
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {presets.map((preset) => (
-                    <Button
-                      key={preset.label}
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      className="min-w-0 !min-h-11 !justify-start !text-left !leading-snug"
-                      onClick={() => {
-                        dictation.cancel();
-                        setVoiceNote("");
-                        setIdea(preset.idea);
-                      }}
-                    >
-                      {preset.label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <form className="grid gap-4" onSubmit={generate}>
-                <TextArea
-                  label="Your idea or problem"
-                  placeholder={
-                    dictation.listening
-                      ? "Listening… your words appear here."
-                      : "I keep procrastinating on side projects. Or: an app that helps dog owners find trusted walkers."
-                  }
-                  hint={`${idea.length}/${IDEA_MAX_LENGTH} characters · Enter to send, Shift+Enter for a new line`}
-                  value={idea}
-                  onChange={(event) => setIdea(event.currentTarget.value)}
-                  // Like a search box: Enter sends, Shift+Enter adds a line, and IME composition is left alone.
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-                    event.preventDefault();
-                    event.currentTarget.form?.requestSubmit();
-                  }}
-                  // Speech rewrites the field as it listens, so typing waits until it stops.
-                  readOnly={dictation.listening}
-                  minLength={IDEA_MIN_LENGTH}
-                  maxLength={IDEA_MAX_LENGTH}
-                  required
-                  rows={3}
-                />
-                <SelectField
-                  label="Target platform"
-                  value={platform}
-                  onChange={(event) => setPlatform(event.currentTarget.value as UXPlatform)}
-                >
-                  {UX_PLATFORMS.map((option) => (
-                    <option key={option} value={option}>{option}</option>
-                  ))}
-                </SelectField>
-                {turnstileRequired && (
-                  <TurnstileChallenge
-                    key={turnstileGeneration}
-                    siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
-                    onToken={handleTurnstileToken}
-                  />
-                )}
-                <Button
-                  type="submit"
-                  size="lg"
-                  variant={hasFreshDraft || loading ? "primary" : "secondary"}
-                  loading={loading}
-                  disabled={turnstileRequired && !turnstileToken}
-                >
-                  Get answer &amp; UX brief
-                </Button>
-                <Button type="button" variant="ghost" onClick={loadSample}>
-                  Explore a sample brief
-                </Button>
-              </form>
-
-              {error && (
-                <div ref={errorRef} className="scroll-mt-24">
-                  <Alert tone="danger" title="Couldn't generate the brief">{error}</Alert>
-                </div>
-              )}
-              <p className="text-xs leading-relaxed text-[var(--av-color-muted)]">
-                What you enter is sent to OpenAI&apos;s API to create your answer and brief.
-                Describe situations in general terms and leave out names, health details, and
-                other private information. Answers are general guidance, not professional advice.
-                This free demo limits how many briefs can be generated each day.
-                {turnstileRequired &&
-                  " Cloudflare Turnstile verifies requests to help prevent automated abuse."}
-                {dictation.supported &&
-                  " Voice input is transcribed by your browser's speech service, which may process audio online."}
-              </p>
-            </div>
+            )}
           </div>
-        </aside>
         </div>
-
         <section
           ref={outputRef}
-          aria-label="UX architecture output"
-          className="@container/brief min-w-0 scroll-mt-24"
+          aria-label={brief?.source === "sample" ? "Sample UX brief" : "UX architecture output"}
+          className={`@container/brief ${styles.output}`}
+          tabIndex={-1}
         >
-          {!brief && !loading && (
-            <div className="h-full border-t border-[var(--av-color-border)]">
-              <div className="grid h-full min-h-80 content-center justify-items-center gap-4 py-8 text-center">
-                <div className="flex items-end justify-center pb-2" aria-hidden="true">
-                  {previewTiles.map(({ label, Icon, tint, pose }) => (
-                    <div
-                      key={label}
-                      className={`grid w-20 justify-items-center gap-2 px-2 pb-3 pt-3.5 sm:w-24 ${pose}`}
-                    >
-                      <span className={`grid size-10 place-items-center rounded-full ${tint}`}>
-                        <Icon className="size-5" strokeWidth={1.75} />
-                      </span>
-                      <span className="text-[length:var(--type-size-caption)] font-semibold text-[var(--av-color-muted)]">{label}</span>
-                    </div>
-                  ))}
-                </div>
-                <h2 className="text-xl font-semibold text-[var(--av-color-ink)]">
-                  Your answer and brief start here
-                </h2>
-                <p className="max-w-md text-sm leading-relaxed text-[var(--av-color-muted)]">
-                  Ask about an idea or a problem, or explore the sample to see a quick answer,
-                  personas, a journey map, and interactive wireframe blueprints.
-                </p>
-              </div>
-            </div>
-          )}
+          {!brief && !loading && <BriefPreview onOpen={loadSample} buttonRef={sampleButtonRef} />}
 
           {loading && (
             <div className="h-full border-t border-[var(--av-color-border)]">
@@ -1407,9 +1124,14 @@ export function UXArchitectPage() {
           {brief && (
             <div className="grid gap-5">
               {brief.source === "sample" ? (
-                <Alert tone="warning" title="Sample preview">
-                  This is a fixed example, not AI-generated output or user research.
-                </Alert>
+                <div className={styles.sampleHeader}>
+                  <h2>Sample brief</h2>
+                  <button type="button" onClick={() => {
+                    setBrief(null);
+                    setNotice("");
+                    requestAnimationFrame(() => sampleButtonRef.current?.focus());
+                  }}>Close sample</button>
+                </div>
               ) : (
                 <Alert tone="info" title="Treat this as a starting hypothesis">
                   The answer is general guidance, not professional advice. Validate the audience,

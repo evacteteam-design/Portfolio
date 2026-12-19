@@ -1,5 +1,6 @@
 import { UXArchitectPage } from "@/components/UXArchitectPage";
 import { createPageMetadata } from "@/lib/seo";
+import { getVisitorLimit } from "@/lib/ux-architect-limits";
 
 export const metadata = createPageMetadata({
   title: "UX Architect - From Product Idea to UX Brief",
@@ -9,5 +10,5 @@ export const metadata = createPageMetadata({
 });
 
 export default function UXArchitectRoute() {
-  return <UXArchitectPage />;
+  return <UXArchitectPage visitorLimit={getVisitorLimit()} />;
 }

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 interface TurnstileOptions {
   sitekey: string;
+  size: "normal" | "compact";
   action: string;
   callback: (token: string) => void;
   "expired-callback": () => void;
@@ -24,9 +25,11 @@ declare global {
 
 export function TurnstileChallenge({
   siteKey,
+  verified,
   onToken,
 }: {
   siteKey: string;
+  verified: boolean;
   onToken: (token: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,8 +43,12 @@ export function TurnstileChallenge({
 
     const widgetId = turnstile.render(container, {
       sitekey: siteKey,
+      size: container.clientWidth < 300 ? "compact" : "normal",
       action: "ux_architect",
-      callback: onToken,
+      callback: token => {
+        setScriptFailed(false);
+        onToken(token);
+      },
       "expired-callback": () => onToken(""),
       "error-callback": () => {
         onToken("");
@@ -52,16 +59,8 @@ export function TurnstileChallenge({
     return () => turnstile.remove(widgetId);
   }, [onToken, scriptReady, siteKey]);
 
-  if (!siteKey) {
-    return (
-      <p role="alert" className="text-sm text-[var(--av-color-danger)]">
-        Security verification is not configured. Please try again later.
-      </p>
-    );
-  }
-
   return (
-    <div className="grid gap-2">
+    <div className="mb-4 grid min-w-0 gap-2">
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
@@ -76,8 +75,8 @@ export function TurnstileChallenge({
         <p role="alert" className="text-sm text-[var(--av-color-danger)]">
           Security verification couldn&apos;t load. Refresh the page and try again.
         </p>
-      ) : (
-        <p className="text-xs text-[var(--av-color-muted)]">
+      ) : !verified && (
+        <p className="text-sm text-[var(--av-color-muted)]">
           Complete the security check before generating a brief.
         </p>
       )}

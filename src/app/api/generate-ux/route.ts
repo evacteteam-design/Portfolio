@@ -25,7 +25,7 @@ export const maxDuration = 60;
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-const DEFAULT_OPENAI_MODEL = "gpt-5-mini";
+const DEFAULT_OPENAI_MODEL = "gpt-6.1-terra";
 const MAX_OUTPUT_TOKENS = 10_000;
 const PROVIDER_TIMEOUT_MS = 55_000;
 const TURNSTILE_TIMEOUT_MS = 5_000;
@@ -182,7 +182,10 @@ function describeSetupProblem(
   if (process.env.NODE_ENV !== "development") return undefined;
 
   if (failure.status === 401) {
-    return 'OpenAI rejected OPENAI_API_KEY. Paste a secret key that starts with "sk-" into .env.local, then restart the dev server.';
+    const reason = failure.code === "expired_secret_key"
+      ? "The local OpenAI key has expired."
+      : "OpenAI rejected the local key.";
+    return `${reason} Update OPENAI_API_KEY in .env.local and restart the dev server. Vercel settings only apply to deployments.`;
   }
   if (failure.code === "model_not_found") {
     return `OpenAI can't use the model "${model}". Set OPENAI_MODEL in .env.local to a model your account can access, then restart the dev server.`;
@@ -306,7 +309,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "You've used today's free generations. Please come back tomorrow, or explore the sample brief.",
+          "This network has reached its request limit for 24 hours. Try again later or explore the sample brief.",
       },
       { status: 429, headers: { "Retry-After": String(visitor.retryAfterSeconds) } },
     );
@@ -400,13 +403,14 @@ export async function POST(request: NextRequest) {
       isRecord(providerPayload) && isRecord(providerPayload.error) ? providerPayload.error : {};
     const errorType = typeof providerError.type === "string" ? providerError.type : undefined;
     const errorCode = typeof providerError.code === "string" ? providerError.code : undefined;
-    const errorMessage =
-      typeof providerError.message === "string" ? providerError.message.slice(0, 300) : undefined;
+    // Provider messages can echo credential fragments. Keep them out of production logs.
+    const errorMessage = process.env.NODE_ENV === "development" && typeof providerError.message === "string"
+      ? providerError.message.slice(0, 300).replace(/sk-[\w*-]+/g, "[redacted]")
+      : undefined;
     console.error("UX Architect: OpenAI API returned an error.", {
       status: providerResponse.status,
       type: errorType,
       code: errorCode,
-      message: errorMessage,
       model,
       requestId,
     });

@@ -75,11 +75,14 @@ function request({
   });
 }
 
-// Counts like the production Redis script does, and treats every other request as OpenAI.
+// Simulate Turnstile, the Redis counter and a successful OpenAI response.
 function mockUpstashAndOpenAI(options: { upstashStatus?: number } = {}) {
   const counters = new Map<string, number>();
+  const calls: string[] = [];
+  let model: string | undefined;
   let generations = 0;
   mock.method(globalThis, "fetch", async (input: string | URL | Request, init?: RequestInit) => {
+    calls.push(String(input));
     if (String(input) === "https://challenges.cloudflare.com/turnstile/v0/siteverify") {
       return Response.json({
         success: true,
@@ -97,9 +100,10 @@ function mockUpstashAndOpenAI(options: { upstashStatus?: number } = {}) {
       return Response.json({ result: [count, 86_400] });
     }
     generations += 1;
+    model = JSON.parse(String(init?.body)).model;
     return Response.json(completedOutput(brief()));
   });
-  return { counters, generations: () => generations };
+  return { calls, counters, model: () => model, generations: () => generations };
 }
 
 function brief() {
@@ -176,7 +180,7 @@ test("uses the documented OpenAI model and renders Responses API output as a val
   );
   assert.equal(typeof options?.body, "string");
   const body = JSON.parse(String(options?.body));
-  assert.equal(body.model, "gpt-5-mini");
+  assert.equal(body.model, "gpt-6.1-terra");
   assert.equal(body.max_output_tokens, 10_000);
   assert.equal(body.store, false);
   assert.deepEqual(body.reasoning, { effort: "medium" });
@@ -190,15 +194,45 @@ test("uses the documented OpenAI model and renders Responses API output as a val
   });
 });
 
-test("honors a configured OpenAI API model snapshot", async () => {
-  process.env.OPENAI_MODEL = " gpt-5-mini-2025-08-07 ";
+test("honors a configured OpenAI model override", async () => {
+  process.env.OPENAI_MODEL = " test-model-override ";
   const provider = mock.method(globalThis, "fetch", async () =>
     Response.json(completedOutput(brief())),
   );
 
   assert.equal((await POST(request())).status, 200);
   const options = provider.mock.calls[0].arguments[1];
-  assert.equal(JSON.parse(String(options?.body)).model, "gpt-5-mini-2025-08-07");
+  assert.equal(JSON.parse(String(options?.body)).model, "test-model-override");
+});
+
+test("a verified visitor can request 10 briefs from Terra and the 11th is blocked before generation", async () => {
+  setNodeEnv("production");
+  process.env.VERCEL = "1";
+  process.env.TURNSTILE_SECRET_KEY = "turnstile-test-secret";
+  process.env.TURNSTILE_ALLOWED_HOSTNAMES = "www.akhilvanga.com";
+  process.env.UPSTASH_REDIS_REST_URL = upstashUrl;
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+  process.env.UX_ARCHITECT_VISITOR_LIMIT = "10";
+  process.env.UX_ARCHITECT_DAILY_LIMIT = "15";
+  const services = mockUpstashAndOpenAI();
+  const ip = "192.0.2.45";
+  const response = await POST(request({ ip }));
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).result, brief());
+  assert.deepEqual(services.calls, [
+    upstashUrl,
+    "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+    upstashUrl,
+    "https://api.openai.com/v1/responses",
+  ]);
+  assert.equal(services.model(), "gpt-6.1-terra");
+  for (let attempt = 2; attempt <= 10; attempt++) {
+    assert.equal((await POST(request({ ip }))).status, 200);
+  }
+  const limited = await POST(request({ ip }));
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("Retry-After"), "86400");
+  assert.equal(services.generations(), 10);
 });
 
 test("returns a configuration error without contacting OpenAI when the key is missing", async () => {
@@ -269,6 +303,7 @@ test("distinguishes OpenAI quota exhaustion from a retryable rate limit", async 
 test("shows visitors a generic message when OpenAI rejects the key or the model", async () => {
   const rejections = [
     { status: 401, code: "invalid_api_key" },
+    { status: 401, code: "expired_secret_key" },
     { status: 404, code: "model_not_found" },
   ];
   for (const { status, code } of rejections) {
@@ -291,6 +326,7 @@ test("tells the developer what to fix when running the local dev server", async 
   setNodeEnv("development");
   const failures = [
     { status: 401, code: "invalid_api_key", message: /OPENAI_API_KEY/ },
+    { status: 401, code: "expired_secret_key", message: /local OpenAI key has expired.*OPENAI_API_KEY/ },
     { status: 404, code: "model_not_found", message: /OPENAI_MODEL/ },
     { status: 429, code: "insufficient_quota", message: /billing problem/ },
     {
@@ -313,7 +349,7 @@ test("tells the developer what to fix when running the local dev server", async 
     );
     const { error } = await (await POST(request())).json();
     assert.match(error, message);
-    if (status === 401) assert.doesNotMatch(error, /sk-proj/);
+    assert.doesNotMatch(error, /sk-proj/);
     provider.mock.restore();
   }
 });
@@ -406,7 +442,7 @@ test("limits each visitor without charging the shared budget for blocked request
   assert.equal((await POST(request({ ip }))).status, 200);
   const blocked = await POST(request({ ip }));
   assert.equal(blocked.status, 429);
-  assert.match((await blocked.json()).error, /today's free generations/);
+  assert.match((await blocked.json()).error, /network.*24 hours/);
   assert.ok(Number(blocked.headers.get("Retry-After")) > 0);
 
   assert.equal(services.generations(), 2);
@@ -489,22 +525,22 @@ test("ignores a limit setting that isn't a whole number instead of removing the 
   }
 });
 
-test("uses the stricter visitor and shared daily defaults", async () => {
+test("defaults to 10 attempts per visitor and 15 across the site", async () => {
   delete process.env.UX_ARCHITECT_DAILY_LIMIT;
   const visitor = await consumeVisitorLimit("openai-route-test-default-limit");
   const budget = await consumeDailyBudget();
-  assert.equal(visitor.limit, 3);
+  assert.equal(visitor.limit, 10);
   assert.equal(budget.limit, 15);
 });
 
-test("does not allow environment overrides to raise the stricter quota ceilings", async () => {
+test("does not allow environment overrides to raise the quota ceilings", async () => {
   setNodeEnv("production");
   process.env.UX_ARCHITECT_ALLOW_MEMORY_STORE = "1";
-  process.env.UX_ARCHITECT_VISITOR_LIMIT = "10";
+  process.env.UX_ARCHITECT_VISITOR_LIMIT = "100";
   process.env.UX_ARCHITECT_DAILY_LIMIT = "360";
   const visitor = await consumeVisitorLimit("openai-route-test-raised-limit");
   const budget = await consumeDailyBudget();
-  assert.equal(visitor.limit, 3);
+  assert.equal(visitor.limit, 10);
   assert.equal(budget.limit, 15);
 });
 
