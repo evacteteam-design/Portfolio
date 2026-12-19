@@ -147,8 +147,10 @@
   --type-size-72: 4.5rem;
   --type-size-96: 6rem;
   --type-size-section: clamp(2rem, 3.8vw, 3.375rem);
+  --type-size-heading: clamp(1.25rem, 1.55vw, 1.5rem);
+  --type-size-prose: clamp(1rem, 1.18vw, 1.1875rem);
+  --type-size-meta: clamp(.9rem, 1vw, 1rem);
   --type-size-portfolio-hero: clamp(2.4rem, 10.5vw, 9.5rem);
-  --type-size-contact: clamp(2rem, 5vw, 4rem);
   --type-size-study-metric-sm: 1.8rem;
   --type-size-catalog-hero: clamp(1.75rem, 8vw, 2.8rem);
   --type-size-catalog-title: clamp(2.8rem, 7vw, 5.5rem);
@@ -252,7 +254,31 @@ body {
   }
 }
 .home-intro aside .font-detail, .home-intro .hero-anim-1 p:nth-child(2) { color: #b1e0ff; }
-:is(.home-section-light, .home-section-blue, .home-section-faq) h2 { text-wrap: balance; }
+.home-title, .home-heading, .home-copy, .home-detail {
+  font-family: var(--type-primary);
+}
+.home-title {
+  font-size: var(--type-size-section);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  text-wrap: balance;
+}
+.home-heading {
+  font-size: var(--type-size-heading);
+  font-weight: 600;
+  line-height: 1.32;
+  letter-spacing: -.015em;
+}
+.home-copy {
+  font-size: var(--type-size-prose);
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.home-detail {
+  font-size: var(--type-size-meta);
+  line-height: 1.5;
+}
 .home-section-work {
   /* Meet the bottom of the fixed nav without leaving a strip of the hero. */
   scroll-margin-top: 3.5rem;

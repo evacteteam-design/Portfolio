@@ -65,8 +65,15 @@ export interface QuickAnswer {
   steps: [AdviceStep, AdviceStep, AdviceStep];
 }
 
+export interface ValidationPlan {
+  assumption: string;
+  experiment: string;
+  decision: string;
+}
+
 export interface UXArchitectureResponse {
   quickAnswer: QuickAnswer;
+  validation: ValidationPlan;
   projectTitle: string;
   valueProposition: string;
   researchNote: string;
@@ -78,10 +85,11 @@ export interface UXArchitectureResponse {
 // Shared by the generation prompt, server normalization, and validation so all three agree.
 export const UX_TEXT_LIMITS: {
   brief: Record<
-    Exclude<keyof UXArchitectureResponse, "quickAnswer" | "personas" | "journey" | "wireframes">,
+    Exclude<keyof UXArchitectureResponse, "quickAnswer" | "validation" | "personas" | "journey" | "wireframes">,
     number
   >;
   quickAnswer: Record<Exclude<keyof QuickAnswer, "steps">, number>;
+  validation: Record<keyof ValidationPlan, number>;
   adviceStep: Record<keyof AdviceStep, number>;
   persona: Record<keyof UserPersona, number>;
   journeyStage: Record<keyof JourneyStage, number>;
@@ -90,6 +98,7 @@ export const UX_TEXT_LIMITS: {
 } = {
   brief: { projectTitle: 100, valueProposition: 240, researchNote: 240 },
   quickAnswer: { answer: 420 },
+  validation: { assumption: 160, experiment: 220, decision: 220 },
   adviceStep: { title: 80, detail: 240 },
   persona: {
     archetype: 80,
@@ -145,13 +154,18 @@ function isAdviceStep(value: unknown): value is AdviceStep {
   return isRecord(value) && hasTextFields(value, UX_TEXT_LIMITS.adviceStep);
 }
 
+function distinct(labels: string[]) {
+  return new Set(labels.map(label => label.trim().toLowerCase().replace(/\s+/g, " "))).size === labels.length;
+}
+
 function isQuickAnswer(value: unknown): value is QuickAnswer {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.quickAnswer) &&
     Array.isArray(value.steps) &&
     value.steps.length === UX_COUNTS.adviceSteps &&
-    value.steps.every(isAdviceStep)
+    value.steps.every(isAdviceStep) &&
+    distinct(value.steps.map(step => step.title))
   );
 }
 
@@ -188,15 +202,20 @@ export function isUXArchitectureResponse(
   return (
     isRecord(value) &&
     isQuickAnswer(value.quickAnswer) &&
+    isRecord(value.validation) &&
+    hasTextFields(value.validation, UX_TEXT_LIMITS.validation) &&
     hasTextFields(value, UX_TEXT_LIMITS.brief) &&
     Array.isArray(value.personas) &&
     value.personas.length === UX_COUNTS.personas &&
     value.personas.every(isPersona) &&
+    distinct(value.personas.map(persona => persona.archetype)) &&
     Array.isArray(value.journey) &&
     value.journey.length === UX_COUNTS.journeyStages &&
     value.journey.every(isJourneyStage) &&
+    distinct(value.journey.map(stage => stage.stageName)) &&
     Array.isArray(value.wireframes) &&
     value.wireframes.length === UX_COUNTS.screens &&
-    value.wireframes.every(isWireframeScreen)
+    value.wireframes.every(isWireframeScreen) &&
+    distinct(value.wireframes.map(screen => screen.screenName))
   );
 }

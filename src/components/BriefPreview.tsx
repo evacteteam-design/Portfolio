@@ -7,7 +7,7 @@ const wash = "#e0f1fc";
 
 function Phone({ x, y, children }: { x: number; y: number; children: React.ReactNode }) {
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-phone="" transform={`translate(${x} ${y})`}>
       <rect width="128" height="232" rx="18" fill="white" stroke={ink} strokeWidth="2" />
       <path d="M51 10h26M47 222h34" strokeWidth="3" />
       {children}
@@ -26,7 +26,7 @@ function Profile({ x, y, size }: { x: number; y: number; size: number }) {
 }
 
 // A small wireflow for the same three screens visitors can inspect in the sample.
-function SampleScreens() {
+export function SampleScreens() {
   return (
     <svg viewBox="0 0 544 310" fill="none" stroke={ink} strokeWidth="1.6"
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={styles.screens}>

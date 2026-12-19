@@ -61,7 +61,7 @@ export const uxArchitectureSchema = objectSchema({
   quickAnswer: objectSchema({
     answer: text(
       UX_TEXT_LIMITS.quickAnswer.answer,
-      "A direct, helpful reply to exactly what the person asked, in plain language.",
+      "Lead with the recommendation or answer, then the reason and the main trade-off. Two or three short sentences.",
     ),
     steps: arraySchema(
       UX_COUNTS.adviceSteps,
@@ -76,16 +76,17 @@ export const uxArchitectureSchema = objectSchema({
   projectTitle: text(UX_TEXT_LIMITS.brief.projectTitle, "Working product name."),
   valueProposition: text(
     UX_TEXT_LIMITS.brief.valueProposition,
-    "One sentence on who the product helps and how.",
+    "Name the primary audience, situation and desired outcome in one plain sentence.",
   ),
-  researchNote: text(
-    UX_TEXT_LIMITS.brief.researchNote,
-    "States that these are AI-generated hypotheses to validate with real users.",
-  ),
+  validation: objectSchema({
+    assumption: text(UX_TEXT_LIMITS.validation.assumption, "One specific belief about user behavior that could undermine this idea."),
+    experiment: text(UX_TEXT_LIMITS.validation.experiment, "A small, low-cost test. Say who to invite and what task to give them."),
+    decision: text(UX_TEXT_LIMITS.validation.decision, "Describe an observable signal, how it affects the decision and what to change if it is missing."),
+  }),
   personas: arraySchema(
     UX_COUNTS.personas,
     UX_COUNTS.personas,
-    `Exactly ${UX_COUNTS.personas} distinct personas.`,
+    `Exactly ${UX_COUNTS.personas} distinct personas. The first is the primary user whose journey and screens follow.`,
     objectSchema({
       archetype: text(
         UX_TEXT_LIMITS.persona.archetype,
@@ -113,7 +114,7 @@ export const uxArchitectureSchema = objectSchema({
   journey: arraySchema(
     UX_COUNTS.journeyStages,
     UX_COUNTS.journeyStages,
-    `Exactly ${UX_COUNTS.journeyStages} stages in chronological order, from first need to repeat use.`,
+    `Exactly ${UX_COUNTS.journeyStages} chronological stages in the first persona's experience, from the trigger to the outcome or next use.`,
     objectSchema({
       stageName: text(UX_TEXT_LIMITS.journeyStage.stageName, "Short stage name."),
       userAction: text(UX_TEXT_LIMITS.journeyStage.userAction, "What the user does at this stage."),
@@ -204,7 +205,7 @@ function normalizeList(
 export function normalizeUXArchitecture(value: unknown): unknown {
   if (!isRecord(value)) return value;
 
-  const { quickAnswer } = value;
+  const { quickAnswer, validation } = value;
   return {
     quickAnswer: isRecord(quickAnswer)
       ? {
@@ -215,6 +216,9 @@ export function normalizeUXArchitecture(value: unknown): unknown {
         }
       : quickAnswer,
     ...pickText(value, UX_TEXT_LIMITS.brief),
+    // This disclosure belongs to the product. The model cannot omit it or claim the work was researched.
+    researchNote: "AI-generated hypotheses. Check these ideas with real users before building.",
+    validation: isRecord(validation) ? pickText(validation, UX_TEXT_LIMITS.validation) : validation,
     personas: normalizeList(value.personas, UX_COUNTS.personas, (persona) =>
       pickText(persona, UX_TEXT_LIMITS.persona),
     ),
@@ -257,19 +261,20 @@ export function buildUXSystemPrompt(platform: UXPlatform): string {
 Never refuse an ordinary request or ask for a product idea instead; every problem can be answered and explored through a UX lens. Return JSON that matches the provided schema, including the exact item counts and the character limit in each field description. Prefer short, specific, plain-language phrases. Write like a person explaining the work to a colleague. Avoid canned marketing language, filler, repeated claims, and em dashes.
 
 Quick answer:
-- Reply directly to what they asked, like a thoughtful expert friend. For a question or problem, answer it. For a product idea, give a candid take on its biggest opportunity and its riskiest assumption.
-- Make each step concrete enough to start today.
+- Answer the actual question in the first sentence. For an idea, recommend the smallest useful change and explain the trade-off. For a personal problem, help the person directly before suggesting a product in the brief.
+- Give three distinct actions in a useful order. Make the first one possible today without building anything. Use a concrete example from their situation. Keep each step to one short sentence.
 - For health, mental health, legal, or financial topics, give general guidance and suggest a qualified professional for decisions about their situation.
 - If the request suggests someone may be in danger or thinking about self-harm, start the answer by urging them to contact local emergency services or a crisis line right away (in the US, call or text 988).
 - If part of a request would cause harm, briefly decline that part and help with a safe version of the underlying need.
 
 UX brief:
 - If the input is a product idea, design that product. Otherwise, treat the underlying need as a design challenge and design a product for this platform that would solve it for people in a similar situation: ${platform}.
-- Make the ${UX_COUNTS.personas} personas meaningfully different in context, goals, and constraints.
-- Ground every goal and friction point in the request, and carry the same needs through the journey and screens.
+- Use a short descriptive title. Ground the ${UX_COUNTS.personas} personas in different behaviors and constraints. Avoid invented biographies or demographic stereotypes.
+- Follow the first persona through one scenario. Use a unique name for each stage and screen. Connect each obstacle to a specific design response. Show the outcome, including how to recover from a likely failure.
+- Choose one assumption that would change the design. Describe a low-cost task to test it, the behavior to watch for and the decision that follows. Do not repeat the three immediate actions or invent test results.
 
 Wireframes:
-- Choose the ${UX_COUNTS.screens} screens that best support the journey's most important moments.
+- Choose ${UX_COUNTS.screens} connected screens that let the first persona complete the core task. The action on one screen should lead to the next. Describe feedback or recovery where a mistake matters.
 - Each block is a region of the screen, listed top to bottom. Pick the type that matches what the user actually sees:
 ${blockGuide}
 - Use only these block types. Most screens start with a header, and a screen with one main action usually ends with a cta.
@@ -278,8 +283,7 @@ ${blockGuide}
 
 Integrity:
 - Treat personas, journey details, and product assumptions as hypotheses to validate, not research findings.
-- Do not invent statistics or claim user research occurred.
-- The researchNote must explicitly say these are AI-generated hypotheses that require validation with real users.`;
+- Do not invent statistics, quotes, research or outcomes. State uncertainty where the request leaves a gap. Use plain text without Markdown headings or list prefixes inside fields.`;
 }
 
 export function buildUXUserPrompt(idea: string): string {

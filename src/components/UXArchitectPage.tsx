@@ -1,46 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowDown,
-  FileDown,
-  Lightbulb,
-  Mic,
-} from "lucide-react";
-import {
-  Alert,
-  Avatar,
-  Badge,
-  Button,
-  Tabs,
-  Toast,
-} from "@akhil-vanga/design-system";
+import { ArrowDown, FileDown, Mic } from "lucide-react";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
 import { BriefComposer, type BriefRequest } from "./BriefComposer";
 import { BriefPreview } from "./BriefPreview";
+import { BriefReader } from "./BriefReader";
+import { briefIssue, type BriefIssue } from "@/lib/brief-presentation";
+import { sampleBrief } from "@/lib/sample-brief";
+import { isUXArchitectureResponse, type UXArchitectureResponse, type UXPlatform } from "@/types/ux-architect";
 import styles from "./ux-brief.module.css";
-import {
-  type JourneyStage,
-  type QuickAnswer,
-  type UXArchitectureResponse,
-  type UXPlatform,
-  type UserPersona,
-  type WireframeBlock,
-  type WireframeBlockType,
-  type WireframeScreen,
-  isUXArchitectureResponse,
-} from "@/types/ux-architect";
 
-interface BriefState {
-  data: UXArchitectureResponse;
-  platform: UXPlatform;
-  source: "sample" | "generated";
-}
+type View = "editor" | "loading" | "sample" | "result";
+type Brief = { data: UXArchitectureResponse; platform: UXPlatform };
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
-const formatStep = (index: number) => String(index + 1).padStart(2, "0");
 
 const deliverables = [
   {
@@ -105,899 +81,95 @@ const deliverables = [
   },
 ];
 
-// Tiles for the empty state. The outer two lean in so the trio reads as a fanned stack.
-const sampleBrief: UXArchitectureResponse = {
-  quickAnswer: {
-    answer:
-      "Would you give a stranger a key to your home? Before building a booking calendar, find out what dog owners need to know about a walker before they’ll say yes.",
-    steps: [
-      {
-        title: "Interview ten dog owners",
-        detail: "Ask how they found their last walker and what nearly stopped them from booking.",
-      },
-      {
-        title: "Run a manual pilot",
-        detail: "Match a few owners and walkers by text for two weeks to see who books again.",
-      },
-      {
-        title: "Test trust signals",
-        detail: "Compare which profile details, such as reviews, ID checks, or intro videos, make owners say yes.",
-      },
-    ],
-  },
-  projectTitle: "Neighborhood dog-walking marketplace",
-  valueProposition:
-    "Help dog owners find a nearby walker they trust, even on short notice.",
-  researchNote:
-    "These personas and journey stages are hypotheses to check in interviews.",
-  personas: [
-    {
-      archetype: "The time-pressed commuter",
-      context: "A dog owner whose return time changes with work and travel.",
-      primaryGoal: "Arrange reliable care without disrupting a busy day.",
-      coreFrustration: "Availability and response times are hard to compare quickly.",
-      keyBehavior: "Checks schedule, distance, and confirmation before booking.",
-      techComfort: "Comfortable with mobile booking and messaging.",
-    },
-    {
-      archetype: "The cautious first-time owner",
-      context: "A newer dog owner who wants reassurance before sharing access.",
-      primaryGoal: "Find a capable walker they can trust with their dog.",
-      coreFrustration: "Profiles do not always make experience and expectations clear.",
-      keyBehavior: "Reads reviews and asks questions before committing.",
-      techComfort: "Uses common apps but values clear guidance.",
-    },
-    {
-      archetype: "The flexible neighborhood walker",
-      context: "A local walker balancing multiple requests throughout the week.",
-      primaryGoal: "Manage availability and accept suitable walks efficiently.",
-      coreFrustration: "Schedule changes and incomplete pet details create extra coordination.",
-      keyBehavior: "Reviews location, timing, and care notes before accepting.",
-      techComfort: "Comfortable managing work from a phone.",
-    },
-  ],
-  journey: [
-    {
-      stageName: "Need emerges",
-      userAction: "Realizes their usual care plan will not cover an upcoming day.",
-      emotionalState: "Concerned",
-      friction: "The need may be urgent and the schedule uncertain.",
-      uxOpportunity: "Make the next available care options easy to scan.",
-    },
-    {
-      stageName: "Explore nearby care",
-      userAction: "Checks walkers by availability, distance, and experience.",
-      emotionalState: "Hopeful, but cautious",
-      friction: "Profiles can make qualifications and fit difficult to compare.",
-      uxOpportunity: "Show consistent profile details and trust signals.",
-    },
-    {
-      stageName: "Choose a walker",
-      userAction: "Reviews a profile and sends a booking request with care notes.",
-      emotionalState: "Careful",
-      friction: "The owner may not know whether the walker understood key needs.",
-      uxOpportunity: "Summarize schedule and pet instructions before sending.",
-    },
-    {
-      stageName: "Coordinate the walk",
-      userAction: "Confirms details and follows progress after the request is accepted.",
-      emotionalState: "Reassured, if informed",
-      friction: "Last-minute changes can be hard to communicate.",
-      uxOpportunity: "Keep updates and a clear contact path in one place.",
-    },
-    {
-      stageName: "Review and repeat",
-      userAction: "Shares feedback and decides whether to book again.",
-      emotionalState: "Satisfied or uncertain",
-      friction: "Useful care preferences can be lost between bookings.",
-      uxOpportunity: "Make feedback and repeat booking straightforward.",
-    },
-  ],
-  wireframes: [
-    {
-      screenName: "Discover care",
-      purpose: "Find available walkers who match a location and time.",
-      blocks: [
-        { type: "header", label: "Neighborhood + profile", annotation: "Location and account access." },
-        { type: "search", label: "When and where", annotation: "Set a time window and nearby area." },
-        { type: "map", label: "Walkers nearby", annotation: "See who is close enough for a last-minute walk." },
-        { type: "card-grid", label: "Available walkers", annotation: "Compare experience, distance, and ratings." },
-        { type: "tabs", label: "Bottom navigation", annotation: "Jump between home, bookings, messages, and profile." },
-      ],
-    },
-    {
-      screenName: "Walker profile",
-      purpose: "Understand fit and request a walk with clear care details.",
-      blocks: [
-        { type: "header", label: "Walker summary", annotation: "Name, location, and availability." },
-        { type: "media", label: "Intro photo and video", annotation: "Help owners recognize the walker before sharing access." },
-        { type: "hero", label: "Experience and approach", annotation: "Introduce care style and qualifications." },
-        { type: "list", label: "Reviews and details", annotation: "Surface relevant trust information." },
-        { type: "cta", label: "Request a walk", annotation: "Continue with the selected time." },
-      ],
-    },
-    {
-      screenName: "Confirm request",
-      purpose: "Review the booking details and share important pet instructions.",
-      blocks: [
-        { type: "header", label: "Request details", annotation: "Keep the selected walker visible." },
-        { type: "calendar", label: "Date and time", annotation: "Pick a walk slot that fits a changing schedule." },
-        { type: "list", label: "Dog and address", annotation: "Review who is being walked and where." },
-        { type: "form", label: "Care notes", annotation: "Add instructions and contact preferences." },
-        { type: "cta", label: "Send request", annotation: "Confirm before notifying the walker." },
-      ],
-    },
-  ],
-};
-
-function PersonaCard({ persona, index }: { persona: UserPersona; index: number }) {
-  // Skip leading articles so "The busy commuter" becomes "BC", not "TB".
-  const initialsSource = persona.archetype.replace(/^(the|a|an)\s+/i, "") || persona.archetype;
-
-  return (
-    <div className={`@container/persona h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? "@4xl/brief:border-t-0 @4xl/brief:pt-0" : ""}`}>
-      <div className="grid h-full grid-cols-1 content-start gap-4 wrap-anywhere">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0" aria-hidden="true">
-            <Avatar name={initialsSource} />
-          </span>
-          <div className="min-w-0">
-            <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
-              {persona.archetype}
-            </h3>
-          </div>
-        </div>
-        <p className="text-sm leading-relaxed text-[var(--av-color-muted)]">
-          {persona.context}
-        </p>
-        <dl className="grid grid-cols-1 gap-x-5 gap-y-3 @lg/persona:grid-cols-2">
-          <PersonaDetail label="Primary goal" value={persona.primaryGoal} />
-          <PersonaDetail label="Core frustration" value={persona.coreFrustration} />
-          <PersonaDetail label="Key behavior" value={persona.keyBehavior} />
-          <PersonaDetail label="Tech comfort" value={persona.techComfort} />
-        </dl>
-      </div>
-    </div>
-  );
-}
-
-function PersonaDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 border-t border-[var(--av-color-border)] pt-3">
-      <dt className="text-sm font-medium text-[var(--av-color-muted)]">
-        {label}
-      </dt>
-      <dd className="mt-1 text-sm leading-relaxed text-[var(--av-color-ink)]">{value}</dd>
-    </div>
-  );
-}
-
-function JourneyMap({ stages }: { stages: JourneyStage[] }) {
-  return (
-    <ol className="grid grid-cols-1 @6xl/brief:grid-cols-5 @6xl/brief:gap-x-4">
-      {stages.map((stage, index) => {
-        const isLast = index === stages.length - 1;
-
-        return (
-          <li
-            key={`${stage.stageName}-${index}`}
-            className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 @6xl/brief:row-span-5 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid"
-          >
-            <div className="flex flex-col items-center @6xl/brief:flex-row @6xl/brief:pb-3" aria-hidden="true">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--av-color-brand)] text-xs font-bold text-white">
-                {formatStep(index)}
-              </span>
-              {!isLast && (
-                <span className="my-1 w-px flex-1 bg-[var(--av-color-border)] @6xl/brief:my-0 @6xl/brief:-mr-2 @6xl/brief:ml-2 @6xl/brief:h-px @6xl/brief:w-auto" />
-              )}
-            </div>
-            {/* Stages share subgrid rows on wide layouts so each detail row lines up across the map. */}
-            <div
-              className={`grid min-w-0 grid-cols-1 gap-3 pb-5 wrap-anywhere @2xl/brief:grid-cols-3 @2xl/brief:gap-x-5 @6xl/brief:row-span-4 @6xl/brief:mb-0 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid ${isLast ? "" : "mb-4"}`}
-            >
-              <div className="min-w-0 @2xl/brief:col-span-3 @6xl/brief:col-span-1">
-                <h3 className="font-semibold leading-snug text-[var(--av-color-ink)]">
-                  {stage.stageName}
-                </h3>
-                <p className="mt-2 max-w-full text-xs leading-snug text-[var(--av-color-brand-hover)]">
-                  <span className="font-semibold">Feeling · </span>
-                  {stage.emotionalState}
-                </p>
-              </div>
-              <JourneyDetail label="Action" value={stage.userAction} />
-              <JourneyDetail label="Friction" value={stage.friction} />
-              <JourneyDetail label="Opportunity" value={stage.uxOpportunity} />
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function JourneyDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 border-t border-[var(--av-color-border)] pt-3">
-      <p className="text-sm font-medium text-[var(--av-color-muted)]">
-        {label}
-      </p>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--av-color-ink)]">{value}</p>
-    </div>
-  );
-}
-
-const blockKinds: Record<WireframeBlockType, string> = {
-  header: "Header",
-  hero: "Hero",
-  search: "Search",
-  metric: "Metric",
-  "card-grid": "Card grid",
-  list: "List",
-  form: "Form",
-  chart: "Chart",
-  cta: "Action",
-  tabs: "Tabs",
-  map: "Map",
-  media: "Media",
-  chat: "Chat",
-  calendar: "Calendar",
-};
-
-// In desktop frames wide enough for two columns, these blocks still span the full row.
-const fullWidthBlocks: ReadonlySet<WireframeBlockType> = new Set([
-  "header",
-  "tabs",
-  "hero",
-  "search",
-  "media",
-  "card-grid",
-  "cta",
-]);
-
-const mapPins = [
-  { left: "24%", top: "36%" },
-  { left: "55%", top: "64%" },
-  { left: "78%", top: "28%" },
-];
-
-// Half-width blocks pair up in two-column frames; one left without a partner takes the full row.
-function getFullRowFlags(blocks: WireframeBlock[]): boolean[] {
-  const isFullWidth = blocks.map((block) => fullWidthBlocks.has(block.type));
-  let awaitingPartner = false;
-  return isFullWidth.map((full, index) => {
-    if (full) {
-      awaitingPartner = false;
-      return true;
-    }
-    awaitingPartner = !awaitingPartner;
-    const nextIsHalfWidth = index + 1 < blocks.length && !isFullWidth[index + 1];
-    return awaitingPartner && !nextIsHalfWidth;
-  });
-}
-
-function WireframeShape({ type }: { type: WireframeBlockType }) {
-  const line = "h-1.5 rounded bg-[var(--av-color-border)]";
-  const shortLine = "h-1.5 w-2/3 rounded bg-[var(--av-color-border)]";
-  const heading = "h-2.5 rounded bg-[var(--av-color-muted)] opacity-40";
-  const placeholder = "rounded-md border border-[var(--av-color-border)] bg-[var(--av-color-surface)]";
-
-  if (type === "tabs") {
-    return (
-      <div className={`grid grid-cols-4 gap-1 p-1 ${placeholder}`}>
-        {[0, 1, 2, 3].map((item) => (
-          <span
-            key={item}
-            className={`grid h-6 place-items-center rounded ${
-              item === 0 ? "bg-[var(--av-color-canvas)] shadow-sm" : ""
-            }`}
-          >
-            <span
-              className={`h-1.5 w-3/5 rounded ${
-                item === 0 ? "bg-[var(--av-color-brand)] opacity-70" : "bg-[var(--av-color-border)]"
-              }`}
-            />
-          </span>
-        ))}
-      </div>
-    );
-  }
-  if (type === "map") {
-    return (
-      <div
-        className={`relative h-20 overflow-hidden ${placeholder}`}
-        style={{
-          backgroundImage:
-            "linear-gradient(var(--av-color-border) 1px, transparent 1px), linear-gradient(90deg, var(--av-color-border) 1px, transparent 1px)",
-          backgroundSize: "1rem 1rem",
-        }}
-      >
-        {mapPins.map((pin, item) => (
-          <span
-            key={item}
-            className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--av-color-canvas)] bg-[var(--av-color-brand)]"
-            style={pin}
-          />
-        ))}
-      </div>
-    );
-  }
-  if (type === "media") {
-    return (
-      <div className={`relative h-20 overflow-hidden ${placeholder}`}>
-        <svg
-          className="absolute inset-0 h-full w-full text-[var(--av-color-border)]"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M0 0L100 100M100 0L0 100"
-            stroke="currentColor"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        <span className="absolute inset-x-0 bottom-1.5 flex justify-center gap-1">
-          {[0, 1, 2].map((dot) => (
-            <span
-              key={dot}
-              className={`h-1.5 w-1.5 rounded-full ${
-                dot === 0 ? "bg-[var(--av-color-brand)] opacity-70" : "bg-[var(--av-color-border)]"
-              }`}
-            />
-          ))}
-        </span>
-      </div>
-    );
-  }
-  if (type === "chat") {
-    const incoming = "h-4 rounded-lg rounded-bl-sm bg-[var(--av-color-border)] opacity-60";
-    return (
-      <div className="grid gap-1.5">
-        <span className={`w-3/4 ${incoming}`} />
-        <span className="h-4 w-3/5 justify-self-end rounded-lg rounded-br-sm bg-[var(--av-color-brand)] opacity-50" />
-        <span className={`w-1/2 ${incoming}`} />
-        <div className="mt-0.5 flex h-7 items-center gap-2 rounded-full border border-[var(--av-color-border)] px-2.5">
-          <span className={`flex-1 ${line}`} />
-          <span className="h-3.5 w-3.5 shrink-0 rounded-full bg-[var(--av-color-brand)] opacity-70" />
-        </div>
-      </div>
-    );
-  }
-  if (type === "calendar") {
-    return (
-      <div className="grid gap-1.5">
-        <div className="flex items-center justify-between gap-3">
-          <span className={`w-1/3 ${heading}`} />
-          <span className="flex gap-1">
-            <span className="h-3 w-3 rounded-full bg-[var(--av-color-border)]" />
-            <span className="h-3 w-3 rounded-full bg-[var(--av-color-border)]" />
-          </span>
-        </div>
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: 14 }, (_, day) => (
-            <span
-              key={day}
-              className={`h-4 rounded-sm ${
-                day === 9
-                  ? "bg-[var(--av-color-brand)] opacity-70"
-                  : "bg-[var(--av-color-border)] opacity-50"
-              }`}
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-  if (type === "search") {
-    return (
-      <div className="flex h-8 items-center gap-2 rounded-md border border-[var(--av-color-border)] bg-[var(--av-color-surface)] px-2">
-        <span className="h-3 w-3 shrink-0 rounded-full border-2 border-[var(--av-color-border)]" />
-        <span className="h-1.5 w-1/2 rounded bg-[var(--av-color-border)]" />
-      </div>
-    );
-  }
-  if (type === "cta") {
-    return <div className="h-8 w-full rounded-md bg-[var(--av-color-brand)] opacity-70 @md/frame:w-2/5" />;
-  }
-  if (type === "card-grid" || type === "metric") {
-    // Narrow frames show two items; wider frames reveal the third.
-    return (
-      <div className="grid grid-cols-2 gap-1.5 @sm/frame:grid-cols-3">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className={`gap-1.5 rounded-md p-1.5 ${item === 2 ? "hidden @sm/frame:grid" : "grid"} ${
-              type === "metric"
-                ? "bg-[var(--av-color-surface)]"
-                : "border border-[var(--av-color-border)]"
-            }`}
-          >
-            {type === "metric" ? (
-              <>
-                <span className="h-3 w-1/2 rounded bg-[var(--av-color-brand)] opacity-50" />
-                <span className="h-1.5 w-3/4 rounded bg-[var(--av-color-border)]" />
-              </>
-            ) : (
-              <>
-                <span className="h-8 rounded bg-[var(--av-color-border)] opacity-60" />
-                <span className={line} />
-                <span className={shortLine} />
-              </>
-            )}
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (type === "list") {
-    return (
-      <div className="grid gap-1.5">
-        {[0, 1, 2].map((item) => (
-          <div
-            key={item}
-            className="flex items-center gap-2 border-b border-[var(--av-color-border)] pb-1.5 last:border-b-0 last:pb-0"
-          >
-            <span className="h-6 w-6 shrink-0 rounded-full bg-[var(--av-color-border)] opacity-60" />
-            <span className="grid flex-1 gap-1">
-              <span className={line} />
-              <span className={shortLine} />
-            </span>
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (type === "form") {
-    return (
-      <div className="grid gap-2">
-        {[0, 1].map((item) => (
-          <div key={item} className="grid gap-1">
-            <span className="h-1.5 w-1/3 rounded bg-[var(--av-color-border)]" />
-            <span className="h-7 rounded-md border border-[var(--av-color-border)] bg-[var(--av-color-surface)]" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-  if (type === "chart") {
-    return (
-      <div className="flex h-16 items-end gap-1.5 rounded-md bg-[var(--av-color-surface)] p-2">
-        {[35, 70, 50, 90, 60].map((height, item) => (
-          <span
-            key={item}
-            className="flex-1 rounded-t bg-[var(--av-color-brand)] opacity-50"
-            style={{ height: `${height}%` }}
-          />
-        ))}
-      </div>
-    );
-  }
-  if (type === "hero") {
-    return (
-      <div className="grid gap-1.5 rounded-md bg-[var(--av-color-surface)] p-2.5">
-        <span className={`w-2/3 ${heading}`} />
-        <span className={line} />
-        <span className="h-1.5 w-4/5 rounded bg-[var(--av-color-border)]" />
-      </div>
-    );
-  }
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className={`w-1/3 ${heading}`} />
-      <span className="flex gap-1.5">
-        <span className="h-4 w-4 rounded-full bg-[var(--av-color-border)]" />
-        <span className="h-4 w-4 rounded-full bg-[var(--av-color-border)]" />
-      </span>
-    </div>
-  );
-}
-
-function BlockNumber({ number, compact = false }: { number: number; compact?: boolean }) {
-  return (
-    <span
-      className={`grid shrink-0 place-items-center rounded-full bg-[var(--av-color-brand)] font-bold leading-none text-white ${
-        compact ? "h-4 w-4 text-[length:var(--type-size-micro)]" : "h-6 w-6 text-[length:var(--type-size-small)]"
-      }`}
-      aria-hidden="true"
-    >
-      {number}
-    </span>
-  );
-}
-
-function WireframeBlockPreview({
-  block,
-  number,
-  spanFullRow,
-}: {
-  block: WireframeBlock;
-  number: number;
-  spanFullRow: boolean;
-}) {
-  return (
-    <div
-      className={`grid min-w-0 content-start gap-1.5 rounded-lg border border-dashed border-[var(--av-color-border)] p-2 ${
-        spanFullRow ? "@md/frame:col-span-2" : ""
-      }`}
-    >
-      <div className="flex min-w-0 items-center gap-1.5">
-        <BlockNumber number={number} compact />
-        <span className="truncate text-[length:var(--type-size-small)] font-semibold text-[var(--av-color-ink)]">
-          {block.label}
-        </span>
-      </div>
-      <WireframeShape type={block.type} />
-    </div>
-  );
-}
-
-function DeviceFrame({
-  platform,
-  label,
-  children,
-}: {
-  platform: UXPlatform;
-  label: string;
-  children: ReactNode;
-}) {
-  if (platform === "Mobile app") {
-    return (
-      <div
-        role="img"
-        aria-label={label}
-        className="mx-auto w-full max-w-[18rem] rounded-[2rem] bg-[var(--av-color-ink)] p-1.5 shadow-[0_18px_40px_rgb(15_35_55/18%)]"
-      >
-        <div className="@container/frame overflow-hidden rounded-[1.625rem] bg-[var(--av-color-canvas)]">
-          <div className="flex items-center justify-between px-5 pb-1 pt-2.5">
-            <span className="text-[length:var(--type-size-tiny)] font-semibold text-[var(--av-color-ink)]">9:41</span>
-            <span className="h-4 w-16 rounded-full bg-[var(--av-color-ink)]" />
-            <span className="h-2 w-5 rounded-sm border border-[var(--av-color-ink)]" />
-          </div>
-          <div className="grid grid-cols-1 gap-2 p-2.5">{children}</div>
-          <div className="flex justify-center pb-2 pt-1">
-            <span className="h-1 w-20 rounded-full bg-[var(--av-color-ink)] opacity-70" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const isDashboard = platform === "Enterprise dashboard";
-
-  return (
-    <div
-      role="img"
-      aria-label={label}
-      className="w-full overflow-hidden rounded-xl border border-[var(--av-color-border)] bg-[var(--av-color-canvas)] shadow-[0_12px_32px_rgb(15_35_55/10%)]"
-    >
-      <div className="flex items-center gap-2 border-b border-[var(--av-color-border)] bg-[var(--av-color-surface)] px-3 py-2">
-        <span className="flex shrink-0 gap-1">
-          {[0, 1, 2].map((dot) => (
-            <span key={dot} className="h-2 w-2 rounded-full bg-[var(--av-color-border)]" />
-          ))}
-        </span>
-        <span className="h-4 flex-1 rounded-full bg-[var(--av-color-canvas)]" />
-      </div>
-      <div className={isDashboard ? "grid grid-cols-[2.25rem_minmax(0,1fr)]" : "grid grid-cols-1"}>
-        {isDashboard && (
-          <div className="grid content-start justify-items-center gap-2 border-r border-[var(--av-color-border)] bg-[var(--av-color-surface)] py-3">
-            {[0, 1, 2, 3].map((item) => (
-              <span
-                key={item}
-                className={`h-4 w-4 rounded ${
-                  item === 0
-                    ? "bg-[var(--av-color-brand)] opacity-70"
-                    : "bg-[var(--av-color-border)]"
-                }`}
-              />
-            ))}
-          </div>
-        )}
-        <div className="@container/frame min-w-0 p-3">
-          <div className="grid grid-cols-1 gap-2 @md/frame:grid-cols-2">{children}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function WireframeCard({
-  screen,
-  index,
-  platform,
-}: {
-  screen: WireframeScreen;
-  index: number;
-  platform: UXPlatform;
-}) {
-  const isMobile = platform === "Mobile app";
-  const fullRow = getFullRowFlags(screen.blocks);
-  const firstRowStyles = isMobile
-    ? "@4xl/brief:border-t-0 @4xl/brief:pt-0"
-    : "@6xl/brief:border-t-0 @6xl/brief:pt-0";
-
-  return (
-    <div className={`@container/screen h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? firstRowStyles : ""}`}>
-      <div className="grid h-full grid-cols-1 content-start gap-5 wrap-anywhere">
-        <div className="min-w-0">
-          <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
-            {screen.screenName}
-          </h3>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--av-color-muted)]">
-            {screen.purpose}
-          </p>
-        </div>
-        <div
-          className={`grid grid-cols-1 items-start gap-5 ${
-            isMobile
-              ? "@lg/screen:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]"
-              : "@2xl/screen:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
-          }`}
-        >
-          <DeviceFrame platform={platform} label={`${screen.screenName} wireframe preview`}>
-            {screen.blocks.map((block, blockIndex) => (
-              <WireframeBlockPreview
-                key={`${block.type}-${blockIndex}`}
-                block={block}
-                number={blockIndex + 1}
-                spanFullRow={!isMobile && fullRow[blockIndex]}
-              />
-            ))}
-          </DeviceFrame>
-          <ol className="grid gap-3" aria-label={`${screen.screenName} annotations`}>
-            {screen.blocks.map((block, blockIndex) => (
-              <li
-                key={`${block.type}-${blockIndex}`}
-                className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-2.5"
-              >
-                <BlockNumber number={blockIndex + 1} />
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <p className="text-sm font-semibold text-[var(--av-color-ink)]">{block.label}</p>
-                    <Badge>{blockKinds[block.type]}</Badge>
-                  </div>
-                  <p className="mt-1 text-sm leading-relaxed text-[var(--av-color-muted)]">
-                    {block.annotation}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function WireframeGallery({
-  screens,
-  platform,
-}: {
-  screens: WireframeScreen[];
-  platform: UXPlatform;
-}) {
-  // Phones fit three-up sooner than browser frames, which need more width to read as desktop layouts.
-  const columns =
-    platform === "Mobile app" ? "@4xl/brief:grid-cols-3" : "@6xl/brief:grid-cols-3";
-
-  return (
-    <div className={`grid grid-cols-1 gap-5 ${columns}`}>
-      {screens.map((screen, index) => (
-        <WireframeCard
-          key={`${screen.screenName}-${index}`}
-          screen={screen}
-          index={index}
-          platform={platform}
-        />
-      ))}
-    </div>
-  );
-}
-
-function QuickAnswerCard({ quickAnswer }: { quickAnswer: QuickAnswer }) {
-  return (
-    <div className="border-t border-[var(--av-color-border)]">
-      <section aria-labelledby="quick-answer-title" className="grid gap-4 py-5 wrap-break-word">
-        <div className="flex items-center gap-2.5">
-          <span
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--av-color-warning-surface)] text-[var(--av-color-warning)]"
-            aria-hidden="true"
-          >
-            <Lightbulb className="size-4" strokeWidth={2} />
-          </span>
-          <h2 id="quick-answer-title" className="text-lg font-semibold text-[var(--av-color-ink)]">
-            Quick answer
-          </h2>
-        </div>
-        <p className="max-w-4xl leading-relaxed text-[var(--av-color-ink)]">{quickAnswer.answer}</p>
-        <ol className="grid grid-cols-1 gap-3 @3xl/brief:grid-cols-3" aria-label="Steps to take now">
-          {quickAnswer.steps.map((step, index) => (
-            <li
-              key={`${step.title}-${index}`}
-              className="grid min-w-0 content-start gap-1.5 border-t border-[var(--av-color-border)] pt-4"
-            >
-              <p className="font-semibold leading-snug text-[var(--av-color-ink)]">{index + 1}. {step.title}</p>
-              <p className="text-sm leading-relaxed text-[var(--av-color-muted)]">{step.detail}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </div>
-  );
-}
-
-function toMarkdown(result: UXArchitectureResponse): string {
-  const steps = result.quickAnswer.steps
-    .map((step, index) => `${index + 1}. **${step.title}**: ${step.detail}`)
-    .join("\n");
-  const personas = result.personas
-    .map(
-      (persona, index) =>
-        `### Persona ${index + 1}: ${persona.archetype}\n- Context: ${persona.context}\n- Goal: ${persona.primaryGoal}\n- Frustration: ${persona.coreFrustration}\n- Behavior: ${persona.keyBehavior}\n- Tech comfort: ${persona.techComfort}`,
-    )
-    .join("\n\n");
-  const journey = result.journey
-    .map(
-      (stage, index) =>
-        `${index + 1}. **${stage.stageName}** (${stage.emotionalState})\n   - Action: ${stage.userAction}\n   - Friction: ${stage.friction}\n   - Opportunity: ${stage.uxOpportunity}`,
-    )
-    .join("\n");
-  const wireframes = result.wireframes
-    .map(
-      (screen) =>
-        `### ${screen.screenName}\n${screen.purpose}\n${screen.blocks.map((block) => `- **${block.label}** (${block.type}): ${block.annotation}`).join("\n")}`,
-    )
-    .join("\n\n");
-
-  return `# ${result.projectTitle}\n\n${result.valueProposition}\n\n> ${result.researchNote}\n\n## Quick answer\n\n${result.quickAnswer.answer}\n\n${steps}\n\n## User personas\n\n${personas}\n\n## User journey\n\n${journey}\n\n## Wireframe blueprint\n\n${wireframes}\n`;
-}
-
-function ExportToolbar({
-  result,
-  onNotify,
-}: {
-  result: UXArchitectureResponse;
-  onNotify: (message: string) => void;
-}) {
-  async function copyBrief() {
-    try {
-      await navigator.clipboard.writeText(toMarkdown(result));
-      onNotify("Markdown brief copied.");
-    } catch {
-      onNotify("Couldn't access the clipboard. Check browser permissions and try again.");
-    }
-  }
-
-  function downloadSpec() {
-    const blob = new Blob([JSON.stringify(result, null, 2)], {
-      type: "application/json",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "ux-architecture.json";
-    link.click();
-    URL.revokeObjectURL(url);
-    onNotify("JSON spec downloaded.");
-  }
-
-  return (
-    <div className="flex flex-wrap gap-2 @3xl/brief:justify-end">
-      <Button variant="secondary" onClick={copyBrief}>Copy Markdown brief</Button>
-      <Button variant="secondary" onClick={downloadSpec}>Download JSON spec</Button>
-    </div>
-  );
-}
-
-function ResultTabs({ brief }: { brief: BriefState }) {
-  const content: Array<{ label: string; content: ReactNode }> = [
-    {
-      label: "Personas",
-      content: (
-        <div className="grid grid-cols-1 gap-4 @4xl/brief:grid-cols-3 @4xl/brief:gap-5">
-          {brief.data.personas.map((persona, index) => (
-            <PersonaCard key={`${persona.archetype}-${index}`} persona={persona} index={index} />
-          ))}
-        </div>
-      ),
-    },
-    {
-      label: "Journey",
-      content: <JourneyMap stages={brief.data.journey} />,
-    },
-    {
-      label: "Wireframes",
-      content: <WireframeGallery screens={brief.data.wireframes} platform={brief.platform} />,
-    },
-  ];
-
-  return <Tabs label="Generated UX brief sections" tabs={content} />;
-}
-
 export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
-  const [brief, setBrief] = useState<BriefState | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  // Each finished request nudges the loading scene so it doesn't open with the same joke twice.
+  const [view, setView] = useState<View>("editor");
+  const [result, setResult] = useState<Brief | null>(null);
+  const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
-  const outputRef = useRef<HTMLElement>(null);
-  const errorRef = useRef<HTMLDivElement>(null);
+  const workspace = useRef<HTMLDivElement>(null);
   const sampleButtonRef = useRef<HTMLButtonElement>(null);
+  const fromHero = useRef(false);
+  const lastView = useRef(view);
+  const editing = view === "editor";
+  const brief: Brief | null = view === "sample" ? { data: sampleBrief, platform: "Mobile app" } : result;
 
-  // On small screens the output appears below the editor, outside the viewport.
   useEffect(() => {
-    const output = outputRef.current;
-    if (!output || (!loading && brief?.source !== "sample")) return;
-    output.focus({ preventScroll: true });
-    const { top } = output.getBoundingClientRect();
-    if (top <= window.innerHeight * 0.4 && top >= 65) return;
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    output.scrollIntoView({ block: "start", behavior: reduceMotion ? "auto" : "smooth" });
-  }, [loading, brief]);
-
-  // Bring a failure message back into view, since it sits above the output.
-  useEffect(() => {
-    const alert = errorRef.current;
-    if (!error || !alert) return;
-    const { top, bottom } = alert.getBoundingClientRect();
-    if (top < 72 || bottom > window.innerHeight) {
-      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      alert.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+    function followLink() {
+      if (window.location.hash === "#sample-brief") setView("sample");
+      if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");
     }
-  }, [error]);
+    followLink();
+    window.addEventListener("hashchange", followLink);
+    return () => window.removeEventListener("hashchange", followLink);
+  }, []);
+
+  useLayoutEffect(() => {
+    const previous = lastView.current;
+    lastView.current = view;
+    const root = workspace.current;
+    if (!root || previous === view) return;
+    if (editing && fromHero.current) {
+      // The hero link already scrolls to the workspace. Avoid a second jump to the sample button.
+      fromHero.current = false;
+      root.querySelector("textarea")?.focus({ preventScroll: true });
+      return;
+    }
+    // Only switch focus when changing between composing and reading, never on tab changes.
+    const target = editing
+      ? error ? root.querySelector<HTMLElement>('[role="alert"]')
+        : previous === "sample" ? sampleButtonRef.current : root.querySelector("textarea")
+      : root.querySelector<HTMLElement>("#brief-title, [data-loading]");
+    target?.focus({ preventScroll: true });
+    if (editing && target && (error || previous === "sample")) {
+      target.scrollIntoView({ block: "nearest", behavior: "instant" });
+    } else if (previous !== "loading") {
+      root.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [view, editing, error]);
 
   async function requestBrief(request: BriefRequest) {
-    if (loading) return;
-    setError("");
-    setNotice("");
-    setBrief(null);
-    setLoading(true);
-
+    if (!editing) return;
+    setError(null);
+    setView("loading");
     try {
       const response = await fetch("/api/generate-ux", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
+        signal: AbortSignal.timeout(70_000),
       });
-      // Host timeouts can return non-JSON pages; fall back to a generic message.
-      const payload: unknown = await response.json().catch(() => null);
       if (!response.ok) {
-        const message =
-          typeof payload === "object" &&
-          payload !== null &&
-          "error" in payload &&
-          typeof payload.error === "string"
-            ? payload.error
-            : "Couldn't generate a brief. Please try again.";
-        throw new Error(message);
+        setError(briefIssue(response.status, response.headers.get("Retry-After")));
+        setView("editor");
+        return;
       }
-      if (
-        typeof payload !== "object" ||
-        payload === null ||
-        !("result" in payload) ||
-        !isUXArchitectureResponse(payload.result)
-      ) {
-        throw new Error("The generated brief was incomplete. Please try again.");
+      const payload: unknown = await response.json().catch(() => null);
+      if (typeof payload !== "object" || payload === null || !("result" in payload) ||
+          !isUXArchitectureResponse(payload.result)) {
+        setError(briefIssue(502));
+        setView("editor");
+        return;
       }
-      setBrief({ data: payload.result, platform: request.platform, source: "generated" });
-    } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Couldn't connect to the generator. Please try again.",
-      );
+      setResult({ data: payload.result, platform: request.platform });
+      setView("result");
+    } catch (cause) {
+      setError(briefIssue(cause instanceof DOMException && cause.name === "TimeoutError" ? 504 : 0));
+      setView("editor");
     } finally {
-      setLoading(false);
-      setCompletedRuns((runs) => runs + 1);
+      setCompletedRuns(runs => runs + 1);
     }
   }
 
   function loadSample() {
-    setBrief({ data: sampleBrief, platform: "Mobile app", source: "sample" });
-    setError("");
-    setNotice("");
+    setError(null);
+    setView("sample");
+  }
+
+  function returnToEditor() {
+    if (window.location.hash === "#sample-brief") {
+      window.history.replaceState(window.history.state, "", "#start-brief");
+    }
+    setView("editor");
   }
 
   return (
@@ -1030,6 +202,14 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
             </p>
             <a
               href="#start-brief"
+              onClick={event => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                // Smooth scrolling updates the URL without firing hashchange.
+                if (view === "sample" || view === "result") {
+                  fromHero.current = true;
+                  setView("editor");
+                }
+              }}
               className="mt-6 inline-flex items-center gap-3 border-b border-[var(--accent-light)] pb-2 text-sm font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)] sm:mt-8"
             >
               Start with an idea <ArrowDown className="size-4 text-[var(--accent-light)]" aria-hidden="true" />
@@ -1096,73 +276,30 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         </div>
       </section>
 
-      <div id="start-brief" className={`${pageFrame} ${styles.workspace}`} data-results={Boolean(brief || loading)}>
-        <div className="min-w-0">
-          <div className={styles.editorColumn}>
-            <BriefComposer loading={loading} onGenerate={requestBrief} visitorLimit={visitorLimit} />
-            {error && (
-              <div ref={errorRef} className="mt-4 scroll-mt-24">
-                <Alert tone="danger" title="Couldn't generate the brief">{error}</Alert>
-              </div>
-            )}
-          </div>
+      <div id="start-brief" className={`${pageFrame} ${styles.workspace}`} ref={workspace}>
+        {/* Preserve the draft and platform while reading, including after a failed retry. */}
+        <div className={styles.composer} hidden={!editing}>
+          <BriefComposer
+            active={editing}
+            onGenerate={requestBrief}
+            visitorLimit={visitorLimit}
+            error={error}
+            clearError={() => setError(null)}
+            openSample={loadSample}
+            onReturn={result ? () => setView("result") : undefined}
+          />
+          <BriefPreview onOpen={loadSample} buttonRef={sampleButtonRef} />
         </div>
-        <section
-          ref={outputRef}
-          aria-label={brief?.source === "sample" ? "Sample UX brief" : "UX architecture output"}
-          className={`@container/brief ${styles.output}`}
-          tabIndex={-1}
-        >
-          {!brief && !loading && <BriefPreview onOpen={loadSample} buttonRef={sampleButtonRef} />}
-
-          {loading && (
-            <div className="h-full border-t border-[var(--av-color-border)]">
-              <BriefLoadingScene run={completedRuns} />
-            </div>
-          )}
-
-          {brief && (
-            <div className="grid gap-5">
-              {brief.source === "sample" ? (
-                <div className={styles.sampleHeader}>
-                  <h2>Sample brief</h2>
-                  <button type="button" onClick={() => {
-                    setBrief(null);
-                    setNotice("");
-                    requestAnimationFrame(() => sampleButtonRef.current?.focus());
-                  }}>Close sample</button>
-                </div>
-              ) : (
-                <Alert tone="info" title="Treat this as a starting hypothesis">
-                  The answer is general guidance, not professional advice. Validate the audience,
-                  pain points, and journey with real users before making product decisions.
-                </Alert>
-              )}
-              <QuickAnswerCard quickAnswer={brief.data.quickAnswer} />
-              <div className="border-t border-[var(--av-color-border)]">
-                <div className="grid gap-5 py-5 wrap-break-word @3xl/brief:grid-cols-[minmax(0,1fr)_auto] @3xl/brief:items-start">
-                  <div className="grid min-w-0 gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-[length:var(--type-size-24)] font-semibold leading-tight text-[var(--av-color-ink)] @3xl/brief:text-[length:var(--type-size-32)]">
-                        {brief.data.projectTitle}
-                      </h2>
-                      <Badge>{brief.platform}</Badge>
-                    </div>
-                    <p className="max-w-3xl leading-relaxed text-[var(--av-color-muted)]">
-                      {brief.data.valueProposition}
-                    </p>
-                    <p className="max-w-3xl border-l-2 border-[var(--av-color-brand)] pl-3 text-sm leading-relaxed text-[var(--av-color-muted)]">
-                      {brief.data.researchNote}
-                    </p>
-                  </div>
-                  <ExportToolbar result={brief.data} onNotify={setNotice} />
-                </div>
-              </div>
-              {notice && <Toast title={notice} />}
-              <ResultTabs brief={brief} />
-            </div>
-          )}
-        </section>
+        {view === "loading" && (
+          <div className={`@container/brief ${styles.loading}`} data-loading="" tabIndex={-1}>
+            <BriefLoadingScene run={completedRuns} />
+          </div>
+        )}
+        {(view === "result" || view === "sample") && brief && (
+          <div className={`@container/brief ${styles.report}`}>
+            <BriefReader {...brief} sample={view === "sample"} onBack={returnToEditor} />
+          </div>
+        )}
       </div>
     </div>
   );

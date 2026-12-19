@@ -117,7 +117,12 @@ function brief() {
     },
     projectTitle: "Neighborhood tool library",
     valueProposition: "Borrow tools from nearby neighbors.",
-    researchNote: "AI-generated hypotheses that require validation with real users.",
+    researchNote: "AI-generated hypotheses. Check these ideas with real users before building.",
+    validation: {
+      assumption: "Neighbors will lend tools to people they have just met.",
+      experiment: "Ask a gardener to offer one tool for a weekend loan.",
+      decision: "If nobody lists a tool, test a handoff at the community center.",
+    },
     personas: Array.from({ length: 3 }, (_, index) => ({
       archetype: `Gardener ${index + 1}`,
       context: "Maintains a small garden.",
@@ -250,6 +255,10 @@ test("rejects refused, truncated, and invalid OpenAI responses", async () => {
   invalidBrief.personas.pop();
   const missingAdvice = brief();
   missingAdvice.quickAnswer.steps.pop();
+  const repeatedStage = brief();
+  repeatedStage.journey[2].stageName = "  STAGE   1  ";
+  const emptyPlan = brief();
+  emptyPlan.validation.decision = " ";
   const cases = [
     {
       payload: {
@@ -270,6 +279,8 @@ test("rejects refused, truncated, and invalid OpenAI responses", async () => {
     },
     { payload: completedOutput(invalidBrief), status: 502, message: /incomplete brief/ },
     { payload: completedOutput(missingAdvice), status: 502, message: /incomplete brief/ },
+    { payload: completedOutput(repeatedStage), status: 502, message: /incomplete brief/ },
+    { payload: completedOutput(emptyPlan), status: 502, message: /incomplete brief/ },
   ];
 
   for (const scenario of cases) {

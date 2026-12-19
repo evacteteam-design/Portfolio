@@ -25,16 +25,15 @@ declare global {
 
 export function TurnstileChallenge({
   siteKey,
-  verified,
   onToken,
 }: {
   siteKey: string;
-  verified: boolean;
   onToken: (token: string) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [scriptReady, setScriptReady] = useState(false);
   const [scriptFailed, setScriptFailed] = useState(false);
+  const [expired, setExpired] = useState(false);
 
   useEffect(() => {
     const turnstile = window.turnstile;
@@ -47,16 +46,23 @@ export function TurnstileChallenge({
       action: "ux_architect",
       callback: token => {
         setScriptFailed(false);
+        setExpired(false);
         onToken(token);
       },
-      "expired-callback": () => onToken(""),
+      "expired-callback": () => {
+        onToken("");
+        setExpired(true);
+      },
       "error-callback": () => {
         onToken("");
         setScriptFailed(true);
       },
     });
 
-    return () => turnstile.remove(widgetId);
+    return () => {
+      onToken("");
+      turnstile.remove(widgetId);
+    };
   }, [onToken, scriptReady, siteKey]);
 
   return (
@@ -70,14 +76,14 @@ export function TurnstileChallenge({
         }}
         onError={() => setScriptFailed(true)}
       />
-      <div ref={containerRef} />
+      <div ref={containerRef} className="min-h-[65px]" />
       {scriptFailed ? (
         <p role="alert" className="text-sm text-[var(--av-color-danger)]">
-          Security verification couldn&apos;t load. Refresh the page and try again.
+          Verification couldn’t load. Check your connection or try the sample brief.
         </p>
-      ) : !verified && (
-        <p className="text-sm text-[var(--av-color-muted)]">
-          Complete the security check before generating a brief.
+      ) : expired && (
+        <p role="status" className="text-sm text-[var(--av-color-muted)]">
+          Verification expired. Please check the box again.
         </p>
       )}
     </div>

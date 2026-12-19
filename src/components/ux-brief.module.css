@@ -1,13 +1,36 @@
-.workspace {
+.workspace { scroll-margin-top: 4rem; }
+.composer {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
+  max-width: 96rem;
+  margin-inline: auto;
   padding-block: clamp(2rem, 4.5vw, 5rem);
-  scroll-margin-top: 4rem;
 }
-.editorColumn { max-width: 42rem; margin-inline: auto; }
-.form { container-type: inline-size; }
-.form h2, .preview h2, .sampleHeader h2 {
+.composer[hidden] { display: none; }
+.form {
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  container-type: inline-size;
+}
+.report { max-width: 96rem; margin-inline: auto; padding-block: 1.25rem 4rem; }
+.loading { display: grid; align-content: center; min-height: calc(100svh - 4rem); outline: none; }
+.introRow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem .75rem; }
+.problem {
+  display: flex; align-items: flex-start; gap: .65rem;
+  padding-block: .8rem; margin: 0 0 1rem;
+  border-block: 1px solid #d2dfea;
+  scroll-margin-block: 6rem;
+  font-size: 1rem;
+}
+.problem:focus { outline: none; }
+.problem > svg { flex: none; margin-top: .12rem; color: var(--av-color-danger); }
+.problem strong { font-weight: 600; }
+.problem p { color: var(--av-color-muted); margin-top: .25rem; }
+.form button:focus-visible, .sampleLink:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 3px; }
+.editor:has([aria-invalid=true]) { border-color: var(--av-color-danger); }
+.form h2, .preview h2 {
   font-size: clamp(1.75rem, 2.7vw, 2.65rem);
   letter-spacing: -.032em;
   line-height: 1.12;
@@ -60,7 +83,7 @@
   align-items: center;
 }
 .tools > span { margin-left: auto; font-size: .875rem; color: var(--av-color-muted); font-variant-numeric: tabular-nums; }
-.mic, .examples button, .sampleLink, .sampleHeader button {
+.mic, .examples button, .sampleLink, .introRow button, .problem button {
   font: inherit;
   display: inline-flex;
   align-items: center;
@@ -122,10 +145,11 @@
 .platform label:has(:focus-visible) { box-shadow: var(--av-focus-ring); z-index: 2; }
 .availability { margin-bottom: .9rem; }
 .form > button[type="submit"] { width: 100%; font-size: 1.04rem; }
-.policy { margin-top: .85rem; text-wrap: pretty; }
-.output { min-width: 0; scroll-margin-top: 6rem; border-top: 1px solid var(--av-color-border); padding-top: 1.75rem; }
-.output:focus { outline: none; }
+.policy { margin-top: .8rem; text-wrap: wrap; }
 .preview {
+  align-content: center;
+  border-top: 1px solid var(--av-color-border);
+  padding-top: 2rem;
   display: grid;
   text-align: center;
   justify-items: center;
@@ -150,23 +174,15 @@
 .preview p { max-width: 43ch; text-wrap: balance; }
 .sampleLink { gap: .65rem; margin-top: .75rem; font-size: 1.05rem; }
 .sampleLink svg { transition: transform .2s; }
-.sampleHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem; }
-.sampleHeader h2 { font-size: 1.65rem; }
-.sampleHeader button { font-size: .97rem; }
+.introRow button, .problem button { font-size: .97rem; }
 @media (hover: hover) {
-  .examples button:hover, .sampleLink:hover, .sampleHeader button:hover { color: var(--av-color-brand-hover); text-decoration: underline; text-underline-offset: .25em; }
+  .examples button:hover, .sampleLink:hover, .introRow button:hover, .problem button:hover { color: var(--av-color-brand-hover); text-decoration: underline; text-underline-offset: .25em; }
   .mic[aria-pressed=false]:hover, .platform label:not(:has(:checked)):hover { background: var(--av-color-surface); }
   .sampleLink:hover svg { transform: translateX(4px); }
 }
 @media (min-width: 60rem) {
-  .workspace { grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr); gap: clamp(2rem, 5vw, 6rem); }
-  .workspace[data-results=true] { grid-template-columns: clamp(21rem, 30vw, 30rem) minmax(0, 1fr); gap: clamp(2rem, 3vw, 4rem); }
-  .output { padding-top: 0; border-top: none; }
-  .workspace[data-results=true] .output { padding-left: clamp(1.5rem, 3vw, 4rem); border-left: 1px solid var(--av-color-border); }
-  .editorColumn { margin: 0; }
-}
-@media (min-width: 60rem) and (min-height: 54rem) {
-  .workspace[data-results=true] .editorColumn { position: sticky; top: 6rem; }
+  .composer { grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); gap: clamp(2.5rem, 6vw, 7rem); }
+  .preview { border: none; padding: 0; align-self: start; margin-top: 2rem; }
 }
 @container (width < 26rem) {
   .platform label { flex-direction: column; gap: .3rem; min-height: 66px; font-size: .9rem; }
@@ -178,7 +194,9 @@
   .platform label { font-size: .82rem; }
 }
 @media (max-width: 40rem) {
-  .workspace { gap: 1.25rem; }
+  .workspace { scroll-margin-top: 3.5rem; }
+  .composer { gap: 1.5rem; }
+  .report { padding-top: .65rem; }
   .drawing { padding: 0; }
   .examples { margin-bottom: .6rem; }
 }

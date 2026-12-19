@@ -1,8 +1,9 @@
-import { useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Copy, Globe, LayoutDashboard, Mic, Smartphone, Square } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, CircleAlert, Copy, Globe, LayoutDashboard, Mic, Smartphone, Square } from "lucide-react";
 import { Button } from "@akhil-vanga/design-system";
 import { TurnstileChallenge } from "@/components/TurnstileChallenge";
 import { useSpeechDictation } from "@/hooks/useSpeechDictation";
+import type { BriefIssue } from "@/lib/brief-presentation";
 import { UX_PLATFORMS, type UXPlatform } from "@/types/ux-architect";
 import styles from "./ux-brief.module.css";
 
@@ -27,22 +28,32 @@ export interface BriefRequest {
   turnstileToken?: string;
 }
 
-export function BriefComposer({ onGenerate, loading, visitorLimit }: {
+export function BriefComposer({ onGenerate, active, visitorLimit, error, clearError, openSample, onReturn }: {
   onGenerate: (request: BriefRequest) => void;
-  loading: boolean;
+  active: boolean;
   visitorLimit: number;
+  error: BriefIssue | null;
+  clearError: () => void;
+  openSample: () => void;
+  onReturn?: () => void;
 }) {
   const [idea, setIdea] = useState("");
   const [platform, setPlatform] = useState<UXPlatform>("Mobile app");
   const [token, setToken] = useState("");
-  const [challenge, setChallenge] = useState(0);
   const [feedback, setFeedback] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const voice = useSpeechDictation({ maxLength, onText: setIdea });
   const tooShort = idea.trim().length < minLength;
-  const waiting = verificationRequired && !previewOnly && !token;
+  const paused = verificationRequired && !previewOnly && visitorLimit === 0;
+  const waiting = verificationRequired && !previewOnly && (!token || paused);
+  const { cancel } = voice;
+
+  useEffect(() => {
+    if (!active) cancel();
+  }, [active, cancel]);
 
   function edit(text: string) {
+    clearError();
     setFeedback("");
     setIdea(text);
     voice.cancel();
@@ -50,9 +61,9 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (loading || waiting || voice.listening) return;
+    if (!active || waiting || voice.listening) return;
     if (tooShort) {
-      setFeedback(`Describe your idea in at least ${minLength} characters.`);
+      setFeedback(idea.trim() ? "Add a little more detail. Use at least 10 characters." : "Enter an idea or choose an example below.");
       input.current?.focus();
       return;
     }
@@ -68,17 +79,16 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
       return;
     }
     setFeedback("");
-    if (verificationRequired) {
-      setToken("");
-      setChallenge(value => value + 1);
-    }
     onGenerate({ idea: idea.trim(), platform, ...(verificationRequired && { turnstileToken: token }) });
   }
 
   return (
     <form className={styles.form} onSubmit={submit} aria-labelledby="idea-title" noValidate>
-      <h2 id="idea-title"><label htmlFor="ux-idea">What’s your <em>idea?</em></label></h2>
-      <p className={styles.intro}>Describe a problem or a product you’d like to build.</p>
+      <div className={styles.introRow}>
+        <h2 id="idea-title"><label htmlFor="ux-idea">What’s your <em>idea?</em></label></h2>
+        {onReturn && <button type="button" onClick={onReturn}>View last brief <ArrowRight aria-hidden="true" size={16} /></button>}
+      </div>
+      <p className={styles.intro}>Describe a problem or a product. Leave out private details.</p>
       <div className={styles.editor}>
         <textarea
           ref={input}
@@ -93,7 +103,7 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
               event.currentTarget.form?.requestSubmit();
             }
           }}
-          readOnly={voice.listening || loading}
+          readOnly={voice.listening}
           minLength={minLength}
           maxLength={maxLength}
           required
@@ -108,8 +118,9 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
               title="Your browser may process speech online."
               aria-pressed={voice.listening}
               type="button"
-              disabled={loading || (!voice.listening && idea.length === maxLength)}
+              disabled={!voice.listening && idea.length === maxLength}
               onClick={() => {
+                clearError();
                 setFeedback("");
                 if (voice.listening) voice.stop();
                 else voice.start(idea);
@@ -130,7 +141,7 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
       <div className={styles.examples}>
         <span>Try</span>
         {presets.map(preset => (
-          <button type="button" key={preset.label} disabled={loading}
+          <button type="button" key={preset.label}
             onClick={() => {
               edit(preset.idea);
               input.current?.focus({ preventScroll: true });
@@ -139,7 +150,7 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
           </button>
         ))}
       </div>
-      <fieldset className={styles.platform} disabled={loading}>
+      <fieldset className={styles.platform}>
         <legend>Target platform</legend>
         <div>
           {UX_PLATFORMS.map(option => {
@@ -148,7 +159,7 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
               <label key={option}>
                 <input type="radio" className="sr-only" name="platform" value={option}
                   checked={platform === option}
-                  onChange={() => { setPlatform(option); setFeedback(""); }} />
+                  onChange={() => { clearError(); setPlatform(option); setFeedback(""); }} />
                 <Icon size={18} aria-hidden="true" />
                 {label}
               </label>
@@ -156,25 +167,34 @@ export function BriefComposer({ onGenerate, loading, visitorLimit }: {
           })}
         </div>
       </fieldset>
-      {verificationRequired && !previewOnly && (
-        <TurnstileChallenge key={challenge} siteKey={siteKey} verified={Boolean(token)} onToken={setToken} />
+      {error && (
+        <div className={styles.problem} role="alert" tabIndex={-1}>
+          <CircleAlert size={20} aria-hidden="true" />
+          <div>
+            <strong>{error.title}</strong>
+            <p>{error.detail}</p>
+            <button type="button" onClick={openSample}>Explore a sample brief <ArrowRight size={16} aria-hidden="true" /></button>
+          </div>
+        </div>
+      )}
+      {active && verificationRequired && !previewOnly && !paused && (
+        <TurnstileChallenge siteKey={siteKey} onToken={setToken} />
       )}
       {previewOnly && (
-        <p className={styles.availability}>Live generation is unavailable in this preview. You can copy your draft or explore the sample brief.</p>
+        <p className={styles.availability}>Preview mode. Copy your draft or open the sample brief.</p>
       )}
       <Button type="submit" size="lg" variant={previewOnly ? "secondary" : "primary"}
-        disabled={waiting || voice.listening} loading={loading}>
+        disabled={waiting || voice.listening}>
         {previewOnly ? <><Copy size={17} aria-hidden="true" /> Copy draft</>
-          : loading ? "Creating brief…" : <>Create UX brief <ArrowRight size={18} aria-hidden="true" /></>}
+          : <>Create UX brief <ArrowRight size={18} aria-hidden="true" /></>}
       </Button>
-      <div className={styles.policy}>
-        <p>{previewOnly
-          ? "The sample doesn’t use your draft."
-          : "Your text goes to OpenAI. Omit private details."}</p>
-        {verificationRequired && !previewOnly && <p>{visitorLimit > 0
-          ? `Up to ${visitorLimit} ${visitorLimit === 1 ? "request" : "requests"} per network every 24 hours.`
-          : "Live generation is paused."}</p>}
-      </div>
+      <p className={styles.policy}>
+        {previewOnly ? "Your draft stays on this device." : paused ? "Live generation is paused." : (
+          <>Your text goes to OpenAI.{verificationRequired && (
+            <> Up to {visitorLimit} {visitorLimit === 1 ? "request" : "requests"} per network every 24 hours.</>
+          )}</>
+        )}
+      </p>
     </form>
   );
 }
