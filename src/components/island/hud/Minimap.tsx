@@ -27,12 +27,15 @@ export function Minimap({ player, indoors, discovered, onOpen }: {
 
   useEffect(() => {
     let frame = 0;
+    let last = "";
     const tick = () => {
       const current = player.current;
       if (arrow.current && current) {
         const x = Math.min(Math.max(current.x, view.minX), view.maxX);
         const z = Math.min(Math.max(current.z, view.minZ), view.maxZ);
-        arrow.current.setAttribute("transform", `translate(${x.toFixed(2)} ${z.toFixed(2)}) rotate(${(current.yaw * 180 / Math.PI).toFixed(1)}) scale(${size})`);
+        const transform = `translate(${x.toFixed(2)} ${z.toFixed(2)}) rotate(${(current.yaw * 180 / Math.PI).toFixed(1)}) scale(${size})`;
+        if (transform !== last) arrow.current.setAttribute("transform", transform);
+        last = transform;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -40,7 +43,7 @@ export function Minimap({ player, indoors, discovered, onOpen }: {
     return () => cancelAnimationFrame(frame);
   }, [player, size, view]);
 
-  return <button type="button" className={styles.minimap} onClick={onOpen}
+  return <button type="button" className={styles.minimap} data-interior={indoors} onClick={onOpen}
     aria-label={`Open the map. You are ${indoors ? "inside the cottage" : "outside on the island"}.`}>
     <svg viewBox={viewBox(view)} className={styles.minimapSvg} aria-hidden="true">
       {indoors ? <CottageBackdrop translucent /> : <IslandBackdrop translucent />}

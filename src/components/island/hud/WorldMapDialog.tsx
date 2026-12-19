@@ -45,7 +45,7 @@ export function WorldMapDialog({ here, indoors, discovered, onTravel, onClose }:
   const found = (place: Place) => place.hotspot !== undefined && discovered.includes(place.hotspot);
   const foundCount = places.filter(found).length;
   const discoveryCount = places.filter((place) => place.hotspot).length;
-  return <Dialog label="EXPLORE" title="Island map" titleId="world-map-title" onClose={onClose}
+  return <Dialog title="Island map" titleId="world-map-title" onClose={onClose}
     className={styles.mapDialog} width="min(940px, 100%)" maxHeight="min(92dvh, 860px)">
     <div className={styles.mapToolbar}>
       <div className={styles.mapZones} role="radiogroup" aria-label="Map area">

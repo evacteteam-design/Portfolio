@@ -1,18 +1,21 @@
 "use client";
 
-import { MODEL } from "@/lib/island/assets";
+import { DEEP_FIELD, MODEL, PIP_ATLAS } from "@/lib/island/assets";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import dynamic from "next/dynamic";
+import { preload } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from "react";
 import { Footprints, Volume2, VolumeX } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { cameraDistanceBeforeWall, COTTAGE_DOOR, groundHeightAt, insideCottage, resolveIslandMovement } from "@/lib/island/world/island-collision";
-import { BEACH_BOTTLE, DOCK, DOCK_ENTRY, PIER_ROCK, PIP_PERCH, islandHeight, WATER_LEVEL } from "@/lib/island/world/island-layout";
+import { BEACH_BOTTLE, DOCK_ENTRY, PIP_PERCH, islandHeight, isSand, onDock, onPath, WATER_LEVEL } from "@/lib/island/world/island-layout";
 import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId } from "@/lib/island/house/house-layout";
 import { panelContent } from "@/lib/island/house/house-content";
+import { advancePier, capturePierShot, pierFrame, walkingFov, type PierFrame, type PierPhase } from "@/lib/island/world/pier-shot";
 import { night } from "@/lib/island/world/night";
-import { getMusicState, playPipChirp, setMusic, subscribeMusic } from "@/lib/island/game/audio";
+import { getMusicState, playCue, playPipChirp, playStep, setMusic, subscribeMusic } from "@/lib/island/game/audio";
+import { shortestTurn, stickAmount } from "@/lib/island/game/movement";
 import { cameraLookStep } from "@/lib/island/game/camera-look";
 import { objectiveFor } from "@/lib/island/game/world-guide";
 import { HOTSPOT_LABELS, petTargetAt, type PetTarget, type Place } from "@/lib/island/game/world-places";
@@ -28,8 +31,11 @@ import { IslandCottage } from "../house/IslandCottage";
 import { Crabs, Fish, Gulls, PipPerch, Turtles, WaterCreatures } from "./IslandCreatures";
 import { IslandDock } from "./IslandDock";
 import { IslandFlora } from "./IslandFlora";
+import { RenderBudget } from "./RenderBudget";
 import { IslandLandscape } from "./IslandLandscape";
 import { IslandSceneAssets } from "./IslandSceneAssets";
+import { Eyepiece, type ScopeShot } from "../telescope/Eyepiece";
+import { travellerCoverage, type ScopePhase, type ScopeTimeline } from "@/lib/island/skills/eyepiece";
 import { IslandTraveller, type TravellerMove, type TravellerStatus } from "../player/IslandTraveller";
 import styles from "../island.module.css";
 
@@ -57,6 +63,12 @@ function PromptAnchor({ button, hotspot, targetPosition, player }: {
     else if (hotspot) point.fromArray(hotspot.position);
     else point.set(COTTAGE_DOOR.x, 2.2, COTTAGE_DOOR.z);
     point.project(camera);
+    // Keep the prompt clear of the traveller's face when standing over a low object.
+    if (Math.abs(point.x) * size.width < 190 && point.y < .12 && point.y > -.32) {
+      point.copy(player.current);
+      point.y += 2.2;
+      point.project(camera);
+    }
     // Keep the action reachable beside the traveller if the nearby object is behind the camera.
     if (Math.abs(point.x) > 1 || Math.abs(point.y) > 1 || Math.abs(point.z) > 1) {
       point.copy(player.current);
@@ -71,16 +83,12 @@ function PromptAnchor({ button, hotspot, targetPosition, player }: {
   return null;
 }
 
-function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowed, onDragLook, stargazing, reducedMotion }: {
+function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion }: {
+  paused: boolean;
   player: RefObject<THREE.Vector3>;
-  /** Desktop: moving the mouse turns the camera while the pointer is captured. Otherwise dragging turns it. */
-  mouseLook: boolean;
-  onDragLook: () => void;
-  lockAllowed: RefObject<boolean>;
   doorOpen: boolean;
   view: RefObject<PlayerView>;
   lookSpeed: number;
-  stargazing: boolean;
   reducedMotion: boolean;
 }) {
   const { camera, gl } = useThree();
@@ -88,129 +96,89 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
   const controls = useRef<OrbitControls | null>(null);
   const lastPlayer = useRef(new THREE.Vector3(0, 0.08, 14));
   const open = useRef(doorOpen);
-  const turn = useRef({ x: 0, y: 0 });
-  const gazeBlend = useRef(0);
-  const gazeOrbit = useMemo(() => new THREE.Spherical(), []);
-  const gazeOffset = useMemo(() => new THREE.Vector3(), []);
-  const gazeTarget = useMemo(() => new THREE.Vector3(), []);
+  const follow = useMemo(() => ({
+    movement: new THREE.Vector3(), offset: new THREE.Vector3(), turn: new THREE.Spherical(),
+    drift: new THREE.Vector3(), pace: 0, inside: 0, orbit: new THREE.Spherical(12.8, Math.atan2(1, .33), 0), clearance: 16,
+  }), []);
+  const followTarget = useMemo(() => new THREE.Vector3(), []);
   useEffect(() => { open.current = doorOpen; }, [doorOpen]);
   useEffect(() => {
     const instance = new OrbitControls(orbitCamera, gl.domElement);
-    instance.enableDamping = true;
+    // Only smooth once per animation frame. OrbitControls also updates on every DOM event.
+    instance.enableDamping = false;
+    instance.minPolarAngle = .35;
     instance.enablePan = false;
     instance.minDistance = 0.3;
     instance.maxDistance = 16;
     instance.target.copy(player.current);
     instance.target.y += 1.35;
-    orbitCamera.position.set(0, .51, 1).setLength(instance.maxDistance).add(instance.target);
+    orbitCamera.position.set(0, .33, 1).setLength(12.8).add(instance.target);
     lastPlayer.current.copy(player.current);
     instance.maxPolarAngle = Math.PI * .61;
-    instance.enableRotate = !mouseLook;
     controls.current = instance;
     instance.update();
     const element = gl.domElement;
-    const pendingTurn = turn.current;
-    const enableDrag = () => {
-      instance.enableRotate = true;
-      onDragLook();
+    // OrbitControls handles mouse drags, touch and pinch without locking the cursor.
+    const focus = () => {
+      if (instance.enabled) element.closest<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
     };
-    const capture = () => {
-      element.closest<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
-      if (!instance.enableRotate && lockAllowed.current && document.pointerLockElement !== element) {
-        if (element.requestPointerLock) element.requestPointerLock()?.catch(enableDrag);
-        else enableDrag();
-      }
-    };
-    const move = (event: MouseEvent) => {
-      if (document.pointerLockElement !== element || !lockAllowed.current) return;
-      pendingTurn.x += event.movementX;
-      pendingTurn.y += event.movementY;
-    };
-    const clearTurn = () => {
-      if (document.pointerLockElement !== element || document.hidden) {
-        pendingTurn.x = 0;
-        pendingTurn.y = 0;
-      }
-    };
-    // OrbitControls calls setPointerCapture on every press, which throws while the mouse is locked; look is handled by us here.
-    const blockOrbitPress =     (event: Event) => {
-      if (!instance.enableRotate && event.target === element) event.stopPropagation();
-    };
-    window.addEventListener("pointerdown", blockOrbitPress, true);
-    element.addEventListener("click", capture);
-    document.addEventListener("pointerlockerror", enableDrag);
-    document.addEventListener("mousemove", move);
-    document.addEventListener("pointerlockchange", clearTurn);
-    document.addEventListener("visibilitychange", clearTurn);
+    element.addEventListener("pointerdown", focus);
     return () => {
-      window.removeEventListener("pointerdown", blockOrbitPress, true);
-      element.removeEventListener("click", capture);
-      document.removeEventListener("pointerlockerror", enableDrag);
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("pointerlockchange", clearTurn);
-      document.removeEventListener("visibilitychange", clearTurn);
-      pendingTurn.x = 0;
-      pendingTurn.y = 0;
-      if (document.pointerLockElement === element) document.exitPointerLock();
+      element.removeEventListener("pointerdown", focus);
       instance.dispose();
       controls.current = null;
     };
-  }, [orbitCamera, gl, mouseLook, lockAllowed, onDragLook, player]);
+  }, [orbitCamera, gl, player]);
   useFrame((_, delta) => {
     const instance = controls.current;
     if (!instance) return;
-    instance.enabled = !stargazing;
-    if (stargazing) { turn.current.x = 0; turn.current.y = 0; }
-    instance.rotateSpeed = lookSpeed;
+    instance.enabled = !paused;
+    if (paused) return;
+    instance.rotateSpeed = lookSpeed * .64;
     const indoors = insideCottage(player.current);
-    const movement = player.current.clone().sub(lastPlayer.current);
-    orbitCamera.position.add(movement);
-    instance.target.copy(player.current).add(new THREE.Vector3(0, 1.35, 0));
-    if (turn.current.x !== 0 || turn.current.y !== 0) {
-      // Free look: the mouse swings the camera around the traveller and tilts it up and down.
-      const spherical = new THREE.Spherical().setFromVector3(orbitCamera.position.clone().sub(instance.target));
-      const x = cameraLookStep(turn.current.x, delta, reducedMotion);
-      const y = cameraLookStep(turn.current.y, delta, reducedMotion);
-      spherical.theta -= x * 0.0026 * lookSpeed;
-      const phi = spherical.phi - y * 0.0026 * lookSpeed;
-      spherical.phi = THREE.MathUtils.clamp(phi, 0.35, instance.maxPolarAngle);
-      orbitCamera.position.copy(instance.target).add(new THREE.Vector3().setFromSpherical(spherical));
-      turn.current.x -= x;
-      turn.current.y = spherical.phi === phi ? turn.current.y - y : 0;
+    const movement = follow.movement.subVectors(player.current, lastPlayer.current);
+    const dt = Math.min(delta, .05);
+    const jump = movement.lengthSq() > 1 || reducedMotion;
+    // Small damped follow-through, cleared on fast travel. Orbit and collision stay authoritative.
+    if (jump || !dt) follow.drift.setScalar(0);
+    else {
+      const drag = Math.exp(-9 * dt);
+      follow.drift.multiplyScalar(drag).addScaledVector(movement, -.78 * (1 - drag) / (9 * dt));
     }
+    follow.pace = jump ? 0 : THREE.MathUtils.damp(follow.pace, Math.min(1, movement.length() / Math.max(.001, 5 * dt)), 5, dt);
+    follow.inside = reducedMotion ? Number(indoors) : THREE.MathUtils.damp(follow.inside, Number(indoors), 4, dt);
+    orbitCamera.position.add(movement);
+    instance.target.copy(player.current);
+    instance.target.y += 1.35;
     instance.update();
+    const { orbit, offset } = follow;
+    const desired = follow.turn.setFromVector3(offset.subVectors(orbitCamera.position, instance.target));
+    orbit.theta += cameraLookStep(shortestTurn(desired.theta - orbit.theta), dt, reducedMotion);
+    orbit.phi += cameraLookStep(desired.phi - orbit.phi, dt, reducedMotion);
+    orbit.radius = reducedMotion ? desired.radius : THREE.MathUtils.damp(orbit.radius, desired.radius, 14, dt);
+    offset.setFromSpherical(orbit).add(follow.drift).add(instance.target);
     if (indoors) {
-      camera.position.copy(orbitCamera.position);
+      camera.position.copy(offset);
       camera.position.y = Math.max(camera.position.y, player.current.y + .5);
+      follow.clearance = 16;
     } else {
-      const offset = orbitCamera.position.clone().sub(instance.target);
-      const allowed = cameraDistanceBeforeWall(instance.target, orbitCamera.position, open.current);
-      camera.position.copy(instance.target).add(offset.setLength(allowed));
+      const allowed = cameraDistanceBeforeWall(instance.target, offset, open.current);
+      offset.sub(instance.target);
+      // Retract immediately against a wall and ease the arm out after clearing it.
+      follow.clearance = jump ? allowed : Math.min(allowed, THREE.MathUtils.damp(follow.clearance, 16, 6, dt));
+      camera.position.copy(instance.target).add(offset.setLength(follow.clearance));
       // Keep the camera above rolling ground, the pier ramp and the sea surface.
       const floor = Math.max(groundHeightAt(camera.position.x, camera.position.z), WATER_LEVEL) + 0.5;
       if (camera.position.y < floor) camera.position.y = floor;
     }
-    const goal = stargazing ? 1 : 0;
-    const blend = reducedMotion ? goal : THREE.MathUtils.damp(gazeBlend.current, goal, 2.4, Math.min(delta, .05));
-    gazeBlend.current = Math.abs(blend - goal) < .001 ? goal : blend;
-    gazeTarget.copy(instance.target);
-    if (gazeBlend.current > 0) {
-      // Orbit around the traveller rather than cutting through them on the way to the ocean view.
-      const t = gazeBlend.current;
-      gazeOrbit.setFromVector3(gazeOffset.copy(camera.position).sub(instance.target));
-      const bearing = -Math.PI + .10;
-      const turnToSea = Math.atan2(Math.sin(bearing - gazeOrbit.theta), Math.cos(bearing - gazeOrbit.theta));
-      gazeOrbit.theta += turnToSea * t;
-      gazeOrbit.phi = THREE.MathUtils.lerp(gazeOrbit.phi, 1.66, t);
-      gazeOrbit.radius = THREE.MathUtils.lerp(gazeOrbit.radius, 5.8, t);
-      camera.position.copy(gazeOffset.setFromSpherical(gazeOrbit)).add(instance.target);
-      gazeTarget.addScaledVector(gazeOffset.set(-.6, 1.95, 12), t);
-    }
+    followTarget.copy(instance.target).addScaledVector(follow.drift, .45);
+    // Put the player just below centre and leave sky above the cottage.
+    followTarget.y += (.52 - .52 * follow.inside) * Math.min(1, camera.position.distanceTo(instance.target) / 8);
     if (camera instanceof THREE.PerspectiveCamera) {
-      const fov = 50 - 12 * gazeBlend.current;
-      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      const fov = walkingFov(camera.aspect) + follow.pace * 3 - follow.inside * 3;
+      if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
-    camera.lookAt(gazeTarget);
+    camera.lookAt(followTarget);
     if (process.env.NODE_ENV !== "production" && window.location.search.includes("topdown")) {
       camera.position.set(player.current.x, 24, player.current.z + 0.01);
       camera.lookAt(player.current.x, 0, player.current.z);
@@ -226,15 +194,13 @@ function FollowCamera({ player, doorOpen, view, lookSpeed, mouseLook, lockAllowe
   return null;
 }
 
-function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLook, lockAllowed, onDragLook, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, stargazing, pipPetKey }: {
+function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, pier, pipPetKey }: {
+  shot: ScopeShot;
   reducedMotion: boolean;
   doorOpen: boolean;
   player: RefObject<THREE.Vector3>;
   view: RefObject<PlayerView>;
   lookSpeed: number;
-  mouseLook: boolean;
-  onDragLook: () => void;
-  lockAllowed: RefObject<boolean>;
   teleport: { key: number; position: [number, number, number] } | null;
   touch: RefObject<MovementInput>;
   onPlayerMove: (position: THREE.Vector3) => void;
@@ -246,9 +212,14 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   nightOn: boolean;
   lampOn: boolean;
   fireLit: boolean;
-  stargazing: boolean;
+  pier: {
+    phase: PierPhase;
+    frame: RefObject<PierFrame>;
+    finish: (phase: "walking" | "watching") => void;
+  };
   pipPetKey: number;
 }) {
+  const stargazing = pier.phase !== "walking";
   const camera = useThree((state) => state.camera);
   const renderer = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
@@ -257,24 +228,55 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const sun = useRef<THREE.DirectionalLight>(null);
   const lampLight = useRef<THREE.PointLight>(null);
-  const day = useMemo(() => ({ fog: new THREE.Color("#a8dcec"), sun: new THREE.Color("#fff0cf"), sky: new THREE.Color("#e4f7ff") }), []);
-  const dusk = useMemo(() => ({ fog: new THREE.Color("#263d65"), sun: new THREE.Color("#adcaff"), sky: new THREE.Color("#9bbbe9") }), []);
+  const hearth = useRef<THREE.PointLight>(null);
+  const day = useMemo(() => ({ fog: new THREE.Color("#a8dcec"), sun: new THREE.Color("#ffe2b4"), sky: new THREE.Color("#cee9ff") }), []);
+  const dusk = useMemo(() => ({ fog: new THREE.Color("#263d65"), sun: new THREE.Color("#9cc9ff"), sky: new THREE.Color("#879def") }), []);
   const blended = useMemo(() => new THREE.Color(), []);
+  const pierLight = useRef<THREE.PointLight>(null);
+  const path = useRef<ReturnType<typeof capturePierShot> | null>(null);
   const initialNight = useRef(nightOn);
   useLayoutEffect(() => { night.value = initialNight.current ? 1 : 0; }, []);
+  // Advance one clock before the traveller, camera and sky draw this frame.
   useFrame((_, delta) => {
-    night.value = reducedMotion ? (nightOn ? 1 : 0) : THREE.MathUtils.damp(night.value, nightOn ? 1 : 0, 2.5, Math.min(delta, 0.05));
+    if (!stargazing || !(camera instanceof THREE.PerspectiveCamera)) {
+      path.current = null;
+      night.value = reducedMotion ? +nightOn : THREE.MathUtils.damp(night.value, +nightOn, 2.5, Math.min(delta, .05));
+      return;
+    }
+    path.current ??= capturePierShot(camera, player.current);
+    const frame = pier.frame.current;
+    const previous = frame.progress;
+    frame.progress = advancePier(previous, pier.phase, delta, reducedMotion);
+    path.current(frame);
+    night.value = nightOn ? 1 : THREE.MathUtils.smootherstep(frame.progress, .09, .65);
+    if (!reducedMotion && previous < .58 && frame.progress >= .58) playCue("scopeIn");
+    if (!reducedMotion && previous > .86 && frame.progress <= .86) playCue("scopeOut");
+    if (pier.phase === "entering" && frame.progress === 1) pier.finish("watching");
+    if (pier.phase === "leaving" && frame.progress === 0) {
+      path.current = null;
+      pier.finish("walking");
+    }
+  }, -1);
+  useFrame((_, delta) => {
     const level = night.value;
+    if (pierLight.current) pierLight.current.intensity = 4 * level;
     if (hemisphere.current) {
-      hemisphere.current.intensity = THREE.MathUtils.lerp(0.95, 0.85, level);
+      hemisphere.current.intensity = THREE.MathUtils.lerp(1.04, .7, level);
       hemisphere.current.color.copy(blended.copy(day.sky).lerp(dusk.sky, level));
     }
     if (sun.current) {
-      sun.current.intensity = THREE.MathUtils.lerp(1.35, 0.55, level);
+      sun.current.intensity = THREE.MathUtils.lerp(2.1, .96, level);
       sun.current.color.copy(blended.copy(day.sun).lerp(dusk.sun, level));
     }
+    if (hearth.current) hearth.current.intensity = 2 + 32 * level;
+    if (lampLight.current) lampLight.current.intensity = reducedMotion ? (lampOn ? 18 : 0)
+      : THREE.MathUtils.damp(lampLight.current.intensity, lampOn ? 18 : 0, 14, Math.min(delta, .05));
     if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(blended.copy(day.fog).lerp(dusk.fog, level));
   });
+  useLayoutEffect(() => {
+    // Static geometry casts once, then again only when the cutaway or furnishings change.
+    if (sun.current) sun.current.shadow.needsUpdate = true;
+  }, [inside, furniture, renderer.shadowMap.enabled]);
   const resolve = useCallback(({ current, proposed }: TravellerMove) => ({
     position: resolveIslandMovement(current, proposed, doorOpen),
   }), [doorOpen]);
@@ -285,9 +287,18 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
     const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
     return right.multiplyScalar(direction.x).addScaledVector(forward, -direction.z);
   }, [camera]);
+  const footfall = useRef(0);
   const moved = (position: THREE.Vector3) => {
-    player.current.copy(position);
+    const distance = Math.hypot(position.x - player.current.x, position.z - player.current.z);
     const nextInside = insideCottage(position);
+    // Accumulate actual motion so walking into a wall and map jumps stay quiet.
+    footfall.current = distance > .45 || paused || stargazing ? 0 : footfall.current + distance;
+    if (footfall.current >= 1.22) {
+      footfall.current -= 1.22;
+      playStep(nextInside || onDock(position) ? "wood" : onPath(position.x, position.z) ? "stone"
+        : isSand(position.x, position.z) ? "sand" : "grass");
+    }
+    player.current.copy(position);
     if (nextInside !== insideRef.current) {
       insideRef.current = nextInside;
       setInside(nextInside);
@@ -316,11 +327,17 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
   }, [onAssetStatus]);
 
   return <>
-    <hemisphereLight ref={hemisphere} args={["#e4f7ff", "#88b4a0", 0.95]} />
-    <directionalLight ref={sun} position={[15, 25, 12]} intensity={1.35} color="#fff0cf" />
-    <pointLight ref={lampLight} position={[7.6, 2.1, -12.2]} color="#ffcf8a" intensity={lampOn ? 14 : 0} distance={7} decay={1.6} />
+    <hemisphereLight ref={hemisphere} args={["#cdeaff", "#bc9c91", 1]} />
+    <directionalLight ref={sun} position={[-27, 34, 19]} intensity={2} color="#ffe2b4" castShadow
+      shadow-autoUpdate={false} shadow-mapSize={[1536, 1536]} shadow-bias={-.00025} shadow-normalBias={.035}
+      shadow-camera-left={-32} shadow-camera-right={32} shadow-camera-top={32} shadow-camera-bottom={-32}
+      shadow-camera-near={1} shadow-camera-far={100} shadow-radius={2.2} />
+    <directionalLight position={[3, 5, -9]} intensity={.53} color="#acddff" />
+    <pointLight ref={pierLight} position={[-1.25, 1.65, 29.15]} color="#ffb258" intensity={0} distance={5} decay={1.55} />
+    <pointLight ref={hearth} position={[-2.7, 3.1, -6.5]} color="#ffbd75" distance={13} decay={1.55} />
+    <pointLight ref={lampLight} position={[7.6, 2.1, -12.2]} color="#ffcf8a" intensity={0} distance={7} decay={1.6} />
     <fog attach="fog" args={["#a8dcec", 95, 175]} />
-    <IslandLandscape reducedMotion={reducedMotion} stargazing={stargazing} />
+    <IslandLandscape reducedMotion={reducedMotion} pier={stargazing ? pier.frame : undefined} fireLit={fireLit} />
     <IslandFlora player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Crabs player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
     <Fish reducedMotion={reducedMotion} onStatus={assetStatus} />
@@ -351,16 +368,24 @@ function WorldScene({ reducedMotion, doorOpen, player, view, lookSpeed, mouseLoo
         <meshStandardMaterial color="#ae7945" />
       </mesh>
     </group>
-    <IslandSceneAssets furniture={furniture} onStatus={onAssetStatus} />
-    {!stargazing && <HotspotMarkers nearest={nearest} reducedMotion={reducedMotion} indoors={inside} />}
+    {!stargazing && shot.phase === "cottage" && <HotspotMarkers nearest={nearest} reducedMotion={reducedMotion} indoors={inside} />}
     <IslandTraveller modelUrl={MODEL.characters.traveller} targetHeight={1.8}
+      visibility={shot.phase === "cottage" ? undefined : () => travellerCoverage(player.current, camera.position, shot.timeline.current.progress)}
       initialPosition={ARRIVAL_POSITION} walkSpeed={3} runSpeed={5} enabled={!paused && !stargazing}
-      action={stargazing ? { name: "sit", key: "pier-rock", yaw: 0 } : null}
+      seat={stargazing ? pier.frame : undefined}
       reducedMotion={reducedMotion} touchInput={touch} transformDirection={transformDirection}
       resolveMovement={resolve} onMove={moved} onStatus={onTravellerStatus} teleport={teleport} />
-    <FollowCamera player={player} doorOpen={doorOpen} view={view} lookSpeed={lookSpeed} mouseLook={mouseLook} lockAllowed={lockAllowed} onDragLook={onDragLook} stargazing={stargazing} reducedMotion={reducedMotion} />
+    <FollowCamera paused={stargazing || paused} player={player} doorOpen={doorOpen} view={view} lookSpeed={lookSpeed} reducedMotion={reducedMotion} />
+    {(furniture || shot.phase !== "cottage") && <Eyepiece shot={shot} />}
+    <IslandSceneAssets reducedMotion={reducedMotion} furniture={furniture} onStatus={onAssetStatus} indoorTarget={inside ? player : undefined} />
     <IslandCottage view={inside ? "play-inside" : "play"} player={player} doorOpen={doorOpen} reducedMotion={reducedMotion} renderInterior={furniture || inside} fireLit={fireLit} />
   </>;
+}
+
+function clearStick(input: RefObject<MovementInput>, pointer: RefObject<number | null>, knob: RefObject<HTMLSpanElement | null>) {
+  pointer.current = null;
+  input.current.x = input.current.z = 0;
+  if (knob.current) knob.current.style.transform = "";
 }
 
 function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
@@ -374,16 +399,22 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
     const z = event.clientY - (bounds.top + bounds.height / 2);
     const length = Math.hypot(x, z);
     const factor = length > radius ? radius / length : 1;
-    input.current.x = x * factor / radius;
-    input.current.z = z * factor / radius;
+    const amount = stickAmount(length / radius) / Math.max(1, length);
+    input.current.x = x * amount;
+    input.current.z = z * amount;
     if (knob.current) knob.current.style.transform = `translate(${x * factor}px, ${z * factor}px)`;
   };
+  useEffect(() => {
+    const reset = () => clearStick(input, pointer, knob);
+    window.addEventListener("blur", reset);
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      window.removeEventListener("blur", reset);
+      document.removeEventListener("visibilitychange", reset);
+    };
+  }, [input]);
   const end = (event: PointerEvent<HTMLDivElement>) => {
-    if (pointer.current !== event.pointerId) return;
-    pointer.current = null;
-    input.current.x = 0;
-    input.current.z = 0;
-    if (knob.current) knob.current.style.transform = "";
+    if (pointer.current === event.pointerId) clearStick(input, pointer, knob);
   };
   return <div ref={pad} className={styles.joystick} aria-hidden="true"
     onPointerDown={(event) => {
@@ -400,7 +431,7 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
 
 const TelescopeSky = dynamic(() => import("../telescope/TelescopeSky"), {
   ssr: false,
-  loading: () => <div className={`${styles.sceneLoading} ${styles.telescopeLoading}`} role="status">Preparing the telescope...</div>,
+  loading: () => null,
 });
 
 const HOTSPOT_COUNT = DISCOVERABLE.length;
@@ -433,29 +464,33 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [toast, setToast] = useState("");
   const [panelId, setPanelId] = useState<PanelId | null>(null);
   const [dialog, setDialog] = useState<"map" | "settings" | null>(null);
-  const [skyOpen, setSkyOpen] = useState(false);
+  const [scopePhase, setScopePhase] = useState<ScopePhase>("cottage");
+  const timeline = useRef<ScopeTimeline>({ progress: 0, ready: false, diameter: 0 });
+  const skyOpen = scopePhase !== "cottage";
   const [mapHere, setMapHere] = useState<PlayerView>({ ...ARRIVAL_VIEW });
   const [hotspot, setHotspot] = useState<Hotspot | null>(null);
   const [petTarget, setPetTarget] = useState<PetTarget | null>(null);
   const [pipPetKey, setPipPetKey] = useState(0);
   const [lampOn, setLampOn] = useState(false);
   const [fireLit, setFireLit] = useState(true);
-  const [stargazing, setStargazing] = useState(false);
-  const standingSpot = useRef(new THREE.Vector3());
-  const temporaryMusic = useRef(false);
+  const [pierPhase, setPierPhase] = useState<PierPhase>("walking");
+  const pier = useRef(pierFrame());
+  const stargazing = pierPhase !== "walking";
   const standButton = useRef<HTMLButtonElement>(null);
   const [hint, setHint] = useState(false);
   const [teleport, setTeleport] = useState<{ key: number; position: [number, number, number] } | null>(null);
   useEffect(() => {
     if (hotspot?.id !== "telescope") return;
+    preload(DEEP_FIELD, { as: "image" });
+    preload(PIP_ATLAS, { as: "image" });
     void import("../telescope/TelescopeSky").catch((error: unknown) => {
       console.error("Could not preload the telescope:", error);
     });
   }, [hotspot?.id]);
   useEffect(() => {
-    if (stargazing) standButton.current?.focus({ preventScroll: true });
-    else if (teleport) document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
-  }, [teleport, stargazing]);
+    if (pierPhase === "watching") standButton.current?.focus({ preventScroll: true });
+    else if (pierPhase === "walking") document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
+  }, [teleport, pierPhase]);
   const [fading, setFading] = useState(false);
   const touchDevice = useSyncExternalStore(subscribePointer, coarsePointer, () => false);
   const music = useSyncExternalStore(subscribeMusic, getMusicState, () => "off" as const);
@@ -472,21 +507,15 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const nightOn = settings.timeOfDay === "night";
   const reducedMotion = settings.motion === "system" ? deviceReducedMotion : settings.motion === "calm";
   const modalOpen = panelId !== null || dialog !== null || skyOpen;
-  // Mouse look captures the pointer; it is released whenever a panel, map or menu opens so they can be used.
-  const lockAllowed = useRef(true);
-  const [looking, setLooking] = useState(false);
-  const [dragLook, setDragLook] = useState(false);
-  const onDragLook = useCallback(() => setDragLook(true), []);
+  const wasModalOpen = useRef(false);
   useEffect(() => {
-    lockAllowed.current = !modalOpen && !stargazing;
-    if (!lockAllowed.current && document.pointerLockElement) document.exitPointerLock();
-  }, [modalOpen, stargazing]);
-  useEffect(() => {
-    const change = () => setLooking(document.pointerLockElement !== null);
-    document.addEventListener("pointerlockchange", change);
-    return () => document.removeEventListener("pointerlockchange", change);
-  }, []);
-
+    // The HUD unmounts while a dialog is open. If its opener disappeared,
+    // restore keyboard control after the dialog releases the rest of the page.
+    if (!modalOpen && wasModalOpen.current && document.activeElement === document.body) {
+      document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
+    }
+    wasModalOpen.current = modalOpen;
+  }, [modalOpen]);
   // The saved game is read once after mounting; this component only ever renders in the browser.
   useEffect(() => {
     const loaded = loadSave();
@@ -509,7 +538,6 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   useEffect(() => () => {
     timers.current.forEach((timer) => window.clearTimeout(timer));
     window.clearTimeout(toastTimer.current);
-    if (temporaryMusic.current) void setMusic(false);
   }, []);
 
   const announce = useCallback((text: string) => {
@@ -528,6 +556,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const discover = useCallback((id: HotspotId) => {
     const { save: next, isNew } = recordDiscovery(saveRef.current, id);
     if (!isNew) return;
+    playCue("discover");
     update(() => next);
     announce(next.discovered.length === HOTSPOT_COUNT
       ? "You found every stop, from the beach to the stars."
@@ -571,13 +600,14 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       announce("Step clear of the doorway before closing it.");
       return;
     }
+    playCue("door");
     setDoorOpen((open) => !open);
   }, [announce, doorOpen]);
   const interact = useCallback(() => {
     if (modalOpen || stargazing) return;
     if (petTarget) {
       setPipPetKey((key) => key + 1);
-      void playPipChirp().catch(() => announce("Pip's chirp could not play. Check your browser audio settings."));
+      if (getMusicState() === "on") void playPipChirp().catch(() => announce("Pip's chirp could not play. Check your browser audio settings."));
       announce("Pip chirps happily.");
       return;
     }
@@ -590,15 +620,13 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
         discover("firepit");
       } else if (hotspot.id === "pier-rock") {
         if (traveller.state !== "ready") { announce("The traveller needs to finish loading before you can sit."); return; }
-        standingSpot.current.copy(player.current);
+        pier.current.progress = 0;
         touch.current.x = touch.current.z = 0;
-        setTeleport({ key: ++travelKey.current, position: [PIER_ROCK.x, DOCK.deckY, PIER_ROCK.z] });
-        setStargazing(true);
+        setPierPhase("entering");
         discover("pier-rock");
-        temporaryMusic.current = getMusicState() === "off";
-        if (getMusicState() !== "on") void setMusic(true).catch(() => announce("Music couldn't start. Use the music button to try again."));
       } else if (hotspot.id === "telescope") {
-        setSkyOpen(true);
+        timeline.current = { progress: reducedMotion ? 1 : 0, ready: false, diameter: 0 };
+        setScopePhase(reducedMotion ? "sky" : "entering");
         discover("telescope");
       } else {
         setPanelId(hotspot.id);
@@ -607,13 +635,11 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       return;
     }
     if (nearDoor && (!doorOpen || indoors)) toggleDoor();
-  }, [modalOpen, stargazing, petTarget, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
-  const standUp = useCallback(() => {
-    if (temporaryMusic.current) void setMusic(false);
-    temporaryMusic.current = false;
-    setTeleport({ key: ++travelKey.current, position: standingSpot.current.toArray() });
-    setStargazing(false);
-    announce("Back on the pier.");
+  }, [modalOpen, stargazing, reducedMotion, petTarget, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
+  const standUp = useCallback(() => setPierPhase("leaving"), []);
+  const finishPier = useCallback((phase: "walking" | "watching") => {
+    setPierPhase(phase);
+    if (phase === "walking") announce("Back on the pier.");
   }, [announce]);
   const openMap = useCallback(() => {
     setMapHere({ ...view.current });
@@ -622,6 +648,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const travelTo = useCallback((place: Place) => {
     setDialog(null);
     setPanelId(null);
+    playCue("travel");
     const jump = () => {
       if (place.zone === "inside") setDoorOpen(true);
       travelKey.current += 1;
@@ -653,16 +680,20 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       else if (key === "m" && !panelId && !skyOpen && dialog !== "settings") {
         if (dialog === "map") setDialog(null);
         else openMap();
-      } else if (key === "escape" && !panelId && !dialog && !skyOpen) setDialog("settings");
+      } else if (key === "escape" && !panelId && !dialog && !skyOpen) {
+        // Avoid sending the opening Escape to the newly mounted native dialog.
+        event.preventDefault();
+        setDialog("settings");
+      }
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
   }, [interact, openMap, panelId, dialog, skyOpen, stargazing, standUp]);
   useEffect(() => {
-    if (visible) return;
+    if (visible && !modalOpen) return;
     touch.current.x = 0;
     touch.current.z = 0;
-  }, [visible]);
+  }, [visible, modalOpen]);
 
   const failed = Object.values(failures);
   const objective = objectiveFor({ indoors, nearDoor, doorOpen, discovered: save.discovered, position: spot });
@@ -673,14 +704,15 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       : hotspot.id === "firepit" && fireLit ? "Put out the firepit" : hotspot.prompt
     : nearDoor && (!doorOpen || indoors) ? (doorOpen ? "Close the front door" : "Open the front door") : null;
   return <>
-    {ready && <Canvas data-island-controls="" role="img" aria-label={stargazing ? "Night sky over the pier." : touchDevice ? "Drift. Use the left pad to walk and drag the scene to look around." : "Drift. Walk with WASD or the arrow keys. Click to look around. Press M for the map."} tabIndex={stargazing ? -1 : 0}
+    {ready && <Canvas data-island-controls="" role="img" aria-label={stargazing ? "Night sky over the pier." : touchDevice ? "Drift. Use the left pad to walk and drag the scene to look around." : "Drift. Walk with WASD or the arrow keys. Drag to look around. Press M for the map."} tabIndex={stargazing ? -1 : 0}
       onCreated={({ gl }) => gl.domElement.closest<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true })}
-      dpr={QUALITY_DPR[settings.quality]} frameloop={visible && !skyOpen ? "always" : "never"} camera={{ fov: 50, near: 0.1, far: 220 }}
+      shadows={settings.quality === "light" ? false : "percentage"}
+      dpr={QUALITY_DPR[settings.quality]} frameloop={visible && scopePhase !== "sky" ? "always" : "never"} camera={{ fov: 50, near: 0.1, far: 220 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}>
-      <WorldScene reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
-        mouseLook={!touchDevice} lockAllowed={lockAllowed} onDragLook={onDragLook}
+      <RenderBudget quality={settings.quality} />
+      <WorldScene shot={{ phase: scopePhase, timeline, finish: setScopePhase }} reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
         teleport={teleport} touch={touch} onPlayerMove={onPlayerMove} onTravellerStatus={setTraveller} onAssetStatus={onAssetStatus}
-        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn || stargazing} lampOn={lampOn} fireLit={fireLit} stargazing={stargazing} pipPetKey={pipPetKey} />
+        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn} lampOn={lampOn} fireLit={fireLit} pier={{ phase: pierPhase, frame: pier, finish: finishPier }} pipPetKey={pipPetKey} />
       {prompt && !modalOpen && !stargazing && !touchDevice && <PromptAnchor
         button={promptButton}
         hotspot={petTarget ? null : hotspot}
@@ -688,12 +720,11 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
         player={player}
       />}
     </Canvas>}
-    {stargazing && <section className={hud.gaze} aria-labelledby="pier-gaze-title">
-      <div><small>END OF THE PIER</small><h2 id="pier-gaze-title">Stargazing</h2>
-      </div>
+    {stargazing && <section className={hud.gaze} inert={pierPhase !== "watching"} data-calm={reducedMotion} aria-labelledby="pier-gaze-title">
+      <h2 id="pier-gaze-title">Stargazing</h2>
       <div className={hud.gazeActions}>
-        <button type="button" className={hud.chip} onClick={toggleMusic} aria-label="Stargazing music" aria-pressed={music === "on"}>
-          {music === "on" ? <Volume2 /> : <VolumeX />}{music === "on" ? "Mute" : "Play music"}
+        <button type="button" className={hud.chip} onClick={toggleMusic} aria-label="Stargazing sound" aria-pressed={music === "on"}>
+          {music === "on" ? <Volume2 /> : <VolumeX />}{music === "on" ? "Mute" : "Play sound"}
         </button>
         <button ref={standButton} type="button" className={hud.chip} onClick={standUp}><Footprints />Stand up</button>
       </div>
@@ -705,7 +736,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
         changeSettings({ timeOfDay: nightOn ? "day" : "night" });
         document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
       }}
-      touch={touchDevice} looking={looking} dragLook={dragLook} onOpenMap={openMap} onOpenSettings={() => setDialog("settings")} assetStatus={traveller.state !== "ready" || failed.length > 0 ? <div className={styles.assetStatus} role={traveller.state === "error" || failed.length > 0 ? "alert" : "status"}>
+      touch={touchDevice} onOpenMap={openMap} onOpenSettings={() => setDialog("settings")} assetStatus={traveller.state !== "ready" || failed.length > 0 ? <div className={styles.assetStatus} role={traveller.state === "error" || failed.length > 0 ? "alert" : "status"}>
       {traveller.state === "loading" && "Loading the traveller..."}
       {traveller.state === "error" && `The traveller could not load: ${traveller.error.message}`}
       {failed.length > 0 && ` Could not load: ${failed.join(", ")}.`}
@@ -719,7 +750,11 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     </button>}
     </div>}
     <div className={hud.fade} data-on={fading ? "true" : "false"} aria-hidden="true" />
-    {skyOpen && <TelescopeSky found={save.constellations} reducedMotion={reducedMotion} onClose={() => setSkyOpen(false)}
+    {skyOpen && <TelescopeSky timeline={timeline} active={scopePhase === "sky"} found={save.constellations} reducedMotion={reducedMotion}
+      onClose={() => {
+        if (reducedMotion) setScopePhase("cottage");
+        else setScopePhase("leaving");
+      }}
       onFound={(id) => update((current) => recordConstellation(current, id))} />}
     {panelId && <HousePanel content={panelContent(panelId)} onClose={() => setPanelId(null)} />}
     {dialog === "map" && <WorldMapDialog here={mapHere} indoors={indoors} discovered={save.discovered} onTravel={travelTo} onClose={() => setDialog(null)} />}

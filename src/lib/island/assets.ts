@@ -49,13 +49,16 @@ export type ZodiacName = (typeof ZODIAC_NAMES)[number];
 
 export const zodiacImage = (name: string) => `/island/zodiac/${name}.webp`;
 
+export const TWILIGHT_COVER = "/island/drift-twilight.webp";
+export const ISLAND_SCORE = "/island/moonlit-island.mp3";
+export const SKY_PANORAMA = "/island/sky/twilight.webp";
 export const COVER_IMAGE = "/island/cover.webp";
-export const INVITATION_IMAGE = "/island/drift-dock-night.webp";
 export const CURSOR = {
   compass: "/island/cursors/compass.svg",
   discover: "/island/cursors/discover.svg",
   eyepiece: "/island/cursors/eyepiece.svg",
 } as const;
+export const DEEP_FIELD = "/island/sky/deep-field.webp";
 export const PIP_ATLAS = "/island/sky/pip-atlas.webp";
 
 /** Every file listed above, for tests that check nothing points at a missing asset. */
@@ -64,9 +67,12 @@ export function allAssetUrls(): string[] {
     ...Object.values(MODEL).flatMap((group) => Object.values(group)),
     ...FURNITURE_NAMES.map(furnitureModel),
     ...ZODIAC_NAMES.map(zodiacImage),
+    TWILIGHT_COVER,
+    SKY_PANORAMA,
+    ISLAND_SCORE,
     COVER_IMAGE,
-    INVITATION_IMAGE,
     ...Object.values(CURSOR),
     PIP_ATLAS,
+    DEEP_FIELD,
   ];
 }

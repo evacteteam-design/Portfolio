@@ -10,7 +10,7 @@ import styles from "../island.module.css";
  * Escape closes it, Tab stays inside it, and focus goes back to the page when it closes.
  */
 export function HousePanel({ content, onClose }: { content: PanelContent; onClose: () => void }) {
-  return <Dialog title={content.title} titleId="house-panel-title" label={content.label} onClose={onClose}>
+  return <Dialog title={content.title} titleId="house-panel-title" onClose={onClose}>
       {content.intro && <p className={styles.panelIntro}>{content.intro}</p>}
       <div className={styles.panelBody}>
         {content.items.map((item) => <section key={item.heading} className={styles.panelItem}>
@@ -19,6 +19,7 @@ export function HousePanel({ content, onClose }: { content: PanelContent; onClos
             {item.meta.map((entry) => <li key={entry}>{entry}</li>)}
           </ul>}
           <p>{item.body}</p>
+          {item.link && <Link href={item.link.href} className={styles.studyLink}>{item.link.label} <span aria-hidden="true">→</span></Link>}
         </section>)}
       </div>
       {content.links.length > 0 && <nav className={styles.panelLinks} aria-label="Related pages">

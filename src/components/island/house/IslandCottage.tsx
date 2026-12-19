@@ -4,9 +4,11 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { cottageSeating } from "@/lib/island/house/seating";
 import { roofMaterial, wallMaterial } from "./house-paint";
+import { night } from "@/lib/island/world/night";
 import { cabinRoof } from "./cabin-roof";
+import { WindowLight } from "./WindowLight";
 import { DeckSeating } from "./DeckSeating";
 import { FOOTPRINTS, TELESCOPE_LOVESEAT_POSITIONS } from "@/lib/island/house/house-layout";
 import { COTTAGE_SIDES, wallBlocksView, type CottageSide } from "@/lib/island/world/island-collision";
@@ -133,6 +135,15 @@ function cottageGeometry() {
   }
   for (const x of [-0.95, 0.95]) windows.front.frames.push(box([x, 1.275, 5.48], [0.1, 2.55, 0.2]));
   windows.front.frames.push(box([0, 2.60, 5.48], [2, 0.10, 0.2]));
+  // Hang one continuous strand in three shallow arcs, attached to the front wall.
+  const cord: THREE.Vector3[] = [], bulbs: THREE.BufferGeometry[] = [];
+  for (let i = 0; i <= 30; i++) {
+    const x = (i - 15) * .57;
+    const y = 4.04 - .25 * Math.sin(Math.PI * (i % 10) / 10);
+    cord.push(new THREE.Vector3(x, y, 5.65));
+    windows.front.frames.push(box([x, y - .045, 5.65], [.052, .09, .052]));
+    bulbs.push(new THREE.SphereGeometry(.055, 8, 6).translate(x, y - .12, 5.65));
+  }
   // Leaf coordinates start at the hinge. Leave a real opening for the narrow glass light.
   const doorLeaf = combineBoxes([
     box([0.15, 1.275, 0], [0.26, 2.51, 0.12]),
@@ -154,7 +165,9 @@ function cottageGeometry() {
     glass: windows[side].glass.length ? combineBoxes(windows[side].glass) : null,
   }));
   const fixed = {
+    seating: cottageSeating(),
     floor: combineBoxes([box([0, -0.1, 0], [18, 0.2, 10.8])]),
+    bulbs: combineParts(bulbs), cord: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cord), 64, .013, 4),
     doorLeaf, doorPulls, deck: combineBoxes(deck), linen: combineParts(linen), floorLines: combineBoxes(floorLines), ...cabinRoof(),
   };
   return { sections, ...fixed, dispose() {
@@ -179,7 +192,7 @@ function Rug({ position, radius, color }: { position: [number, number, number]; 
   useEffect(() => () => dots.dispose(), [dots]);
   return (
     <group position={position} rotation={[-Math.PI / 2, 0, 0]}>
-      <mesh><circleGeometry args={[radius, 48]} /><meshStandardMaterial color={color} roughness={1} /></mesh>
+      <mesh receiveShadow><circleGeometry args={[radius, 48]} /><meshStandardMaterial color={color} roughness={1} /></mesh>
       <mesh position={[0, 0, 0.004]}><ringGeometry args={[radius * 0.78, radius * 0.82, 48]} /><meshStandardMaterial color="#f4e3bf" roughness={1} /></mesh>
       <mesh geometry={dots}><meshStandardMaterial color="#f7ecd9" roughness={1} /></mesh>
     </group>
@@ -289,10 +302,11 @@ function FurnitureShadows() {
         pixels[index] = 87;
         pixels[index + 1] = 65;
         pixels[index + 2] = 52;
-        pixels[index + 3] = Math.round(100 * Math.pow(Math.max(0, 1 - distance), 1.6));
+        pixels[index + 3] = Math.round(150 * (1 - THREE.MathUtils.smoothstep(distance, .18, 1)));
       }
     }
     const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+    texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
     return { geometry, texture };
   }, []);
@@ -303,22 +317,6 @@ function FurnitureShadows() {
 }
 
 function InteriorDetails() {
-  const sofaShape = useMemo(() => new RoundedBoxGeometry(1, 1, 1, 3, 0.12), []);
-  const sofaBody = useMemo(() => {
-    const pieces = [
-      { position: [0, 0.36, 0], size: [3, 0.55, 1.15] },
-      { position: [0, 0.9, -0.46], size: [3, 0.9, 0.3] },
-      { position: [-1.28, 0.7, 0], size: [0.3, 0.65, 1.15] },
-      { position: [1.28, 0.7, 0], size: [0.3, 0.65, 1.15] },
-    ];
-    return combineParts(pieces.map(({ position, size }) => {
-      const part = sofaShape.clone();
-      part.scale(size[0], size[1], size[2]);
-      part.translate(position[0], position[1], position[2]);
-      return part;
-    }));
-  }, [sofaShape]);
-  useEffect(() => () => { sofaShape.dispose(); sofaBody.dispose(); }, [sofaShape, sofaBody]);
   return <>
     <FurnitureShadows />
     <Rug position={[-5.6, 0.025, -1.6]} radius={1.9} color="#83b5c3" />
@@ -329,37 +327,12 @@ function InteriorDetails() {
     {[-0.62, 0.62].map((x) => <mesh key={x} position={[x, 0.032, 2.55]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[0.1, 4.3]} /><meshStandardMaterial color="#f4e4cd" roughness={1} />
     </mesh>)}
-    {/* A soft little sofa and a low coffee table make the living area feel inhabited. */}
-    <group position={[-5.6, 0, -4.5]}>
-      <mesh geometry={sofaBody}><meshStandardMaterial color="#e8d9c6" roughness={1} /></mesh>
-      {[-0.9, 0.9].map((x, i) => <mesh key={x} geometry={sofaShape} position={[x, 0.91, -0.15]} rotation={[-0.24, 0, x * 0.18]} scale={[0.65, 0.59, 0.23]}>
-        <meshStandardMaterial color={["#85b9b1", "#e7b6a4"][i]} roughness={1} />
-      </mesh>)}
-    </group>
     <group position={[-5.6, 0, -1.6]}>
       <mesh position={[0, 0.48, 0]}><cylinderGeometry args={[0.76, 0.76, 0.12, 24]} /><meshStandardMaterial color="#bc8d66" roughness={0.9} /></mesh>
       <mesh position={[0, 0.24, 0]}><cylinderGeometry args={[0.12, 0.22, 0.48, 12]} /><meshStandardMaterial color="#bc8d66" roughness={0.9} /></mesh>
       <mesh position={[-0.14, 0.57, 0]} rotation={[0, 0.3, 0]}><boxGeometry args={[0.45, 0.08, 0.35]} /><meshStandardMaterial color="#7daebc" roughness={1} /></mesh>
       <mesh position={[0.28, 0.61, 0.05]}><cylinderGeometry args={[0.1, 0.1, 0.17, 12]} /><meshStandardMaterial color="#f7e8d5" roughness={1} /></mesh>
     </group>
-    <group position={[0.6, 0, -3.15]}>
-      <mesh geometry={sofaShape} position={[0, 0.6, 0]} scale={[0.9, 0.22, 0.85]}><meshStandardMaterial color="#9dc6bd" roughness={1} /></mesh>
-      <mesh geometry={sofaShape} position={[0, 1.05, 0.34]} scale={[0.9, 0.85, 0.2]}><meshStandardMaterial color="#9dc6bd" roughness={1} /></mesh>
-      {[-0.32, 0.32].flatMap((x) => [-0.28, 0.28].map((z) => <mesh key={`${x}-${z}`} position={[x, 0.28, z]}>
-        <cylinderGeometry args={[0.055, 0.055, 0.56, 8]} /><meshStandardMaterial color="#bd906c" roughness={1} />
-      </mesh>))}
-    </group>
-    {/* Two loveseats angled in a V toward the telescope window on the right wall. */}
-    {TELESCOPE_LOVESEAT_POSITIONS.map(([x, z, yaw], index) => {
-      const color = index === 0 ? "#a6c8c0" : "#b9c8e0";
-      const cushion = index === 0 ? "#f1c8b7" : "#f3dba9";
-      return <group key={z} position={[x, 0, z]} rotation={[0, yaw, 0]}>
-      <mesh geometry={sofaShape} position={[0, 0.34, 0]} scale={[1.6, 0.5, 1.1]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>
-      <mesh geometry={sofaShape} position={[0, 0.82, -0.42]} scale={[1.6, 0.85, 0.26]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>
-      {[-0.74, 0.74].map((dx) => <mesh key={dx} geometry={sofaShape} position={[dx, 0.6, 0]} scale={[0.22, 0.6, 1.1]}><meshStandardMaterial color={String(color)} roughness={1} /></mesh>)}
-      <mesh geometry={sofaShape} position={[0.3, 0.7, 0.02]} scale={[0.42, 0.2, 0.4]}><meshStandardMaterial color={String(cushion)} roughness={1} /></mesh>
-      </group>;
-    })}
     <group position={[2.4, 0.97, -1.8]}>
       <mesh rotation={[-Math.PI / 2, 0, 0.18]}><planeGeometry args={[0.6, 0.42]} /><meshStandardMaterial color="#fff4df" /></mesh>
       <mesh position={[0.3, 0.03, 0.1]} rotation={[Math.PI / 2, 0, 0.35]}><cylinderGeometry args={[0.025, 0.025, 0.45, 8]} /><meshStandardMaterial color="#d49582" /></mesh>
@@ -401,9 +374,14 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
 }) {
   const geometry = useMemo(() => cottageGeometry(), []);
   const materials = useMemo(() => ({ roof: roofMaterial(), wall: wallMaterial() }), []);
+  const bulbs = useRef<THREE.MeshStandardMaterial>(null);
+  const glassPane = useRef<THREE.MeshStandardMaterial>(null);
+  const linen = useRef<THREE.MeshLambertMaterial>(null);
   const door = useRef<THREE.Group>(null);
   const sections = useRef<Partial<Record<CottageSide, THREE.Group | null>>>({});
   const sightTarget = useMemo(() => new THREE.Vector3(), []);
+  const seatCenters = useMemo(() => TELESCOPE_LOVESEAT_POSITIONS.map(([x, z]) =>
+    new THREE.Vector3(x, .96, z - 8)), []);
   const cutaway = view === "inside";
   const roofHidden = cutaway || view === "play-inside";
   useEffect(() => () => {
@@ -414,27 +392,41 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
     if (player) {
       sightTarget.copy(player.current);
       sightTarget.y += 1.35;
+      const inNook = sightTarget.x > 3.2 && sightTarget.z > -8.5;
       for (const side of COTTAGE_SIDES) {
         const group = sections.current[side];
-        if (group) group.visible = view !== "play-inside" || !wallBlocksView(side, camera.position, sightTarget, !group.visible);
+        if (!group) continue;
+        const hidden = !group.visible;
+        group.visible = view !== "play-inside" || (
+          !wallBlocksView(side, camera.position, sightTarget, hidden)
+          && !(inNook && seatCenters.some(center => wallBlocksView(side, camera.position, center, hidden)))
+        );
       }
     }
+    if (bulbs.current) bulbs.current.emissiveIntensity = night.value * 3.8;
+    if (glassPane.current) {
+      glassPane.current.emissiveIntensity = night.value * 1.12;
+      glassPane.current.opacity = .14 + night.value * .09;
+    }
+    if (linen.current) linen.current.emissiveIntensity = night.value * .65;
     if (!door.current) return;
     const target = doorOpen ? -Math.PI * 0.55 : 0;
     door.current.rotation.y = reducedMotion ? target : THREE.MathUtils.damp(door.current.rotation.y, target, 6, delta);
   });
   return <group position={[0, 0.2, -8]}>
-    <mesh geometry={geometry.floor}><meshStandardMaterial color="#d5aa78" roughness={0.9} /></mesh>
+    <mesh receiveShadow geometry={geometry.floor}><meshStandardMaterial color="#d5aa78" roughness={0.9} /></mesh>
     <mesh geometry={geometry.floorLines}><meshStandardMaterial color="#bc926c" /></mesh>
+    <mesh castShadow receiveShadow geometry={geometry.seating}><meshStandardMaterial vertexColors roughness={.94} /></mesh>
     {renderInterior && <InteriorDetails />}
     {geometry.sections.map(({ side, wall, trim, frames, glass }) => {
       const front = side === "front";
       if (front && cutaway) return null;
       return <group key={side} ref={node => { sections.current[side] = node; }}>
-        <mesh geometry={wall} material={materials.wall} />
-        <mesh geometry={trim}><meshStandardMaterial color={front ? "#d5aa86" : side === "divider" ? "#d5aa78" : "#e6b778"} roughness={0.8} /></mesh>
-        {frames && <mesh geometry={frames}><meshStandardMaterial color="#526f72" roughness={0.7} /></mesh>}
-        {glass && <mesh geometry={glass}><meshStandardMaterial color="#b4dce4" roughness={front ? 0.2 : 0.25} transparent opacity={front ? 0.4 : 0.65} depthWrite={!front} /></mesh>}
+        <mesh receiveShadow castShadow geometry={wall} material={materials.wall} />
+        <mesh receiveShadow castShadow geometry={trim}><meshStandardMaterial color={front ? "#d5aa86" : side === "divider" ? "#d5aa78" : "#e6b778"} roughness={0.8} /></mesh>
+        {frames && <mesh receiveShadow castShadow geometry={frames}><meshStandardMaterial color="#526f72" roughness={0.7} /></mesh>}
+        {glass && <mesh geometry={glass} renderOrder={front ? 3.1 : 0}><meshStandardMaterial ref={front ? glassPane : undefined} color="#aad7e8" emissive="#ff9e43"
+          emissiveIntensity={0} roughness={.24} transparent opacity={.28} depthWrite={false} /></mesh>}
         {(front || side === "back") && [-8.72, 8.72].map(x =>
           <mesh key={x} position={[x, 2, front ? 5.2 : -5.2]} material={materials.wall}>
             <cylinderGeometry args={[0.29, 0.29, 4, 20]} />
@@ -442,9 +434,13 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
         {renderInterior && side === "left" && <WallMap />}
         {renderInterior && side === "back" && <BackWallDetails />}
         {front && <>
-          <mesh geometry={geometry.linen}><meshLambertMaterial color="#fff4e2" side={THREE.DoubleSide} /></mesh>
+          <mesh geometry={geometry.cord}><meshStandardMaterial color="#594339" /></mesh>
+          <mesh geometry={geometry.bulbs}><meshStandardMaterial ref={bulbs} color="#fff2b6" emissive="#ffba52" /></mesh>
+          {view !== "play-inside" && FRONT_WINDOWS.map(opening =>
+            <WindowLight key={opening.min} opening={opening} furnished={renderInterior} />)}
+          <mesh geometry={geometry.linen}><meshLambertMaterial ref={linen} emissive="#ffb250" emissiveIntensity={0} color="#fff4e2" side={THREE.DoubleSide} /></mesh>
           <group ref={door} position={[-0.9, 0, 5.5]}>
-            <mesh geometry={geometry.doorLeaf}><meshStandardMaterial color="#ff765b" roughness={0.65} /></mesh>
+            <mesh receiveShadow geometry={geometry.doorLeaf}><meshStandardMaterial color="#ff765b" roughness={0.65} /></mesh>
             <mesh position={[0.445, 1.37, 0]}>
               <boxGeometry args={[0.33, 1.90, 0.035]} />
               <meshStandardMaterial color="#a6cdd0" transparent opacity={0.55} depthWrite={false} roughness={0.25} />
@@ -455,11 +451,11 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
       </group>;
     })}
     {!cutaway && <>
-      <mesh geometry={geometry.deck}><meshStandardMaterial color="#bf9777" roughness={0.9} /></mesh>
-      <DeckSeating lit={fireLit} />
+      <mesh receiveShadow castShadow geometry={geometry.deck}><meshStandardMaterial color="#bf9777" roughness={0.9} /></mesh>
+      <DeckSeating lit={fireLit} reducedMotion={reducedMotion} />
       {!roofHidden && <>
-        <mesh geometry={geometry.upperWalls} material={materials.wall} />
-        <mesh geometry={geometry.roof} material={materials.roof} />
+        <mesh receiveShadow castShadow geometry={geometry.upperWalls} material={materials.wall} />
+        <mesh receiveShadow castShadow geometry={geometry.roof} material={materials.roof} />
         <mesh geometry={geometry.soffit}><meshStandardMaterial color="#c59d76" roughness={0.9} /></mesh>
       </>}
     </>}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { getMusicState, playPipChirp, setMusic } =
+const { getMusicState, playCue, playPipChirp, setMusic, releaseAudio } =
   await import(new URL("./audio.ts", import.meta.url).href) as typeof import("./audio");
 
 class FakeParam {
@@ -47,6 +47,7 @@ class FakeAudioContext {
     const node = new FakeNode();
     return Object.assign(node, { start: () => { this.starts++; }, stop: () => {} });
   }
+  async close() { this.state = "closed"; }
   resume() {
     return new Promise<void>((resolve, reject) => {
       this.pending.push({
@@ -103,7 +104,56 @@ test("music and chirps start their sources within the gesture and handle resume 
     await resuming;
     assert.equal(getMusicState(), "on");
   } finally {
+    releaseAudio();
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+    if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
+    else Reflect.deleteProperty(globalThis, "document");
+  }
+});
+
+test("muting during decode prevents stale playback and reuses the score on the next gesture", async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+  const pending = Promise.withResolvers<object>();
+  let loops = 0, stops = 0;
+  class ScoreContext extends FakeAudioContext {
+    decodeAudioData() { return pending.promise; }
+    createBufferSource() {
+      return Object.assign(new FakeNode(), {
+        loop: false,
+        start() { if (this.loop) loops++; },
+        stop() { stops++; },
+      });
+    }
+  }
+  Object.defineProperty(globalThis, "window", { configurable: true, value: { AudioContext: ScoreContext } });
+  Object.defineProperty(globalThis, "document", { configurable: true, value: { hidden: false } });
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(new Uint8Array(8)));
+  const start = async () => {
+    const ready = setMusic(true);
+    FakeAudioContext.instance.pending.shift()!.resolve();
+    await ready;
+    await new Promise<void>(resolve => setImmediate(resolve));
+  };
+  try {
+    await start();
     await setMusic(false);
+    pending.resolve({});
+    await new Promise<void>(resolve => setImmediate(resolve));
+    assert.equal(loops, 0);
+    const ctx = FakeAudioContext.instance;
+    playCue("star");
+    assert.equal(ctx.starts, 6);
+    await start();
+    assert.equal(fetch.mock.callCount(), 1);
+    assert.equal(loops, 1);
+    playCue("star");
+    assert.equal(ctx.starts, 15);
+    await setMusic(false);
+    assert.equal(stops, 1);
+  } finally {
+    releaseAudio();
     if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
     else Reflect.deleteProperty(globalThis, "window");
     if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);

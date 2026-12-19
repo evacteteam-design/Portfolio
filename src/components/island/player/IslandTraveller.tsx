@@ -1,5 +1,7 @@
 "use client";
 
+import type { PierFrame } from "@/lib/island/world/pier-shot";
+import { glideAxis, shortestTurn } from "@/lib/island/game/movement";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
@@ -27,6 +29,10 @@ export interface IslandTravellerProps {
   /** A publicly served URL; the source GLB is deliberately not imported or copied. */
   modelUrl: string;
   enabled?: boolean;
+  /** Screen-door fade for close camera shots, sampled without re-rendering React. */
+  visibility?: () => number;
+  /** Sample a reversible walk-to-seat pose without moving the collision body. */
+  seat?: RefObject<PierFrame>;
   reducedMotion?: boolean;
   initialPosition?: [number, number, number];
   /** Rotation of the model's forward direction relative to +Z, in radians. */
@@ -130,6 +136,7 @@ interface LoadedModel {
   url: string;
   gltf: GLTF;
   mixer: THREE.AnimationMixer;
+  head?: THREE.Object3D;
   actions: Record<Locomotion | Gesture, THREE.AnimationAction>;
   scale: number;
 }
@@ -145,6 +152,8 @@ export function IslandTraveller(props: IslandTravellerProps) {
 function TravellerInstance({
   modelUrl,
   enabled = true,
+  visibility,
+  seat,
   reducedMotion = false,
   initialPosition = [0, 0, 0],
   modelYawOffset = 0,
@@ -161,6 +170,11 @@ function TravellerInstance({
   onMove,
 }: IslandTravellerProps) {
   const root = useRef<THREE.Group>(null);
+  const [coverage] = useState(() => new THREE.Uniform(1));
+  const shadow = useRef<THREE.ShaderMaterial>(null);
+  const seatYaw = useRef<number | null>(null);
+  const [headPose] = useState(() => new THREE.Quaternion());
+  const stride = useRef({ speed: 0, yaw: Math.PI, lean: 0, vx: 0, vz: 0 });
   const facing = useRef<THREE.Group>(null);
   const [loaded, setLoaded] = useState<LoadedModel | null>(null);
   const callbacks = useRef({ onStatus, onActionEnd, onMove });
@@ -199,6 +213,24 @@ function TravellerInstance({
         if (bounds.isEmpty() || !Number.isFinite(size.y) || size.y <= 0) throw new Error("The traveller model has invalid bounds.");
         const center = bounds.getCenter(new THREE.Vector3());
         if (targetHeight !== undefined) gltf.scene.position.set(-center.x, -bounds.min.y, -center.z);
+        gltf.scene.traverse(child => {
+          if (!(child instanceof THREE.Mesh)) return;
+          child.receiveShadow = true;
+          // A soft rim separates the traveller's silhouette from the darker foliage.
+          for (const material of [child.material].flat()) {
+            if (!(material instanceof THREE.MeshStandardMaterial)) continue;
+            material.onBeforeCompile = shader => {
+              // A single threshold per pixel keeps the hair, skin and clothes
+              // occluding each other throughout the dissolve.
+              shader.uniforms.coverage = coverage;
+              shader.fragmentShader = "uniform float coverage;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
+                if (coverage < 1. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) >= coverage) discard;
+                float rim = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.);
+                outgoingLight += vec3(.16, .29, .43) * rim * smoothstep(-.5, .75, normal.y);
+                #include <opaque_fragment>`);
+            };
+          }
+        });
         const mixer = new THREE.AnimationMixer(gltf.scene);
         const actions = {} as Record<Locomotion | Gesture, THREE.AnimationAction>;
         for (const name of Object.keys(CLIPS) as (Locomotion | Gesture)[]) {
@@ -216,7 +248,8 @@ function TravellerInstance({
           callbacks.current.onActionEnd?.(active, "completed");
           if (active === "wave") gesture.current = null;
         });
-        owned = { url: modelUrl, gltf, mixer, actions, scale: targetHeight === undefined ? 1 : targetHeight / size.y };
+        const head = gltf.scene.getObjectByName("mixamorigHead");
+        owned = { url: modelUrl, gltf, mixer, head, actions, scale: targetHeight === undefined ? 1 : targetHeight / size.y };
         setLoaded(owned);
         callbacks.current.onStatus?.({ state: "ready" });
       } catch (error) {
@@ -236,11 +269,15 @@ function TravellerInstance({
         disposeGLTF(owned.gltf);
       }
     };
-  }, [modelUrl, targetHeight]);
+  }, [modelUrl, targetHeight, coverage]);
 
   useEffect(() => {
     const held = keys.current;
-    const reset = () => held.clear();
+    const velocity = stride.current;
+    const reset = () => {
+      held.clear();
+      velocity.vx = velocity.vz = 0;
+    };
     if (!enabled || !loaded || loaded.url !== modelUrl) {
       reset();
       return;
@@ -275,21 +312,86 @@ function TravellerInstance({
 
   useFrame((_, elapsed) => {
     if (!root.current || !facing.current || !loaded || loaded.url !== modelUrl) return;
+    coverage.value = visibility?.() ?? 1;
+    if (shadow.current) shadow.current.uniforms.coverage.value = coverage.value;
+    root.current.visible = coverage.value > 0;
     const dt = Math.min(Math.max(elapsed, 0), 0.05);
     if (teleport && teleport.key !== consumedTeleport.current) {
       consumedTeleport.current = teleport.key;
+      stride.current.vx = stride.current.vz = stride.current.speed = stride.current.lean = 0;
       root.current.position.set(...teleport.position);
       callbacks.current.onMove?.(root.current.position.clone());
+    }
+    // Remove the previous frame's additive look before sampling the baked clip.
+    if (seatYaw.current !== null) loaded.head?.quaternion.copy(headPose);
+    if (seat) {
+      const { position, step, sit, progress } = seat.current;
+      const { idle, walk, sit: seated } = loaded.actions;
+      if (seatYaw.current === null) {
+        seatYaw.current = facing.current.rotation.y;
+        stride.current.speed = stride.current.lean = stride.current.vx = stride.current.vz = 0;
+        loaded.mixer.stopAllAction();
+        idle.reset().play();
+        walk.reset().play().paused = true;
+        seated.reset().play().paused = true;
+      }
+      const body = facing.current;
+      body.position.subVectors(position, root.current.position);
+      const direction = Math.atan2(body.position.x, body.position.z);
+      const approach = seatYaw.current + shortestTurn(direction + modelYawOffset - seatYaw.current)
+        * THREE.MathUtils.smoothstep(progress, 0, .09);
+      body.rotation.set(0, approach + shortestTurn(modelYawOffset - approach)
+        * THREE.MathUtils.smootherstep(progress, .1, .21), 0, "YXZ");
+      // The GLB's sit clip starts already seated. Blend into it after the
+      // last footfall. The first part is upright, the rest leans forward.
+      const moving = THREE.MathUtils.smoothstep(step, 0, .18) * (1 - THREE.MathUtils.smoothstep(step, .72, 1));
+      idle.setEffectiveWeight((1 - moving) * (1 - sit));
+      walk.setEffectiveWeight(moving * (1 - sit));
+      walk.time = body.position.length() / 2.2;
+      seated.setEffectiveWeight(sit);
+      seated.time = .15 + 1.45 * THREE.MathUtils.smootherstep(progress, .23, .92);
+      if (shadow.current) shadow.current.uniforms.coverage.value = 1 - step;
+      loaded.mixer.update(reducedMotion ? 0 : dt);
+      if (loaded.head) {
+        headPose.copy(loaded.head.quaternion);
+        const look = THREE.MathUtils.smootherstep(progress, .47, .85);
+        // This rig faces local +X with +Y up. Lead the camera toward the crescent.
+        loaded.head.rotateY(.16 * look);
+        loaded.head.rotateZ(.32 * look);
+      }
+      return;
+    }
+    if (seatYaw.current !== null) {
+      facing.current.position.setScalar(0);
+      facing.current.rotation.y = stride.current.yaw = seatYaw.current;
+      seatYaw.current = null;
+      loaded.actions.walk.stop();
+      loaded.actions.sit.stop();
+      loaded.actions.idle.setEffectiveWeight(1);
+      currentAnimation.current = "idle";
     }
     const held = keys.current;
     const x = Number(held.has("KeyD") || held.has("ArrowRight")) - Number(held.has("KeyA") || held.has("ArrowLeft"));
     const z = Number(held.has("KeyS") || held.has("ArrowDown")) - Number(held.has("KeyW") || held.has("ArrowUp"));
     const direction = new THREE.Vector3(x + (touchInput?.current?.x ?? 0), 0, z + (touchInput?.current?.z ?? 0));
-    if (direction.lengthSq() > 0) {
+    const pressure = Math.min(1, direction.length());
+    if (pressure > 0) {
       direction.normalize();
       if (transformDirection) direction.copy(transformDirection(direction)).normalize();
     }
-    const running = held.has("ShiftLeft") || held.has("ShiftRight");
+    const stick = !x && !z;
+    const sprint = stick ? THREE.MathUtils.smoothstep(pressure, .76, 1) : Number(held.has("ShiftLeft") || held.has("ShiftRight"));
+    const goalSpeed = pressure * THREE.MathUtils.lerp(walkSpeed, runSpeed, sprint);
+    const motion = stride.current;
+    const rate = pressure ? 16 : 22;
+    const dx = glideAxis(motion.vx, direction.x * goalSpeed, dt, rate);
+    const dz = glideAxis(motion.vz, direction.z * goalSpeed, dt, rate);
+    motion.vx = enabled ? (reducedMotion ? direction.x * goalSpeed : dx.velocity) : 0;
+    motion.vz = enabled ? (reducedMotion ? direction.z * goalSpeed : dz.velocity) : 0;
+    motion.speed = Math.hypot(motion.vx, motion.vz);
+    const running = motion.speed > walkSpeed + (runSpeed - walkSpeed) * (currentAnimation.current === "run" ? .26 : .48);
+    if (reducedMotion) direction.multiplyScalar(goalSpeed * dt);
+    else direction.set(dx.distance, 0, dz.distance);
     let locomotion: Locomotion = "idle";
 
     if (!action && consumedAction.current !== null) {
@@ -302,7 +404,7 @@ function TravellerInstance({
       if (gesture.current && !gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "interrupted");
       gesture.current = null;
       gestureFinished.current = false;
-      if (action.yaw !== undefined) facing.current.rotation.y = action.yaw + modelYawOffset;
+      if (action.yaw !== undefined) stride.current.yaw = facing.current.rotation.y = action.yaw + modelYawOffset;
       if (reducedMotion && action.name !== "sit") callbacks.current.onActionEnd?.(action.name, "skipped");
       else {
         if (currentAnimation.current === action.name) {
@@ -319,25 +421,32 @@ function TravellerInstance({
       gestureFinished.current = false;
     }
 
-    if (enabled && direction.lengthSq() > 0) {
+    if (enabled && (pressure || motion.speed > .06) && direction.lengthSq() > 0) {
       if (gesture.current && !gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "interrupted");
       gesture.current = null;
       gestureFinished.current = false;
       const current = root.current.position.clone();
-      const speed = running ? runSpeed : walkSpeed;
-      const proposed = current.clone().addScaledVector(direction, Math.max(0, speed) * dt);
+      const proposed = current.clone().add(direction);
+      direction.normalize();
       const result = resolveMovement?.({ current: current.clone(), proposed: proposed.clone(), direction: direction.clone(), delta: dt, running });
       const next = result?.position ?? proposed;
       if (Number.isFinite(next.x) && Number.isFinite(next.y) && Number.isFinite(next.z)) {
         root.current.position.copy(next);
         if (next.distanceToSquared(current) > 1e-12) {
           locomotion = result?.locomotion ?? (running ? "run" : "walk");
-          facing.current.rotation.y = Math.atan2(direction.x, direction.z) + modelYawOffset;
+          if (pressure) motion.yaw = Math.atan2(next.x - current.x, next.z - current.z) + modelYawOffset;
           callbacks.current.onMove?.(next.clone());
         }
       }
     }
 
+    if (locomotion === "idle") motion.vx = motion.vz = motion.speed = 0;
+    const yawError = motion.yaw - facing.current.rotation.y;
+    const turn = shortestTurn(yawError);
+    facing.current.rotation.y += reducedMotion ? turn : turn * (1 - Math.exp(-17 * dt));
+    motion.lean = reducedMotion || gesture.current ? 0 :
+      THREE.MathUtils.damp(motion.lean, THREE.MathUtils.clamp(-turn * motion.speed * .045, -.14, .14), 10, dt);
+    facing.current.rotation.set(0, facing.current.rotation.y, motion.lean, "YXZ");
     const target = gesture.current ?? (reducedMotion ? "idle" : locomotion);
     if (currentAnimation.current !== target) {
       const previous = currentAnimation.current && loaded.actions[currentAnimation.current];
@@ -349,11 +458,20 @@ function TravellerInstance({
       }
       currentAnimation.current = target;
     }
+    if (target === "walk" || target === "run") {
+      loaded.actions[target].timeScale = THREE.MathUtils.clamp(motion.speed / Math.max(.01, target === "walk" ? walkSpeed : runSpeed), .32, 1.35);
+    }
     loaded.mixer.update(reducedMotion ? 0 : dt);
   });
 
   return (
     <group ref={root} position={startPosition}>
+      {loaded && !action && <mesh rotation-x={-Math.PI / 2} position={[.09, .115, -.04]}>
+        <planeGeometry args={[1.85, 1.28]} />
+        <shaderMaterial ref={shadow} transparent depthWrite={false} uniforms={{ coverage }}
+          vertexShader="varying vec2 tc; void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
+          fragmentShader="uniform float coverage; varying vec2 tc; void main(){vec2 p=tc*2.-1.; float r=dot(p,p); gl_FragColor=vec4(.035,.046,.09,coverage*(.46*exp(-4.*r)+.27*exp(-15.*r)));}" />
+      </mesh>}
       <group ref={facing}>
         {loaded?.url === modelUrl && <group scale={loaded.scale}><primitive object={loaded.gltf.scene} dispose={null} /></group>}
       </group>

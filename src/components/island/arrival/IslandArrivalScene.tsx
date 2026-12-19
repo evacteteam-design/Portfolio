@@ -8,12 +8,15 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { night } from "@/lib/island/world/night";
 import { loadSave } from "@/lib/island/game/world-save";
 import { IslandCottage } from "../house/IslandCottage";
+import { RenderBudget } from "../world/RenderBudget";
+import { BoatWake } from "../world/IslandWater";
 import { IslandDock } from "../world/IslandDock";
 import { IslandLandscape } from "../world/IslandLandscape";
 import { IslandSceneAssets } from "../world/IslandSceneAssets";
 import styles from "../island.module.css";
 
 interface Props {
+  onDock: () => void;
   docked: boolean;
   reducedMotion: boolean;
   visible: boolean;
@@ -47,13 +50,13 @@ function Diagnostics() {
   return null;
 }
 
-function Boat({ docked, reducedMotion, onStatus }: {
+function Boat({ docked, reducedMotion, onStatus, elapsed }: {
+  elapsed: React.RefObject<number>;
   docked: boolean;
   reducedMotion: boolean;
   onStatus: (status: "ready" | "failed") => void;
 }) {
   const boat = useRef<THREE.Group>(null);
-  const time = useRef(0);
   const [model, setModel] = useState<THREE.Group | null>(null);
 
   useEffect(() => {
@@ -104,24 +107,25 @@ function Boat({ docked, reducedMotion, onStatus }: {
     };
   }, [onStatus]);
 
-  useFrame((_, dt) => {
+  useFrame(() => {
     if (!boat.current) return;
-    time.current += Math.min(dt, 0.05);
-    const progress = docked || reducedMotion ? 1 : Math.min(time.current / 12, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    boat.current.position.z = 42 - eased * 15;
-    boat.current.position.y = -0.5 + (reducedMotion ? 0 : Math.sin(time.current * 1.8) * 0.05);
-    boat.current.rotation.z = reducedMotion ? 0 : Math.sin(time.current * 1.2) * 0.025;
+    const t = reducedMotion ? 0 : elapsed.current;
+    const progress = docked || reducedMotion ? 1 : Math.min(t / 12, 1);
+    const sail = 1 - Math.pow(1 - progress, 2);
+    boat.current.position.set(-3 - 1.6 * sail, -.78 + Math.sin(t * 1.8) * .053, 42 - sail * 15);
+    boat.current.rotation.set(.016 * Math.sin(t * 1.6), -.8 * sail, Math.sin(t * 1.2) * .041);
   });
 
-  return (
+  return <>
+    {model && <BoatWake vessel={boat} elapsed={elapsed} reducedMotion={reducedMotion} />}
     <group ref={boat} position={[-3, -0.5, 42]}>
       {model && <primitive object={model} scale={3.5} rotation={[0, Math.PI / 2, 0]} />}
     </group>
-  );
+  </>;
 }
 
-function Scene({ docked, reducedMotion, onBoatStatus, onAssetStatus }: Omit<Props, "visible"> & {
+function Scene({ docked, reducedMotion, onBoatStatus, onAssetStatus, onDock, loading }: Omit<Props, "visible"> & {
+  loading: boolean;
   onBoatStatus: (status: "ready" | "failed") => void;
   onAssetStatus: (file: string, label: string, failed: boolean) => void;
 }) {
@@ -129,7 +133,8 @@ function Scene({ docked, reducedMotion, onBoatStatus, onAssetStatus }: Omit<Prop
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const portrait = size.width / size.height < 0.75;
-  const [nightOn] = useState(() => loadSave().settings.timeOfDay === "night");
+  const [settings] = useState(() => loadSave().settings);
+  const nightOn = settings.timeOfDay === "night";
   useLayoutEffect(() => { night.value = nightOn ? 1 : 0; }, [nightOn]);
   useEffect(() => {
     if (camera instanceof THREE.PerspectiveCamera) {
@@ -138,26 +143,32 @@ function Scene({ docked, reducedMotion, onBoatStatus, onAssetStatus }: Omit<Prop
     }
   }, [camera, portrait]);
   useFrame(({ camera }, dt) => {
-    elapsed.current += Math.min(dt, 0.05);
+    if (!loading) elapsed.current += Math.min(dt, .15);
+    if (!docked && elapsed.current >= 12) onDock();
     const t = docked || reducedMotion ? 1 : Math.min(elapsed.current / 12, 1);
-    const progress = 1 - Math.pow(1 - t, 3);
-    camera.position.set(7 - 2 * progress, 9, 53 - 11 * progress);
-    camera.lookAt(0, 0.5, 17);
+    const lift = THREE.MathUtils.smootherstep(t, 0, 1);
+    const glide = 1 - (1 - t) ** 2;
+    const sway = reducedMotion ? 0 : .12 * Math.sin(elapsed.current * .91);
+    // Start at water level alongside the sail, then crane over the stern to reveal the path.
+    camera.position.set((portrait ? -1.2 : 3.7) + (portrait ? -1 : 2) * lift, 2.2 + 5.1 * lift + sway, 53 - 14 * glide);
+    camera.lookAt(-2.8 + 2.8 * lift, 1.55 - lift * .9, 32 - 16 * glide);
   });
   return <>
+    <RenderBudget quality={settings.quality} />
     <fog attach="fog" args={[nightOn ? "#1d2a52" : "#b9e6f6", 65, 110]} />
-    <hemisphereLight args={[nightOn ? "#5b6ba8" : "#eefaff", "#88b4a0", nightOn ? .55 : 1.1]} />
-    <directionalLight position={[15, 25, 12]} intensity={nightOn ? .35 : 1.6} color={nightOn ? "#8da2ff" : "#fff1d8"} />
+    <hemisphereLight args={[nightOn ? "#879def" : "#cee9ff", "#bc9c91", nightOn ? .72 : 1.04]} />
+    <directionalLight position={[-27, 34, 19]} intensity={nightOn ? 1.08 : 2.1} color={nightOn ? "#9cc9ff" : "#ffe2b4"} />
+    <directionalLight position={[3, 5, -9]} intensity={.6} color="#acddff" />
     <IslandLandscape reducedMotion={reducedMotion} />
     <IslandDock />
     <IslandCottage view="play" doorOpen={false} reducedMotion={reducedMotion} renderInterior={false} />
-    <IslandSceneAssets furniture={false} includeBoat={false} onStatus={onAssetStatus} />
-    <Boat docked={docked} reducedMotion={reducedMotion} onStatus={onBoatStatus} />
+    <IslandSceneAssets reducedMotion={reducedMotion} furniture={false} includeBoat={false} onStatus={onAssetStatus} />
+    <Boat elapsed={elapsed} docked={docked} reducedMotion={reducedMotion} onStatus={onBoatStatus} />
     <Diagnostics />
   </>;
 }
 
-export default function IslandArrivalScene({ docked, reducedMotion, visible }: Props) {
+export default function IslandArrivalScene({ docked, reducedMotion, visible, onDock }: Props) {
   const [boatStatus, setBoatStatus] = useState<"loading" | "ready" | "failed">("loading");
   const [failures, setFailures] = useState<Record<string, string>>({});
   const onAssetStatus = useCallback((file: string, label: string, failed: boolean) => {
@@ -173,7 +184,7 @@ export default function IslandArrivalScene({ docked, reducedMotion, visible }: P
     <Canvas role="img" aria-label="A small sailboat arrives at the island pier."
       dpr={[1, 1.5]} frameloop={visible ? "always" : "never"} camera={{ fov: 45, near: 0.1, far: 220 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}>
-      <Scene docked={docked} reducedMotion={reducedMotion} onBoatStatus={setBoatStatus} onAssetStatus={onAssetStatus} />
+      <Scene onDock={onDock} loading={boatStatus === "loading"} docked={docked} reducedMotion={reducedMotion} onBoatStatus={setBoatStatus} onAssetStatus={onAssetStatus} />
     </Canvas>
     {(boatStatus !== "ready" || failed.length > 0) && (
       <div className={styles.assetStatus} role="status">

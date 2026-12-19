@@ -149,7 +149,7 @@ describe("Data table", () => {
     await act(() => root.render(<DataTable
       caption="Members"
       columns={[
-        { key: "id", header: "ID", compact: true },
+        { key: "id", header: "ID", compact: true, align: "center" },
         { key: "name", header: "Name" },
         { key: "count", header: "Count", compact: true, sortable: false },
       ]}
@@ -158,6 +158,8 @@ describe("Data table", () => {
 
     const headers = () => [...container.querySelectorAll("th")];
     const firstRow = () => [...container.querySelectorAll("tbody tr:first-child td")];
+    assert.equal(headers()[0].getAttribute("data-align"), "center");
+    assert.equal(firstRow()[0].getAttribute("data-align"), "center");
     assert.deepEqual(headers().map((cell) => cell.classList.contains("av-table__cell--compact")), [true, false, true]);
     assert.deepEqual(firstRow().map((cell) => cell.classList.contains("av-table__cell--compact")), [true, false, true]);
     const sort = headers()[0].querySelector("button");
@@ -182,6 +184,8 @@ describe("Data table", () => {
     await act(() => idCheckbox.click());
     assert.deepEqual(headers().map((cell) => cell.classList.contains("av-table__cell--compact")), [false, true]);
     assert.deepEqual(firstRow().map((cell) => cell.classList.contains("av-table__cell--compact")), [false, true]);
+    assert.equal(headers()[0].hasAttribute("data-align"), false);
+    assert.equal(firstRow()[0].hasAttribute("data-align"), false);
     await act(() => idCheckbox.click());
     assert.deepEqual(headers().map((cell) => cell.classList.contains("av-table__cell--compact")), [true, false, true]);
     assert.equal(headers()[0].getAttribute("aria-sort"), "ascending");

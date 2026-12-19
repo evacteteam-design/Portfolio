@@ -7,16 +7,16 @@ export interface ControlRow { keys: string[]; action: string }
 export const KEYBOARD_CONTROLS: ControlRow[] = [
   { keys: ["W", "A", "S", "D"], action: "Walk (arrow keys work too)" },
   { keys: ["Shift"], action: "Hold to run" },
-  { keys: ["Mouse"], action: "Look around (click the scene first)" },
+  { keys: ["Drag"], action: "Look around with the mouse" },
   { keys: ["Scroll"], action: "Zoom in and out" },
   { keys: ["E"], action: "Use what is glowing" },
   { keys: ["E", "Esc"], action: "Stand up when stargazing on the pier" },
   { keys: ["M"], action: "Open the map" },
-  { keys: ["Esc"], action: "Let go of the mouse, then open settings" },
+  { keys: ["Esc"], action: "Open settings" },
 ];
 
 export const TOUCH_CONTROLS: ControlRow[] = [
-  { keys: ["Left pad"], action: "Walk" },
+  { keys: ["Left pad"], action: "Push gently to walk or all the way to run" },
   { keys: ["Drag"], action: "Look around" },
   { keys: ["Pinch"], action: "Zoom in and out" },
   { keys: ["Tap the button"], action: "Use what is glowing" },

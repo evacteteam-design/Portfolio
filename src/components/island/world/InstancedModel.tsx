@@ -24,7 +24,7 @@ interface Props {
   onStatus?: (url: string, failed: boolean) => void;
 }
 
-const time = { value: 0 };
+
 
 function chunkSpots(spots: Spot[], size: number) {
   if (!size) return [spots];
@@ -36,7 +36,7 @@ function chunkSpots(spots: Spot[], size: number) {
   return [...cells.values()];
 }
 
-function addSway(material: THREE.Material, amount: number) {
+function addSway(material: THREE.Material, amount: number, time: { value: number }) {
   if (!amount || !(material instanceof THREE.MeshStandardMaterial)) return material;
   const swayed = material.clone();
   swayed.onBeforeCompile = (shader) => {
@@ -90,7 +90,7 @@ function useSource(url: string | undefined, onStatus: Props["onStatus"]) {
   return source;
 }
 
-function modelParts(source: THREE.Group, height: number, sway: number) {
+function modelParts(source: THREE.Group, height: number, sway: number, time: { value: number }) {
     source.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(source);
     const size = bounds.getSize(new THREE.Vector3());
@@ -102,12 +102,13 @@ function modelParts(source: THREE.Group, height: number, sway: number) {
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
       const material = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-      parts.push({ geometry: mesh.geometry, material: addSway(material, sway), base: normalize.clone().multiply(mesh.matrixWorld) });
+      parts.push({ geometry: mesh.geometry, material: addSway(material, sway, time), base: normalize.clone().multiply(mesh.matrixWorld) });
     });
     return parts;
 }
 
 export function InstancedModel({ url, nearUrl, player, spots, height, chunk = 0, sink = 0.02, sway = 0, maxDistance = 0, reducedMotion, onStatus }: Props) {
+  const time = useMemo(() => ({ value: 0 }), []);
   const source = useSource(url, onStatus);
   const detail = useSource(nearUrl, onStatus);
   const batches = useMemo(() => chunkSpots(spots, chunk).map(batch => batch.map(spot => {
@@ -119,8 +120,9 @@ export function InstancedModel({ url, nearUrl, player, spots, height, chunk = 0,
   })), [spots, chunk, height, sink]);
   const meshes = useMemo(() => {
     if (!source) return [];
-    return [source, ...(detail ? [detail] : [])].flatMap((scene, lod) => modelParts(scene, height, sway).flatMap(part => batches.map(batch => {
+    return [source, ...(detail ? [detail] : [])].flatMap((scene, lod) => modelParts(scene, height, sway, time).flatMap(part => batches.map(batch => {
       const instanced = new THREE.InstancedMesh(part.geometry, part.material, batch.length);
+      instanced.receiveShadow = true;
       const matrices = batch.map(({ placement }) => new THREE.Matrix4().multiplyMatrices(placement, part.base));
       matrices.forEach((matrix, index) => instanced.setMatrixAt(index, matrix));
       instanced.instanceMatrix.needsUpdate = true;
@@ -128,7 +130,7 @@ export function InstancedModel({ url, nearUrl, player, spots, height, chunk = 0,
       if (nearUrl) instanced.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       return { mesh: instanced, matrices, batch, lod };
     })));
-  }, [source, detail, nearUrl, height, sway, batches]);
+  }, [source, detail, nearUrl, height, sway, batches, time]);
 
   useEffect(() => () => {
     meshes.forEach(({ mesh }) => mesh.dispose());

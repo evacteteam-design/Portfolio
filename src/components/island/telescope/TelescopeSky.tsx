@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import type { ScopeTimeline } from "@/lib/island/skills/eyepiece";
 import { ArrowLeft, Check, ChevronDown, Compass, Minus, Plus } from "lucide-react";
+import { playCue } from "@/lib/island/game/audio";
 import { PIP_ATLAS, zodiacImage } from "@/lib/island/assets";
 import { GROUP_COUNT, SKILL_COUNT, SKILL_GROUPS } from "@/lib/island/skills/skills";
 import {
   BLACK_HOLE, CREATURES, GROUP_POSITIONS, GROUP_SIZE, RINGED_PLANET, SKILL_STARS, START_VIEW, SUN, WORLD, ZOOM,
-  chartRadius, clampView, eyepieceView, lensRadius, toScreen, viewOnGroup, zoomAt, type View,
+  atlasFlight, chartRadius, clampView, constellationLinks, easeView, eyepieceView, fitTarget, lensRadius, toScreen, zoomAt, type View,
 } from "@/lib/island/skills/sky";
 import { SkillCard, SkillList } from "./SkillPanels";
 import { drawSpaceBodies } from "./sky-bodies";
@@ -15,26 +17,69 @@ import { createSkySparks } from "./sky-sparks";
 import { animatedZodiac } from "./zodiac-motion";
 import styles from "./telescope.module.css";
 
-type Props = { found: readonly string[]; onFound: (id: string) => void; reducedMotion: boolean; onClose: () => void };
+type Props = {
+  found: readonly string[];
+  onFound: (id: string) => void;
+  reducedMotion: boolean;
+  onClose: () => void;
+  active: boolean;
+  timeline: RefObject<ScopeTimeline>;
+};
+
+function reveal(t: number, from: number, to: number) {
+  const f = Math.min(1, Math.max(0, (t - from) / (to - from)));
+  return f * f * (3 - 2 * f);
+}
 type SkillStar = (typeof SKILL_STARS)[number];
 const chartRegions = SKILL_GROUPS.map((group, i) => ({
   ...group, number: String(i + 1).padStart(2, "0"), centre: GROUP_POSITIONS[group.id],
   tint: ["#90decf", "#c5a9ed", "#9ac9ff", "#f1b3c9", "#edd399", "#b8dbaa"][i],
   stars: SKILL_STARS.filter(star => star.group === group),
-}));
+})).map(region => ({ ...region, links: constellationLinks(region.stars) }));
 
-export default function TelescopeSky({ found, onFound, reducedMotion, onClose }: Props) {
+function traceSkills(ctx: CanvasRenderingContext2D, v: View, w: number, h: number, region: typeof chartRegions[number], reveal: number) {
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = region.tint;
+  ctx.lineCap = "round";
+  ctx.lineWidth = 1.05;
+  for (const [i, edge] of region.links.entries()) {
+    const f = Math.min(1, reveal * (region.links.length + 1) - i);
+    if (f <= 0) break;
+    const a = toScreen(v,w,h,edge.from.x,edge.from.y), b = toScreen(v,w,h,edge.to.x,edge.to.y);
+    const x = a.x + (b.x-a.x) * f, y = a.y + (b.y-a.y) * f;
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(x,y);
+    ctx.globalAlpha = .54;
+    ctx.stroke();
+    if (f < 1) {
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.arc(x,y,2.5,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+export default function TelescopeSky({ found, onFound, reducedMotion, onClose, active, timeline }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<SkillStar | null>(null);
   const [aimedRegion, setAimedRegion] = useState<string | null>(null);
+  const [zodiacMode, setZodiacMode] = useState(false);
   const [chartOpen, setChartOpen] = useState(() => !window.matchMedia("(max-width: 600px), (max-height: 480px)").matches);
   const dialog = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLCanvasElement>(null), objects = useRef<HTMLCanvasElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const field = useRef<SVGCircleElement>(null);
   const magnification = useRef<HTMLSpanElement>(null);
   const zoomIn = useRef<HTMLButtonElement>(null), zoomOut = useRef<HTMLButtonElement>(null);
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const view = useRef<View>({ ...START_VIEW }), goal = useRef<View | null>(null);
+  const targetGroup = useRef<string | null>(chartRegions[0].id);
+  const flight = useRef({ start: START_VIEW, elapsed: 0, duration: 1 });
+  const lastTarget = useRef({ skills: chartRegions[0].id, zodiac: "aries" });
+  const wheelZoom = useRef(false);
   const dirty = useRef(true), dragged = useRef(false), reading = useRef(false);
   useLayoutEffect(() => {
     const el = dialog.current!;
@@ -42,22 +87,44 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     return () => el.close();
   }, []);
   useEffect(() => { reading.current = !!selected; }, [selected]);
+  useLayoutEffect(() => {
+    // If WebGL is unavailable, reveal the accessible skills list instead.
+    if (unavailable) timeline.current.ready = true;
+  }, [unavailable, timeline]);
 
   const zoomBy = useCallback((factor: number) => {
-    goal.current = null;
-    view.current = clampView({ ...view.current, zoom: view.current.zoom * factor });
+    targetGroup.current = null;
+    wheelZoom.current = false;
+    const v = goal.current ?? view.current;
+    const next = clampView({ ...v, zoom: v.zoom * factor });
+    if (reducedMotion) view.current = next;
+    else goal.current = next;
     dirty.current = true;
-  }, []);
+  }, [reducedMotion]);
   const aim = (id: string) => {
     const el = stage.current;
     if (!el) return;
-    const target = viewOnGroup(id, Math.min(1.05, lensRadius(el.clientWidth, el.clientHeight) * .81 / (GROUP_SIZE * .78)));
+    playCue("focus");
+    wheelZoom.current = false;
+    targetGroup.current = id;
+    const target = fitTarget(id, el.clientWidth, el.clientHeight);
+    const start = view.current;
+    const distance = Math.hypot(target.x - start.x, target.y - start.y);
+    flight.current = { start, elapsed: 0, duration: .45 + Math.min(.82, distance / 4300) };
+    if (CREATURES.some(c => c.name === id)) lastTarget.current.zodiac = id;
+    else lastTarget.current.skills = id;
     if (reducedMotion) { goal.current = null; view.current = target; }
     else goal.current = target;
     dirty.current = true;
   };
+  const switchAtlas = (zodiac: boolean) => {
+    if (zodiacMode === zodiac) return;
+    setZodiacMode(zodiac);
+    aim(zodiac ? lastTarget.current.zodiac : lastTarget.current.skills);
+  };
   const inspect = (star: SkillStar) => {
     if (!found.includes(star.group.id)) onFound(star.group.id);
+    playCue("star");
     setSelected(star);
   };
 
@@ -71,7 +138,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     };
     if (!gl || !ctx) { fail("Canvas rendering is not supported."); return; }
     let scene: ReturnType<typeof prepareSky>;
-    try { scene = prepareSky(gl); } catch (error) { fail(error); return; }
+    try { scene = prepareSky(gl, () => { dirty.current = true; }); } catch (error) { fail(error); return; }
     const u = scene.uniforms;
     const atlas = new Image();
     atlas.onload = () => { dirty.current = true; };
@@ -83,12 +150,39 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     let w = 1, h = 1, dpr = 1;
     const resize = () => {
       w = Math.max(1, el.clientWidth); h = Math.max(1, el.clientHeight);
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      if (targetGroup.current) {
+        const resized = fitTarget(targetGroup.current, w, h);
+        if (goal.current) goal.current = resized;
+        else view.current = resized;
+      }
+      el.style.setProperty("--lens", `${Math.min(w,h)}px`);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.65, Math.sqrt(2_000_000 / (w * h)));
       glEl.width = overlay.width = Math.round(w * dpr); glEl.height = overlay.height = Math.round(h * dpr);
       gl.viewport(0, 0, glEl.width, glEl.height);
+      const size = Math.min(glEl.width, glEl.height);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(Math.floor((glEl.width-size)/2), Math.floor((glEl.height-size)/2), size, size);
       dirty.current = true;
     };
     const observer = new ResizeObserver(resize); observer.observe(el); resize();
+    const root = dialog.current!;
+    let previousProgress = -1;
+    const compose = (progress: number) => {
+      if (progress === 1 && previousProgress === 1) return;
+      previousProgress = progress;
+      const settle = reveal(progress, .71, .986);
+      // offsetLeft/Top are in the untransformed dialog. Measuring the scaled
+      // canvas here would feed the previous frame back into the camera move.
+      const dx = root.clientWidth / 2 - (el.offsetLeft + w / 2);
+      const dy = root.clientHeight / 2 - (el.offsetTop + h / 2);
+      const scale = timeline.current.diameter / Math.min(w, h);
+      el.style.transform = progress === 1 ? "" :
+        `translate3d(${dx * (1 - settle)}px,${dy * (1 - settle)}px,0) scale(${scale * (1 - settle) + settle})`;
+      root.style.setProperty("--universe", String(reveal(progress, .435, .64)));
+      root.style.setProperty("--darkness", String(reveal(progress, .51, .755)));
+      root.style.setProperty("--markings", String(reveal(progress, .72, .91)));
+      root.style.setProperty("--controls", String(reveal(progress, .81, 1)));
+    };
     const pointers = new Map<number, { x: number; y: number }>(), keys = new Set<string>();
     const eye = { x: 0, y: 0 }, eyeGoal = { x: 0, y: 0 };
     const centreEye = () => { eyeGoal.x = eyeGoal.y = 0; };
@@ -98,25 +192,40 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
       if (e.target instanceof Element && e.target.closest("button")) { restEye(); return; }
       const box = el.getBoundingClientRect(), radius = lensRadius(w, h);
       const dx = e.clientX - box.left - w / 2, dy = e.clientY - box.top - h / 2;
-      const travel = Math.min(20, radius * .065), scale = travel / Math.max(1, radius, Math.hypot(dx, dy));
+      const travel = Math.min(32, radius * .095), scale = travel / Math.max(1, radius, Math.hypot(dx, dy));
       eyeGoal.x = dx * scale; eyeGoal.y = dy * scale;
     };
-    let distanceMoved = 0;
+    // Measure drag velocity in CSS pixels per second. Touch, mouse and pen
+    // all coast by the same amount, independent of input polling frequency.
+    const coast = { x: 0, y: 0, stamp: 0 };
+    const stop = () => { coast.x = coast.y = 0; };
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return;
+      stop();
+      coast.stamp = e.timeStamp;
+      wheelZoom.current = false;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       restEye();
-      distanceMoved = 0; dragged.current = pointers.size > 1; goal.current = null;
+      dragged.current = pointers.size > 1; goal.current = null;
       el.dataset.grabbing = "true";
     };
     const move = (e: PointerEvent) => {
       const prev = pointers.get(e.pointerId);
       if (!prev) return;
       const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
-      distanceMoved += Math.hypot(dx, dy);
-      if (distanceMoved > 5) dragged.current = true;
+      // Measure from the original press until the tap threshold is crossed.
+      if (!dragged.current && Math.hypot(dx, dy) <= 5) return;
+      dragged.current = true;
+      targetGroup.current = null;
       const v = view.current;
-      if (pointers.size === 1) view.current = clampView({ ...v, x: v.x - dx / v.zoom, y: v.y - dy / v.zoom });
+      if (pointers.size === 1) {
+        const elapsed = Math.max(5, e.timeStamp - coast.stamp);
+        const a = 1 - Math.exp(-elapsed / 42);
+        coast.x += (Math.max(-1200, Math.min(1200, -dx * 1000 / elapsed)) - coast.x) * a;
+        coast.y += (Math.max(-1200, Math.min(1200, -dy * 1000 / elapsed)) - coast.y) * a;
+        coast.stamp = e.timeStamp;
+        view.current = clampView({ ...v, x: v.x - dx / v.zoom, y: v.y - dy / v.zoom });
+      }
       else if (pointers.size === 2) {
         const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)![1];
         const before = Math.hypot(prev.x - other.x, prev.y - other.y), after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
@@ -127,26 +236,34 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     };
     const up = (e: PointerEvent) => {
       if (!pointers.delete(e.pointerId) || pointers.size) return;
+      if (e.timeStamp - coast.stamp > 65 || e.type === "pointercancel" || reducedMotion) stop();
       delete el.dataset.grabbing;
       if (!(e.target instanceof Node && el.contains(e.target))) centreEye();
     };
     const wheel = (e: WheelEvent) => {
-      e.preventDefault(); goal.current = null;
+      e.preventDefault();
+      stop();
+      const base = wheelZoom.current && goal.current ? goal.current : view.current;
+      targetGroup.current = null;
+      wheelZoom.current = true;
       const box = el.getBoundingClientRect();
+      const units = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? h : 1;
       restEye();
-      view.current = zoomAt(view.current, Math.exp(-e.deltaY * .0016), e.clientX - box.left + eye.x, e.clientY - box.top + eye.y, w, h);
+      const next = zoomAt(base, Math.exp(-e.deltaY * units * .0016), e.clientX - box.left + eye.x, e.clientY - box.top + eye.y, w, h);
+      if (reducedMotion) view.current = next;
+      else goal.current = next;
       dirty.current = true;
     };
     const keydown = (e: KeyboardEvent) => {
-      if (reading.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { keys.add(e.key); goal.current = null; }
+      if (timeline.current.progress < 1 || reading.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) { keys.add(e.key); goal.current = null; targetGroup.current = null; }
       else if (e.key === "+" || e.key === "=") zoomBy(1.25);
       else if (e.key === "-") zoomBy(.8);
       else return;
       e.preventDefault();
     };
     const keyup = (e: KeyboardEvent) => { keys.delete(e.key); };
-    const blur = () => { keys.clear(); pointers.clear(); centreEye(); delete el.dataset.grabbing; };
+    const blur = () => { stop(); keys.clear(); pointers.clear(); centreEye(); delete el.dataset.grabbing; };
     const leave = () => { if (!pointers.size) centreEye(); };
     el.addEventListener("pointermove", hover); el.addEventListener("pointerleave", leave);
     el.addEventListener("focusin", restEye);
@@ -156,32 +273,68 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
     window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     window.addEventListener("keydown", keydown); window.addEventListener("keyup", keyup); window.addEventListener("blur", blur);
 
-    let frame = 0, time = 0, last = performance.now(), nextFrame = 0, lastRegion: string | null | undefined;
+    let traceStarted = 0;
+    const textureDeadline = performance.now() + 2300;
+    let frame = 0, time = 0, last = 0, nextFrame = 0, lastRegion: string | null | undefined;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      if (document.hidden || reading.current) { keys.clear(); last = now; nextFrame = now; return; }
+      if (document.hidden || reading.current) { stop(); keys.clear(); last = now; nextFrame = now; return; }
+      // Keep the glass registered with the camera even on high refresh rate
+      // displays. Only the expensive sky render is limited to 60 fps.
+      const progress = timeline.current.progress;
+      compose(progress);
       if (now < nextFrame) return;
       nextFrame = Math.max(nextFrame + 1000 / 60, now);
-      const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now;
+      const dt = last ? Math.max(0, Math.min(.05, (now - last) / 1000)) : 0;
+      last = now;
+      if (progress < 1) {
+        keys.clear();
+        stop();
+        // The sky is already prepared under the glass. Save the full render
+        // budget for the cottage until the lens itself becomes visible.
+        if (!dirty.current && progress < .425) return;
+      }
       if (reducedMotion && !dirty.current && !keys.size && !goal.current) return;
       if (!reducedMotion) time += dt;
       let v = view.current;
       const dest = goal.current;
       if (dest) {
-        const k = 1 - Math.exp(-dt * 7);
-        if (Math.hypot(dest.x - v.x, dest.y - v.y) < 1 && Math.abs(v.zoom - dest.zoom) < .002) { v = dest; goal.current = null; }
-        else v = { x: v.x + (dest.x - v.x) * k, y: v.y + (dest.y - v.y) * k, zoom: v.zoom + (dest.zoom - v.zoom) * k };
+        stop();
+        if (targetGroup.current) {
+          const trip = flight.current;
+          trip.elapsed += dt;
+          v = atlasFlight(trip.start, dest, trip.elapsed / trip.duration);
+          if (trip.elapsed >= trip.duration) goal.current = null;
+        } else {
+          const k = 1 - Math.exp(-dt * (wheelZoom.current ? 18 : 12));
+          if (Math.hypot(dest.x - v.x, dest.y - v.y) < 1 && Math.abs(v.zoom - dest.zoom) < .002) {
+            v = dest;
+            goal.current = null;
+          } else v = easeView(v, dest, k);
+        }
       }
-      if (keys.size) {
-        const step = dt * 480 / v.zoom;
-        v = clampView({ ...v, x: v.x + step * (+keys.has("ArrowRight") - +keys.has("ArrowLeft")), y: v.y + step * (+keys.has("ArrowDown") - +keys.has("ArrowUp")) });
+      if (!pointers.size && !dest && (keys.size || Math.abs(coast.x) + Math.abs(coast.y) > .6)) {
+        const dx = +keys.has("ArrowRight") - +keys.has("ArrowLeft");
+        const dy = +keys.has("ArrowDown") - +keys.has("ArrowUp");
+        const rate = 480 / Math.max(1, Math.hypot(dx, dy));
+        const ease = reducedMotion ? 1 : 1 - Math.exp(-dt * (keys.size ? 16 : 12));
+        coast.x += (dx * rate - coast.x) * ease;
+        coast.y += (dy * rate - coast.y) * ease;
+        v = clampView({ ...v, x: v.x + coast.x * dt / v.zoom, y: v.y + coast.y * dt / v.zoom });
       }
       view.current = v;
       if (!reducedMotion) {
-        if (dest || keys.size) centreEye();
+        if ((dest && !wheelZoom.current) || keys.size) centreEye();
         const ease = 1 - Math.exp(-dt * 10);
         eye.x += (eyeGoal.x - eye.x) * ease; eye.y += (eyeGoal.y - eye.y) * ease;
         v = eyepieceView(v, eye.x, eye.y);
+      }
+      if (progress < 1) v = { ...v, zoom: v.zoom * (.68 + .32 * reveal(progress, .45, .965)) };
+      if (backdrop.current && !reducedMotion) {
+        const x = (-v.x * .009 + eye.x * .46).toFixed(2);
+        const y = (-v.y * .009 + eye.y * .46).toFixed(2);
+        const transform = `translate3d(${x}px,${y}px,0) scale(${(1 + .06 * v.zoom).toFixed(4)})`;
+        if (backdrop.current.style.transform !== transform) backdrop.current.style.transform = transform;
       }
       gl.uniform2f(u.R, glEl.width, glEl.height); gl.uniform2f(u.C, v.x, v.y);
       gl.uniform2f(u.BH, BLACK_HOLE.x, BLACK_HOLE.y); gl.uniform1f(u.BR, BLACK_HOLE.r * BLACK_HOLE.depth); gl.uniform2f(u.SUN, SUN.x, SUN.y);
@@ -189,8 +342,17 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
       const radius = lensRadius(w, h);
+      const region = chartRegions.find(({ centre }) => Math.hypot(v.x - centre.x, v.y - centre.y) < GROUP_SIZE * .78);
+      const sign = CREATURES.find(c => Math.hypot(v.x - c.x, v.y - c.y) < c.width * .52);
+      // Don't flash intermediate titles when the lens crosses another sign.
+      const currentRegion = (goal.current && targetGroup.current) || region?.id || sign?.name || null;
+      if (currentRegion !== lastRegion) {
+        lastRegion = currentRegion;
+        traceStarted = time + (goal.current && targetGroup.current ? flight.current.duration * .64 : 0);
+        setAimedRegion(currentRegion);
+      }
       for (const [i, creature] of CREATURES.entries()) {
-        const depth = .55 + i % 4 * .08;
+        const { depth } = creature;
         const p = toScreen(v, w, h, creature.x, creature.y, depth), size = creature.width * v.zoom * .78;
         if (Math.hypot(p.x - w / 2, p.y - h / 2) > radius + size) continue;
         let image = creatures.get(creature.name);
@@ -200,8 +362,19 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
           image.src = zodiacImage(creature.name); creatures.set(creature.name, image);
         }
         if (!image.naturalWidth) continue;
-        ctx.globalAlpha = .58;
-        if (reducedMotion) {
+        const distance = Math.hypot(v.x - creature.x, v.y - creature.y) / creature.width;
+        const focus = Math.max(0, 1 - distance * 1.6);
+        if (focus > 0) {
+          const halo = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,size*.62);
+          halo.addColorStop(0, "#448ebf");
+          halo.addColorStop(.56, "#31729694");
+          halo.addColorStop(1, "#04112a00");
+          ctx.globalAlpha = focus * .87;
+          ctx.fillStyle = halo;
+          ctx.fillRect(p.x-size*.62,p.y-size*.62,size*1.24,size*1.24);
+        }
+        ctx.globalAlpha = .32 + .68 * Math.min(1, focus * 1.7);
+        if (reducedMotion || (dest && focus < .2) || size < 105) {
           const height = size * image.naturalHeight / image.naturalWidth;
           ctx.drawImage(image, p.x - size / 2, p.y - height / 2, size, height);
         } else {
@@ -213,22 +386,31 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
       ctx.globalAlpha = 1;
       if (atlas.naturalWidth) drawSpaceBodies(ctx, atlas, w, h, v, time);
       drawSparks(ctx, v, w, h, time, reducedMotion);
+      if (region && region.id === currentRegion) {
+        const ink = reducedMotion ? 1 : Math.min(reveal(progress, .755, .995), (time - traceStarted) / .87);
+        traceSkills(ctx, v, w, h, region, ink);
+      }
       for (const star of SKILL_STARS) {
         const button = buttons.current.get(star.key);
         if (!button) continue;
         const p = toScreen(v, w, h, star.x, star.y);
-        button.hidden = Math.hypot(p.x - w / 2, p.y - h / 2) > radius - 14;
-        if (!button.hidden) button.style.transform = `translate(${p.x - 16}px,${p.y - 16}px)`;
+        const hidden = Math.hypot(p.x - w / 2, p.y - h / 2) > radius - 14;
+        if (button.hidden !== hidden) button.hidden = hidden;
+        if (!hidden) {
+          const position = `translate(${(p.x - 16).toFixed(2)}px,${(p.y - 16).toFixed(2)}px)`;
+          if (button.style.transform !== position) button.style.transform = position;
+        }
       }
       field.current?.setAttribute("cx", String(v.x)); field.current?.setAttribute("cy", String(v.y));
       field.current?.setAttribute("r", String(chartRadius(v, w, h)));
-      const currentRegion = chartRegions.find(({ centre }) => Math.hypot(v.x - centre.x, v.y - centre.y) < GROUP_SIZE * .78)?.id ?? null;
-      if (currentRegion !== lastRegion) { lastRegion = currentRegion; setAimedRegion(currentRegion); }
       const zoomLabel = `${Math.round(v.zoom * 100)}%`;
       if (magnification.current && magnification.current.textContent !== zoomLabel) magnification.current.textContent = zoomLabel;
       if (zoomIn.current) zoomIn.current.disabled = v.zoom >= ZOOM.max;
       if (zoomOut.current) zoomOut.current.disabled = v.zoom <= ZOOM.min;
       dirty.current = false;
+      // Give both textures time to arrive. A slow connection can still
+      // open on the procedural stars while the artwork finishes downloading.
+      if ((scene.fieldLoaded && atlas.complete) || now >= textureDeadline) timeline.current.ready = true;
     };
     frame = requestAnimationFrame(tick);
     return () => {
@@ -239,16 +421,29 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
       window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", blur);
     };
-  }, [unavailable, reducedMotion, zoomBy]);
+  }, [unavailable, reducedMotion, zoomBy, timeline]);
 
-  return <dialog ref={dialog} className={styles.root} data-mode={unavailable ? "list" : "sky"} aria-labelledby="sky-title"
+  const viewedSkill = chartRegions.find(r => r.id === aimedRegion);
+  const viewedSign = CREATURES.find(c => c.name === aimedRegion);
+  const targets = zodiacMode ? CREATURES.map(c => ({
+    id: c.name, name: c.title, number: c.glyph, centre: c, tint: "#ead3a7",
+  })) : chartRegions;
+  return <dialog ref={dialog} className={styles.root} data-active={active} data-calm={reducedMotion} data-mode={unavailable ? "list" : "sky"} aria-labelledby="sky-title"
     onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }}>
-    <header className={`${styles.header} portfolio-nav-wash h-14 sm:h-16 px-4 sm:px-6 md:px-14`} aria-label="Telescope controls">
+    <div className={styles.skyFrame} aria-hidden="true">
+      <div ref={backdrop} className={styles.backdrop} />
+    </div>
+    <header inert={!active} className={styles.header} aria-label="Telescope controls">
       <button type="button" className={styles.back} onClick={onClose}><ArrowLeft aria-hidden="true" />Back to cottage</button>
+      {!unavailable && <div className={styles.subject} key={aimedRegion ?? "space"}>
+        <strong>{viewedSign ? `${viewedSign.glyph}  ${viewedSign.title}` : viewedSkill?.name ?? "Deep space"}</strong>
+        {viewedSign ? <small>The {viewedSign.counterpart}</small>
+          : viewedSkill && <small>{viewedSkill.stars.length} skill stars</small>}
+      </div>}
       {!unavailable && <div className={styles.zoom} role="group" aria-label="Magnification">
-        <button ref={zoomOut} type="button" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out"><Minus aria-hidden="true" /><span className="hidden sm:inline">Zoom out</span></button>
+        <button ref={zoomOut} type="button" onClick={() => zoomBy(1 / 1.3)} aria-label="Zoom out"><Minus aria-hidden="true" /></button>
         <span ref={magnification} aria-label="Sky magnification">{Math.round(START_VIEW.zoom * 100)}%</span>
-        <button ref={zoomIn} type="button" onClick={() => zoomBy(1.3)} aria-label="Zoom in"><Plus aria-hidden="true" /><span className="hidden sm:inline">Zoom in</span></button>
+        <button ref={zoomIn} type="button" onClick={() => zoomBy(1.3)} aria-label="Zoom in"><Plus aria-hidden="true" /></button>
       </div>}
     </header>
     {unavailable ? <div className={styles.listWrap}>
@@ -256,42 +451,48 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
       <p>The sky could not be displayed. Every skill is available below.</p>
       <SkillList groups={SKILL_GROUPS} found={new Set(found)} />
     </div> : <>
-      <div ref={stage} className={styles.stage}>
+      <div inert={!active} ref={stage} className={styles.stage}>
         <canvas ref={sky} className={styles.layer} aria-hidden="true" />
         <canvas ref={objects} className={styles.layer} aria-hidden="true" />
         {SKILL_STARS.map(star => <button key={star.key} ref={el => { if (el) buttons.current.set(star.key, el); else buttons.current.delete(star.key); }}
-          type="button" className={styles.starButton} aria-label={`${star.skill.name}, ${star.group.name}`}
+          type="button" className={styles.starButton} data-aimed={star.group.id === aimedRegion} aria-label={`${star.skill.name}, ${star.group.name}`}
           onClick={e => { if (!e.detail || !dragged.current) inspect(star); }}>
           <span>{star.skill.name}</span>
         </button>)}
+        <div className={styles.calibration} aria-hidden="true" />
         <div className={styles.crosshair} aria-hidden="true" />
       </div>
-      <nav className={styles.chart} aria-label="Skill sky chart">
+      <nav inert={!active} className={styles.chart} aria-label="Skill sky chart">
         <div className={styles.chartHead}><Compass aria-hidden="true" /><div>
-          <small>Finder chart · {SKILL_COUNT} skill stars</small><h1 id="sky-title">Constellation atlas</h1>
-        </div><span aria-label={`${found.length} of ${GROUP_COUNT} groups explored`}>{found.length}/{GROUP_COUNT}</span>
+          <h1 id="sky-title">Constellation atlas</h1>
+          <small>{zodiacMode ? "12 zodiac signs" : `${SKILL_COUNT} skill stars`}</small>
+        </div>{!zodiacMode && <span aria-label={`${found.length} of ${GROUP_COUNT} groups explored`}>{found.length}/{GROUP_COUNT}</span>}
           <button type="button" className={styles.chartToggle} aria-expanded={chartOpen} aria-controls="finder-regions"
             aria-label={chartOpen ? "Collapse finder chart" : "Expand finder chart"} onClick={() => setChartOpen(open => !open)}><ChevronDown /></button>
         </div>
         <div id="finder-regions" className={styles.chartContents} hidden={!chartOpen}>
+        <div className={styles.switcher} role="group" aria-label="Atlas view">
+          <button type="button" aria-pressed={!zodiacMode} onClick={() => switchAtlas(false)}>Skills</button>
+          <button type="button" aria-pressed={zodiacMode} onClick={() => switchAtlas(true)}>Zodiac</button>
+        </div>
         <div className={styles.plot} style={{ aspectRatio: `${WORLD.x} / ${WORLD.y}` }}>
           <svg viewBox={`${-WORLD.x} ${-WORLD.y} ${WORLD.x * 2} ${WORLD.y * 2}`} preserveAspectRatio="none" aria-hidden="true">
             {[600, 1200, 1800].map(r => <circle key={r} r={r} className={styles.chartRing} />)}
             {chartRegions.map(region => <g key={region.id} fill={region.tint}>
-              <polyline points={region.stars.slice(0, 5).map(s => `${s.x},${s.y}`).join(" ")} fill="none" stroke={region.tint} strokeWidth="13" opacity=".6" />
+              <path d={region.links.map(({ from, to }) => `M${from.x},${from.y}L${to.x},${to.y}`).join(" ")} fill="none" stroke={region.tint} strokeWidth="13" opacity=".6" />
               {region.stars.map(star => <circle key={star.key} cx={star.x} cy={star.y} r="18" />)}
             </g>)}
             <circle cx={BLACK_HOLE.x} cy={BLACK_HOLE.y} r="95" fill="#040912" stroke="#cfac85" strokeWidth="18" />
             <ellipse cx={RINGED_PLANET.x} cy={RINGED_PLANET.y} rx="135" ry="38" fill="none" stroke="#cfac85" strokeWidth="16" />
             <circle ref={field} className={styles.chartField} />
           </svg>
-          {chartRegions.map(region => <button key={region.id} type="button" tabIndex={-1} title={region.name} aria-label={`Map marker ${region.number}: ${region.name}`} data-active={aimedRegion === region.id}
+          {targets.map(region => <button key={region.id} type="button" tabIndex={-1} title={region.name} aria-label={`Map marker ${region.number}: ${region.name}`} data-active={aimedRegion === region.id}
             style={{ color: region.tint, left: `${50 + region.centre.x / WORLD.x * 50}%`, top: `${50 + region.centre.y / WORLD.y * 50}%` }}
             onClick={() => aim(region.id)}>{region.number}</button>)}
         </div>
-        <p className={styles.chartHint}>Choose a constellation to aim.</p>
-        <div className={styles.legend}>
-          {chartRegions.map(region => <button type="button" key={region.id} onClick={() => aim(region.id)} aria-label={`Aim at ${region.name}${found.includes(region.id) ? ", explored" : ""}`}
+        <p className={styles.chartHint}>{zodiacMode ? "Find a zodiac creature" : "Aim at a constellation"}</p>
+        <div className={styles.legend} data-zodiac={zodiacMode}>
+          {targets.map(region => <button type="button" key={region.id} onClick={() => aim(region.id)} aria-label={`Aim at ${region.name}${found.includes(region.id) ? ", explored" : ""}`}
             aria-pressed={aimedRegion === region.id}>
             <span className={styles.badge} style={{ color: region.tint }}>{region.number}</span>
             <span className={styles.regionName}>{region.name}</span>
@@ -301,7 +502,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose }:
         </div>
       </nav>
       <footer className={styles.dock}>
-        <p>{!reducedMotion && <span className={styles.parallaxHint}>Move the pointer for depth. </span>}Drag or use arrows to aim. Select a bright star to read its story.</p>
+        <p>{viewedSign ? "Drag to explore the sky. Zoom in for a closer look." : "Drag to aim. Select a gold star to read its story."}</p>
       </footer>
     </>}
     {selected && <SkillCard group={selected.group} skill={selected.skill} onClose={() => setSelected(null)} />}

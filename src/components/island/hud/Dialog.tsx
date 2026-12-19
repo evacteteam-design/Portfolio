@@ -9,8 +9,7 @@ import arrival from "../island.module.css";
  * Shared shell for the map and settings dialogs. Focus moves inside when it opens, Tab stays inside,
  * Escape closes it, and focus returns to what opened it.
  */
-export function Dialog({ label, title, titleId, onClose, children, width, maxHeight, className, footerAction }: {
-  label: string;
+export function Dialog({ title, titleId, onClose, children, width, maxHeight, className, footerAction }: {
   title: string;
   titleId: string;
   onClose: () => void;
@@ -47,8 +46,7 @@ export function Dialog({ label, title, titleId, onClose, children, width, maxHei
       if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) onClose();
     }}>
       <header className={arrival.panelHead}>
-        <div><span className={arrival.eyebrow}>{label}</span>
-          <h2 id={titleId}>{title}</h2></div>
+        <h2 id={titleId}>{title}</h2>
         <button type="button" className={arrival.panelClose} onClick={onClose} aria-label={`Close ${title}`}>
           <X aria-hidden="true" />
         </button>

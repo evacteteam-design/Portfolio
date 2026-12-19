@@ -99,7 +99,7 @@ export function Navbar() {
             key={label}
             href={href}
             onClick={(event) => onLinkClick(event, href)}
-            className={`whitespace-nowrap text-[length:var(--type-size-body-sm)] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${
+            className={`whitespace-nowrap text-[length:var(--type-size-body-sm)] font-semibold transition-colors duration-300 ${
               href === "/drift" ? driftGlow : showLight
                 ? "text-white/75 hover:text-white"
                 : "text-[var(--ink3)] hover:text-[var(--ink)]"
@@ -140,7 +140,7 @@ export function Navbar() {
             <Link
               key={label}
               href={href}
-              className={`rounded-lg px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:bg-white/10 ${href === "/drift" ? driftGlow : ""}`}
+              className={`rounded-lg px-4 py-3 text-sm font-semibold transition-colors hover:bg-white/10 ${href === "/drift" ? driftGlow : ""}`}
               onClick={(event) => onLinkClick(event, href)}
             >
               {navLabel(label, href)}

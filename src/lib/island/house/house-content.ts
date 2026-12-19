@@ -1,4 +1,4 @@
-import { getCaseStudy } from "@/content/caseStudies";
+import { projects } from "@/content/projects";
 import { TOPIC_BY_ID, TOPIC_NOTES } from "../content/knowledge";
 import type { PanelId } from "./house-layout";
 
@@ -6,11 +6,10 @@ export interface PanelItem {
   heading: string;
   body: string;
   meta?: string[];
+  link?: { label: string; href: string };
 }
 
 export interface PanelContent {
-  /** Pill label shown above the title. */
-  label: string;
   title: string;
   intro?: string;
   items: PanelItem[];
@@ -21,13 +20,14 @@ export interface PanelContent {
 const note = (id: string) => TOPIC_NOTES[id].reply;
 const topic = (id: string): PanelItem => ({ heading: TOPIC_BY_ID[id].label, body: note(id), meta: [TOPIC_BY_ID[id].tagline] });
 
-function caseStudyItem(slug: string): PanelItem {
-  const study = getCaseStudy(slug);
+function caseStudyItem(slug: string, body: string): PanelItem {
+  const study = projects.find(project => project.slug === slug);
   if (!study) throw new Error(`Missing case study: ${slug}`);
   return {
     heading: study.title,
-    body: study.lede,
+    body,
     meta: [study.client, study.year, study.role],
+    link: { href: `/work/${study.slug}`, label: `Read the ${study.title} case study` },
   };
 }
 
@@ -35,82 +35,73 @@ export function panelContent(id: PanelId): PanelContent {
   switch (id) {
     case "bottle":
       return {
-        label: "OFF DUTY",
-        title: "If you found this, try a little playtest.",
-        intro: "I'm Akhil. I left this one outside because not everything I make belongs in a case study.",
+        title: "A note from the maker",
+        intro: "I built Drift to try a small experiment. Could you find your way through my work by following your curiosity?",
         items: [
           topic("after-hours"),
-          { heading: "Your turn: put the map away", body: "Walk back from the beach without opening the map. What draws you toward the cottage first: the stones, the doorway or a glint above an object? That moment when you know what to try next is the part of game UX I love building." },
+          { heading: "Try the walk back", body: "Leave the map closed on your way to the cottage. What catches your eye first? The stepping stones, the light in the windows, or the stars above the objects? Each is a little invitation to keep exploring." },
         ],
         links: [],
         note: "See you on the path. — Akhil",
       };
     case "bookshelf":
       return {
-        label: "CASE STUDIES",
-        title: "Two decisions, two case studies",
-        intro: "Pick the decision you'd like to unpack: which trip should a pilot trade for, or which invoice line needs a second look?",
-        items: [caseStudyItem("ccs-trade-center"), caseStudyItem("axiom-ci")],
-        links: [
-          { label: "Read CCS+ study", href: "/work/ccs-trade-center" },
-          { label: "Read Axiom CI study", href: "/work/axiom-ci" },
+        title: "Two design case studies",
+        items: [
+          caseStudyItem("ccs-trade-center", "Does this trip fit my schedule? Pilots had to leave the board to check the details. I designed expandable rows and a schedule view so they could compare trips without losing their place."),
+          caseStudyItem("axiom-ci", "Why was this invoice flagged? My proposed workflow puts the charge beside the relevant contract clause. The reviewer can check the evidence before accepting an AI suggestion."),
         ],
+        links: [],
       };
     case "laptop":
       return {
-        label: "UX ARCHITECT",
-        title: "Bring an idea to my desk",
-        intro: "Try a brief of your own, then decide which assumptions you'd test first.",
+        title: "Plan a prototype with UX Architect",
+        intro: "Try a brief like “Help a pilot compare two trips.” Which assumption about the pilot would you test first?",
         items: [topic("ux-architect"), topic("mcp-figma")],
         links: [{ label: "Open UX Architect", href: "/ux-architect" }],
       };
     case "workbench":
       return {
-        label: "DESIGN SYSTEMS",
-        title: "Try the parts this portfolio is built from",
-        intro: "Open the catalog, pick a control and try it with just your keyboard.",
+        title: "Inside my component library",
+        intro: "Try a dialog in the catalog. Open it with your keyboard, tab through the controls, then close it. Where does focus land?",
         items: [topic("component-libs"), topic("dhs-system"), topic("accessibility")],
         links: [{ label: "Explore the design system", href: "/design-system" }],
       };
     case "chest":
       return {
-        label: "KEEPSAKES",
-        title: "Three lessons I kept",
+        title: "What I learned on the job",
         items: [
-          { heading: "From a pilot: keep my place", body: note("united") },
-          { heading: "From a call-center agent: watch me work", body: note("research") },
-          { heading: "From an operator: show me what changed", body: note("borouge-ops") },
+          { heading: "Pilots need to keep their place", body: note("united") },
+          { heading: "Watch a call from start to finish", body: note("research") },
+          { heading: "Show operators what changed", body: note("borouge-ops") },
         ],
         links: [],
       };
     case "journal":
       return {
-        label: "MY STORY",
-        title: "A page from my notebook",
+        title: "Hi, I’m Akhil Vanga",
         items: [topic("career-hub"), topic("education"), { heading: "Why an island?", body: note("fun-hub") }],
         links: [],
       };
     case "map":
       return {
-        label: "WORK HISTORY",
-        title: "From storyboards to systems",
-        intro: "Read the pins from my first design studio to the two-person team I'm on today.",
+        title: "From motion to product design",
+        intro: "I started in motion graphics. Today I design enterprise tools and build the interfaces people use on the job.",
         items: [
-          { heading: "Zuse Digital", body: "I started with storyboards, video editing and motion graphics. Before I was designing screens, I was learning how to lead someone's eye from one frame to the next." },
-          { heading: "Orange Digital", body: "In Perth I designed products for enterprise clients including eBay, Optus and Telstra, from early concepts through delivery." },
-          { heading: "Australian Taxation Office", body: note("ato") },
-          { heading: "Systech", body: "Research with 500+ users shaped our mobile payments redesign. Churn fell 40% and satisfaction rose 30%." },
+          { heading: "Borouge International", body: "I worked with people across four departments to map warehouse operations, then built React components for more than a dozen dashboard views." },
+          { heading: "United Airlines", body: "I led the Trade Center redesign on CCS+, a platform for 10,000+ crew members. I also built the Angular design system used by four application teams." },
           { heading: "Quest Diagnostics", body: note("quest") },
-          { heading: "United Airlines", body: "I brought four bidding modules into one builder that checks conflicts against FAA and union rules. Bid errors fell 20%. I also built the Angular design system that served four application teams." },
-          { heading: "Borouge International", body: note("axiom-hub") },
+          { heading: "Systech", body: "Research with more than 500 users shaped our mobile payments redesign. Churn fell 40% and satisfaction rose 30%." },
+          { heading: "Australian government", body: note("ato") },
+          { heading: "Orange Digital", body: "In Perth, I took products from concept to delivery for clients including eBay, Optus and Telstra." },
+          { heading: "Zuse Digital", body: "I started with storyboards, video editing and motion graphics. I still use that sense of timing to guide the eye from one interaction to the next." },
         ],
         links: [],
       };
     case "telescope":
       return {
-        label: "SKILLS",
         title: "Through the telescope",
-        intro: "Use the little sky chart to aim the telescope, then pick a star. Each one holds an example from my work.",
+        intro: "Choose a skill group in the atlas, then select a star to see how I use that skill.",
         items: [
           topic("design-code"),
           topic("accessibility"),

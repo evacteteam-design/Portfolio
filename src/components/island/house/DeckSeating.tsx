@@ -1,22 +1,18 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { paintSeatPart } from "@/lib/island/house/seating";
 import { DECK_SEATING } from "@/lib/island/world/island-layout";
 
 function deckSeating() {
   const { leftChair, rightChair, pit } = DECK_SEATING;
   const parts: THREE.BufferGeometry[] = [];
   function add(shape: THREE.BufferGeometry, color: string, x: number, y: number, z: number, isChair = false) {
-    const g = shape.index ? shape.toNonIndexed() : shape;
-    if (g !== shape) shape.dispose();
-    g.translate(x, y, z);
-    const colors = new Float32Array(g.getAttribute("position").count * 3);
-    const tint = new THREE.Color(color);
-    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
-    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    const g = paintSeatPart(shape, color).translate(x, y, z);
     if (isChair) {
       parts.push(g.clone().rotateY(-Math.PI / 2).translate(rightChair.x, -0.1, rightChair.z + 8));
       parts.push(g.rotateY(Math.PI / 2).translate(leftChair.x, -0.1, leftChair.z + 8));
@@ -26,8 +22,9 @@ function deckSeating() {
   }
   const cedar = "#a87350";
   for (const x of [-0.46, 0.46]) {
-    for (const z of [-0.36, 0.36]) add(new THREE.BoxGeometry(0.10, 0.59, 0.11), cedar, x, 0.295, z, true);
-    add(new RoundedBoxGeometry(0.14, 0.09, 1, 1, 0.025), cedar, x, 0.63, 0, true);
+    for (const z of [-.36, .36]) add(new RoundedBoxGeometry(.135, .66, .14, 1, .023), cedar, x, .33, z, true);
+    add(new RoundedBoxGeometry(.095, .095, .72, 1, .016), "#845334", x, .166, 0, true);
+    add(new RoundedBoxGeometry(.175, .105, 1, 1, .035), "#c28f67", x, .68, 0, true);
   }
   add(new RoundedBoxGeometry(1.02, 0.13, 0.94, 1, 0.04), cedar, 0, 0.34, 0, true);
   add(new RoundedBoxGeometry(0.86, 0.17, 0.83, 2, 0.07), "#a3d2c7", 0, 0.48, 0, true);
@@ -57,12 +54,23 @@ function deckSeating() {
   return { furniture, flames };
 }
 
-export function DeckSeating({ lit }: { lit: boolean }) {
+export function DeckSeating({ lit, reducedMotion }: { lit: boolean; reducedMotion: boolean }) {
+  const light = useRef<THREE.PointLight>(null);
+  const flame = useRef<THREE.Mesh>(null);
+  const clock = useRef(0);
+  useFrame((_, dt) => {
+    if (!flame.current || !light.current) return;
+    const t = clock.current += (reducedMotion || !lit) ? 0 : Math.min(dt, .05);
+    const flicker = reducedMotion ? 0 : Math.sin(t * 11) * .11 + Math.sin(t * 17.2) * .07 + Math.cos(t * 6.7) * .16;
+    light.current.intensity = lit ? 8 + 5 * flicker : 0;
+    flame.current.scale.y = 1.1 + flicker;
+    flame.current.position.y = .35 * (1 - flame.current.scale.y);
+  });
   const { furniture, flames } = useMemo(() => deckSeating(), []);
   useEffect(() => () => { furniture.dispose(); flames.dispose(); }, [furniture, flames]);
   return <>
-    <mesh geometry={furniture}><meshStandardMaterial vertexColors roughness={0.85} /></mesh>
-    <mesh geometry={flames} visible={lit}><meshStandardMaterial vertexColors emissive="#ff792f" emissiveIntensity={.85} /></mesh>
-    <pointLight position={[DECK_SEATING.pit.x, .7, DECK_SEATING.pit.z + 8]} color="#ffac59" intensity={lit ? 9 : 0} distance={6} decay={1.6} />
+    <mesh castShadow receiveShadow geometry={furniture}><meshStandardMaterial vertexColors roughness={0.85} /></mesh>
+    <mesh ref={flame} geometry={flames} visible={lit}><meshStandardMaterial vertexColors emissive="#ff792f" emissiveIntensity={.85} /></mesh>
+    <pointLight ref={light} position={[DECK_SEATING.pit.x, .7, DECK_SEATING.pit.z + 8]} color="#ffac59" intensity={lit ? 9 : 0} distance={6} decay={1.6} />
   </>;
 }

@@ -9,7 +9,7 @@ import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
 import { AnimatedCounter } from "@/components/AnimatedCounter";
 import { FAQ } from "@/components/FAQ";
-import { caseStudies } from "@/content/caseStudies";
+import { projects } from "@/content/projects";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { SKILL_GROUPS } from "@/lib/island/skills/skills";
 
@@ -27,7 +27,7 @@ function HeroCreditsList() {
     <div className="space-y-8 pb-8">
       {heroCredits.map((group) => (
         <div key={group.name}>
-          <p className="font-detail text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)] 2xl:text-[clamp(0.75rem,0.65vw,1rem)]">{group.name}</p>
+          <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--accent-light)] 2xl:text-[clamp(1rem,0.9vw,1.375rem)]">{group.name}</p>
           <ul className="mt-3 space-y-1">
             {group.items.map((item) => (
               <li key={item} className="text-[length:var(--type-size-body)] leading-relaxed text-white 2xl:text-[clamp(1rem,0.9vw,1.375rem)]">{item}</li>
@@ -41,91 +41,60 @@ function HeroCreditsList() {
 
 const capabilities = [
   {
-    number: "1",
-    title: "AI-First Product Design",
-    summary: "Thoughtful AI experiences grounded in evidence, human control, and working prototypes.",
-    href: "/ux-architect",
-    linkLabel: "Explore UX Architect",
+    title: "Research and testing",
+    summary: "I watch how people do the job and ask what makes them hesitate.",
+    href: "/work/ccs-trade-center#research",
+    linkLabel: "Read what pilots told me",
     items: [
-      "Build interactive tools such as UX Architect to explore how AI can support structured UX work, from product briefs to wireframe blueprints.",
-      "Design AI-assisted workflows around visible evidence, uncertainty, and human control, as explored in Axiom CI.",
-      "Connect product design to working React and TypeScript interfaces, using AI as part of a hands-on design and implementation practice.",
-      "Keep a suggested match distinct from an accepted decision, with low-confidence and unmatched states visible.",
+      "In sessions with United pilots, I noticed people pause before opening a trip. They were unsure whether a click would change their schedule.",
+      "I separated viewing a trip from requesting it. Pilots could check the details and close the row without losing their place.",
     ],
   },
   {
-    number: "2",
-    title: "Design & Product Ownership",
-    summary: "From defining the right problem to shaping, building, and supporting the product.",
+    title: "Designing with AI",
+    summary: "I show what the system knows and where someone needs to make a call.",
+    href: "/work/axiom-ci#decisions",
+    linkLabel: "See the invoice review design",
+    items: [
+      "In Axiom CI, a suggested match can have a confidence score of 100% even when the contract is missing a price.",
+      "I put the missing rate beside the suggested match. Reviewers can see what they still need to check before approving a charge.",
+    ],
+  },
+  {
+    title: "Product ownership",
+    summary: "I decide what belongs in a first version and build enough to test it.",
     href: "#product-ownership",
-    linkLabel: "See product ownership",
+    linkLabel: "See how I built UX Architect",
     items: [
-      "Own UX Architect from product definition and interaction design through a working interface and AI-service integration.",
-      "Translate a product idea into a focused experience: an answer, audience hypotheses, a journey, and wireframe blueprints.",
-      "Document the reasoning behind decisions so the work can be discussed, challenged, and carried forward by others.",
-      "Account for operational constraints as well as UX, including AI-generation limits, abuse protection, and clear failure states.",
+      "For UX Architect, I started with a question. How much can a designer learn from a rough idea before talking to users?",
+      "I included a sample brief so people can judge the output before sharing an idea or using a generation request.",
     ],
   },
   {
-    number: "3",
-    title: "Reusable Systems & Implementation",
-    summary: "Connected design and code that make consistent experiences easier to build.",
+    title: "Design systems",
+    summary: "I build components in React and TypeScript so I can check how they behave.",
     href: "/design-system",
     linkLabel: "Explore the design system",
     items: [
-      "Design configurable patterns instead of treating every screen as a separate problem, as shown in the CCS+ trip-customization workflow.",
-      "Build reusable React and TypeScript components with shared tokens, documented examples, and working interactions.",
-      "Connect design intent to implementation through responsive behavior, component states, and explicit interaction rules.",
-      "Make reuse tangible through a public design-system catalog with live examples and copyable code.",
-    ],
-  },
-  {
-    number: "4",
-    title: "Product Judgment & Evidence",
-    summary: "Clear decisions informed by the wider workflow, real constraints, and honest evidence.",
-    href: "/work/ccs-trade-center",
-    linkLabel: "Explore a case study",
-    items: [
-      "Connect interface problems to the decisions people need to make, from evaluating a pilot trip to reviewing an invoice exception.",
-      "Frame the wider workflow before refining individual screens, including context, business rules, and the consequences of an action.",
-      "Make trade-offs explicit: scanning speed versus detail, automation versus human review, and consistency versus flexibility.",
-      "Distinguish design intent, qualitative feedback, and measured outcomes rather than presenting them as interchangeable proof.",
+      "For a dialog, I check where keyboard focus goes when it opens, how you move through it, and where you land when it closes.",
+      "The catalog puts a working example beside the code so a developer can try the interaction before using it.",
     ],
   },
 ];
 
-function CapabilityRow({
-  capability,
-  hidden = false,
-  open = false,
-  onToggle,
-}: {
-  capability: (typeof capabilities)[number];
-  hidden?: boolean;
-  open?: boolean;
-  onToggle?: () => void;
-}) {
+function CapabilityRow({ capability }: { capability: (typeof capabilities)[number] }) {
   return (
-    <details
-      hidden={hidden}
-      open={open}
-      className="group border-b border-[var(--border)] open:flex open:min-h-full open:flex-col"
-    >
+    <details className="capability-row group border-b border-[var(--border)]">
       <summary
-        onClick={onToggle ? (event) => {
-          event.preventDefault();
-          onToggle();
-        } : undefined}
-        className="grid cursor-pointer list-none grid-cols-[2rem_minmax(0,1fr)_1.5rem] items-start gap-x-3 py-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:grid-cols-[3rem_minmax(0,1fr)_1.5rem] sm:gap-x-5 sm:py-7 [&::-webkit-details-marker]:hidden"
+        className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_1.5rem] items-start gap-x-3 py-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:gap-x-5 sm:py-7 [&::-webkit-details-marker]:hidden"
       >
-        <span aria-hidden="true" className="font-detail pt-1 text-[length:var(--type-size-caption)] font-semibold tabular-nums text-[var(--accent)]">0{capability.number}</span>
         <span className="min-w-0">
           <span className="block text-[length:var(--type-size-22)] font-semibold leading-snug tracking-[-0.02em] text-[var(--black)] transition-colors group-hover:text-[var(--accent)]">{capability.title}</span>
           <span className="mt-1.5 block max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.65] text-[var(--ink2)]">{capability.summary}</span>
         </span>
         <Plus aria-hidden="true" className="mt-1 size-5 text-[var(--accent)] transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
       </summary>
-      <div className="flex flex-1 flex-col pb-7 pl-11 sm:pl-[4.25rem]">
+      <div className="flex flex-1 flex-col pb-7 pr-9 sm:pr-11">
         <ul className="grid flex-1 content-start gap-3 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6">
           {capability.items.map((item) => (
             <li key={item} className="max-w-prose text-[length:var(--type-size-body-sm)] leading-[1.7] text-[var(--ink2)]">{item}</li>
@@ -154,7 +123,7 @@ const previewMembers: PreviewMember[] = [
   { id: 5, name: "Amara Okafor", role: "Engineer" },
 ];
 const previewColumns: DataTableColumn<PreviewMember>[] = [
-  { key: "id", header: "ID", compact: true },
+  { key: "id", header: "ID", compact: true, align: "center" },
   { key: "name", header: "Member" },
   { key: "role", header: "Role" },
 ];
@@ -168,7 +137,6 @@ interface TrailParticle {
 }
 
 export default function HomePage() {
-  const [openCapability, setOpenCapability] = useState<string | null>(null);
   const [emailCopyState, setEmailCopyState] = useState<"idle" | "copied" | "error">("idle");
   const [creditsPaused, setCreditsPaused] = useState(false);
   const [creditsListOpen, setCreditsListOpen] = useState(false);
@@ -224,6 +192,7 @@ export default function HomePage() {
     let heroVisible = true;
     let scrollFrame = 0;
     let lastScroll = -1;
+    let lastDraw = 0;
 
     const handleMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" || !heroVisible || document.hidden) return;
@@ -263,17 +232,24 @@ export default function HomePage() {
       if (!rafRef.current) rafRef.current = requestAnimationFrame(drawCanvas);
     };
 
-    const drawCanvas = () => {
+    const drawCanvas = (now: number) => {
+      // Advance at the same apparent speed on standard and high refresh displays.
+      const frames = lastDraw ? Math.min(3, (now - lastDraw) * .06) : 1;
+      lastDraw = now;
       rafRef.current = 0;
       const canvas = canvasRef.current;
       if (canvas) {
-        if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
-          canvas.width = canvas.offsetWidth;
-          canvas.height = canvas.offsetHeight;
+        const ratio = Math.min(2, window.devicePixelRatio);
+        const width = Math.round(canvas.offsetWidth * ratio);
+        const height = Math.round(canvas.offsetHeight * ratio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
         }
         const ctx = canvas.getContext("2d");
         if (ctx) {
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, width / ratio, height / ratio);
           particlesRef.current = particlesRef.current.filter(p => p.opacity > 0.01);
           for (const p of particlesRef.current) {
             if (p.type === "drop") {
@@ -281,32 +257,33 @@ export default function HomePage() {
               ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
               ctx.fillStyle = `rgba(160, 220, 255, ${p.opacity})`;
               ctx.fill();
-              p.x += p.vx;
-              p.y += p.vy;
-              p.vy += 0.04; // gravity drip
-              p.radius = Math.min(p.radius + 0.04, p.maxRadius);
-              p.opacity *= 0.93;
+              p.x += p.vx * frames;
+              p.y += p.vy * frames;
+              p.vy += 0.04 * frames;
+              p.radius = Math.min(p.radius + 0.04 * frames, p.maxRadius);
+              p.opacity *= 0.93 ** frames;
             } else {
               ctx.beginPath();
               ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
               ctx.strokeStyle = `rgba(160, 220, 255, ${p.opacity})`;
               ctx.lineWidth = 0.8;
               ctx.stroke();
-              p.radius += (p.maxRadius - p.radius) * 0.07;
-              p.opacity *= 0.91;
+              p.radius += (p.maxRadius - p.radius) * (1 - 0.93 ** frames);
+              p.opacity *= 0.91 ** frames;
             }
           }
         }
       }
       if (particlesRef.current.length > 0) {
         rafRef.current = requestAnimationFrame(drawCanvas);
-      }
+      } else lastDraw = 0;
     };
 
     const stopTrail = () => {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = 0;
       particlesRef.current = [];
+      lastDraw = 0;
       const canvas = canvasRef.current;
       canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
     };
@@ -315,7 +292,7 @@ export default function HomePage() {
       const scroll = Math.min(window.scrollY, hero.offsetHeight);
       if (scroll === lastScroll) return;
       lastScroll = scroll;
-      background.style.transform = `translateY(${scroll * 0.35}px) scale(1.12)`;
+      background.style.transform = `translate3d(0, ${scroll * .31}px, 0)`;
     };
     const handleScroll = () => {
       if (!scrollFrame) scrollFrame = requestAnimationFrame(updateParallax);
@@ -339,7 +316,7 @@ export default function HomePage() {
       document.removeEventListener("visibilitychange", handleVisibility);
       cancelAnimationFrame(scrollFrame);
       stopTrail();
-      background.style.transform = "scale(1.12)";
+      background.style.transform = "";
     };
   }, [reduceMotion]);
 
@@ -350,16 +327,12 @@ export default function HomePage() {
           ═══════════════════════════════════════════════════ */}
       <section
         ref={heroRef}
-        className="relative flex flex-col justify-center items-center pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
+        className="home-intro relative flex flex-col justify-center items-center pt-24 pb-10 sm:min-h-screen sm:pt-24 sm:pb-32 overflow-hidden"
       >
         {/* Hero background image with parallax */}
         <div
           ref={heroBackgroundRef}
-          className="absolute inset-0 will-change-transform"
-          style={{
-            transform: "scale(1.12)",
-            transition: "transform 0.05s linear",
-          }}
+          className="absolute inset-0 motion-safe:will-change-transform"
         >
           <Image
             src="/images/hero-bg.png"
@@ -382,7 +355,6 @@ export default function HomePage() {
         <div className="hero-light-source" aria-hidden="true" />
         <div className="hero-light-rays" aria-hidden="true" />
 
-        {/* Mouse-follow glow */}
         {/* Water trail canvas */}
         <canvas
           ref={canvasRef}
@@ -396,13 +368,12 @@ export default function HomePage() {
           <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 bg-[radial-gradient(ellipse_at_center,rgba(5,8,18,0.65),transparent_75%)] lg:block" aria-hidden="true" />
           <div className="relative mx-auto grid max-w-7xl gap-12 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)] lg:items-center lg:gap-16 2xl:max-w-[min(88vw,160rem)] 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] 2xl:gap-[clamp(4rem,5vw,9rem)]">
           <div className="text-left md:text-center lg:text-left">
-            <div className="hero-anim-1 flex flex-col">
+            <div className="flex flex-col">
               <h1 className="portfolio-hero-title mb-6 !text-[clamp(2.5rem,7vw,7.5rem)] !leading-[1.05] text-white md:order-2 md:mb-0 md:mt-10 lg:mt-12 lg:!text-[clamp(2.5rem,5.4vw,6rem)] 2xl:!text-[clamp(6rem,6vw,9rem)]">
-                Enterprise UX,<br />
-                <em className="portfolio-hero-accent italic hero-accent-glow">Powered</em>{" "}
-                by AI.
+                <span className="intro-line">Enterprise UX,</span>{" "}
+                <span className="intro-line"><em className="portfolio-hero-accent italic">Powered</em>{" "}by AI.</span>
               </h1>
-              <div className="flex flex-col items-start gap-1 border-t border-white/25 pt-6 text-white md:order-1 md:items-center md:gap-2 md:border-0 md:pt-0 lg:items-start">
+              <div className="hero-anim-1 flex flex-col items-start gap-1 border-t border-white/25 pt-6 text-white md:order-1 md:items-center md:gap-2 md:border-0 md:pt-0 lg:items-start">
                 <p className="text-[length:var(--type-size-22)] font-semibold 2xl:text-[clamp(1.375rem,1.25vw,1.875rem)]">
                   Akhil Vanga
                 </p>
@@ -414,14 +385,14 @@ export default function HomePage() {
                 </p>
               </div>
             </div>
-            <div className="hero-anim-2 mt-6 md:mt-10">
+            <div className="intro-actions hero-anim-2 mt-6 md:mt-10">
               <div className="grid grid-cols-2 gap-x-5 md:mx-auto md:flex md:flex-wrap md:items-center md:justify-center md:gap-x-6 md:gap-y-3 lg:justify-start">
                 <a
                   href="#work"
-                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:justify-center md:rounded-full md:border-0 md:bg-white md:px-7 md:py-3.5 md:text-[var(--black)] md:hover:bg-[var(--color-catalog-highlight)] 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
+                  className="flex min-h-12 min-w-0 items-center justify-between gap-2 border-b border-white/25 py-3 text-[length:var(--type-size-body-sm)] font-semibold text-white transition-colors hover:border-white/70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white md:justify-center md:rounded-full md:border-0 md:bg-white md:px-7 md:py-3.5 md:text-[var(--black)] md:hover:text-[var(--accent-dark)] md:focus-visible:text-[var(--accent-dark)] 2xl:text-[clamp(0.875rem,0.8vw,1.125rem)]"
                 >
                   View my work
-                  <ArrowDown className="size-4 shrink-0 text-[var(--accent-light)] md:text-current" aria-hidden="true" />
+                  <ArrowDown className="size-4 shrink-0 text-current" aria-hidden="true" />
                 </a>
                 <Link
                   href="/ux-architect"
@@ -464,29 +435,26 @@ export default function HomePage() {
             </dl>
           </div>
           <aside className="hero-anim-2 hidden min-w-0 [text-shadow:0_1px_12px_rgba(5,8,18,0.9)] lg:block 2xl:w-full 2xl:max-w-[38rem]" aria-label="Skills and experience">
-            <div className="flex items-center justify-between gap-4 border-b border-white/25 pb-4">
-              <p className="font-detail text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)] 2xl:text-[clamp(0.75rem,0.65vw,1rem)]">The practice</p>
-              {!reduceMotion && (
-                <div className="flex items-center gap-4">
-                  {!creditsListOpen && (
-                    <button
-                      type="button"
-                      onClick={toggleCredits}
-                      className="min-h-11 text-[length:var(--type-size-caption)] font-semibold text-white underline decoration-white/60 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]"
-                    >
-                      {creditsPaused ? "Play credits" : "Pause credits"}
-                    </button>
-                  )}
+            {!reduceMotion && (
+              <div className="flex items-center justify-end gap-4 border-b border-white/25 pb-3">
+                {!creditsListOpen && (
                   <button
                     type="button"
-                    onClick={() => setCreditsListOpen((open) => !open)}
+                    onClick={toggleCredits}
                     className="min-h-11 text-[length:var(--type-size-caption)] font-semibold text-white underline decoration-white/60 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]"
                   >
-                    {creditsListOpen ? "Back to credits" : "View all"}
+                    {creditsPaused ? "Play credits" : "Pause credits"}
                   </button>
-                </div>
-              )}
-            </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setCreditsListOpen((open) => !open)}
+                  className="min-h-11 text-[length:var(--type-size-caption)] font-semibold text-white underline decoration-white/60 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white 2xl:text-[clamp(0.875rem,0.75vw,1.125rem)]"
+                >
+                  {creditsListOpen ? "Back to credits" : "View all"}
+                </button>
+              </div>
+            )}
             <div
               key={creditsScrollable ? "list" : "credits"}
               ref={creditsWindowRef}
@@ -509,8 +477,23 @@ export default function HomePage() {
 
         {/* Scroll indicator */}
         <div className="hero-anim-3 hero-scroll-indicator absolute bottom-10 left-1/2 hidden -translate-x-1/2 flex-col items-center gap-2 sm:flex [@media(max-height:800px)]:hidden">
-          <span className="text-[length:var(--type-size-caption)] tracking-[0.2em] uppercase text-white/75">Scroll</span>
+          <span className="text-[length:var(--type-size-caption)] text-white/75">Scroll</span>
           <div className="hero-scroll-line w-px h-10 bg-gradient-to-b from-white/25 to-transparent" />
+        </div>
+      </section>
+
+      <section id="work" tabIndex={-1} aria-labelledby="selected-work" className="home-section-light home-section-work px-4 sm:px-6 md:px-14">
+        <div className="mx-auto max-w-[100rem]">
+          <Reveal>
+            <h2 id="selected-work" className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8 md:mb-11">
+              Selected <em className="italic text-[var(--accent)]">work.</em>
+            </h2>
+          </Reveal>
+          <div className="work-list">
+            {projects.map((project, i) => (
+              <ProjectCard key={project.slug} project={project} index={i} />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -521,44 +504,24 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-[var(--max-w)] gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16 2xl:gap-24">
           <Reveal>
             <div className="max-w-3xl">
-              <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">How I work</p>
               <h2 id="approach-title" className="mb-6 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
-                A practical approach to <em className="italic text-[var(--accent)]">complex work.</em>
+                How I <em className="italic text-[var(--accent)]">work.</em>
               </h2>
               <p className="max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
-                For more than 12 years, I&apos;ve designed products across aviation, healthcare, and
-                government. I work across research, interaction design, and front-end development,
-                and I use AI where it helps solve a real product problem.
+                I start with a decision someone needs to make. Can I take this trip and still
+                get home on time? Is this invoice safe to approve? I use prototypes to find out
+                what information people need before they act.
               </p>
             </div>
           </Reveal>
 
-          <div className="grid min-w-0 max-w-5xl">
-            {/* Reserve space for the tallest view without exposing duplicate content. */}
-            <div aria-hidden="true" inert className="invisible pointer-events-none grid border-t border-[var(--border)] [grid-area:1/1]">
-              <div className="[grid-area:1/1]">
-                {capabilities.map((capability) => (
-                  <CapabilityRow key={capability.number} capability={capability} />
-                ))}
-              </div>
+          <Reveal delay={1} className="min-w-0 max-w-5xl">
+            <div className="border-t border-[var(--border)]">
               {capabilities.map((capability) => (
-                <div key={capability.number} className="[grid-area:1/1]">
-                  <CapabilityRow capability={capability} open />
-                </div>
+                <CapabilityRow key={capability.title} capability={capability} />
               ))}
             </div>
-            <div className="border-t border-[var(--border)] [grid-area:1/1]">
-              {capabilities.map((capability) => (
-                <CapabilityRow
-                  key={capability.number}
-                  capability={capability}
-                  hidden={openCapability !== null && openCapability !== capability.number}
-                  open={openCapability === capability.number}
-                  onToggle={() => setOpenCapability((current) => current === capability.number ? null : capability.number)}
-                />
-              ))}
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -569,35 +532,31 @@ export default function HomePage() {
       >
         <div className="mx-auto max-w-[var(--max-w)]">
           <Reveal>
-            <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-              Product Ownership in Practice
-            </p>
             <h2
               id="product-ownership-title"
               className="mb-6 max-w-3xl text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]"
             >
-              From idea to a working <em className="italic text-[var(--accent)]">AI product.</em>
+              How I built <em className="italic text-[var(--accent)]">UX Architect.</em>
             </h2>
             <p className="mb-8 max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
-              I designed and built UX Architect, from deciding what it should do to connecting it
-              to an AI service. The project includes the interface, the generation flow, and the
-              practical limits needed to run it.
+              UX Architect turns a product idea into a first draft of a UX brief. I decided what
+              the brief should cover, designed the interface, and connected it to an AI service.
             </p>
           </Reveal>
 
           <div className="grid gap-8 lg:grid-cols-3 lg:gap-12">
             {[
               {
-                title: "Product definition",
-                body: "I kept the flow focused: start with an idea or problem, get a short answer, then review audience hypotheses, a journey, and wireframe blueprints. The brief is a starting point to test, not a substitute for research.",
+                title: "What to show first",
+                body: "I put a short answer first. Anyone who wants to go further can explore possible users, a journey map, and three wireframes. The assumptions are there to test with people.",
               },
               {
-                title: "End-to-end delivery",
-                body: "I built the input flow, connected the AI service, and added structured results, a sample brief, and Markdown and JSON exports. You can try the product instead of relying on a slide deck.",
+                title: "How to use the brief",
+                body: "You can speak or type an idea, inspect the wireframes, and export the brief as Markdown or JSON. I wanted people to take the draft back to the tools they already use.",
               },
               {
-                title: "Operational judgment",
-                body: "I added per-visitor limits, a daily generation cap, bot checks in production, and clear error messages. You can also explore a sample without generating anything.",
+                title: "What happens at the limit",
+                body: "I set limits per visitor and a daily cap to keep the AI service affordable. When a request fails, the interface explains what happened. The sample brief still works.",
               },
             ].map((item, i) => (
               <Reveal key={item.title} delay={i + 1} className="h-full">
@@ -612,9 +571,8 @@ export default function HomePage() {
           <Reveal>
             <div className="mt-8 flex flex-col items-start gap-6 lg:flex-row lg:items-center lg:justify-between">
               <p className="max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)]">
-                I&apos;m looking for Product Owner, senior design, and hands-on UX lead roles. The
-                next step for UX Architect is to test whether people can turn a generated brief
-                into useful work. Adoption and business impact have not been measured.
+                Next, I want to see which parts of the brief people use when they start a prototype
+                and which parts they rewrite. I haven&apos;t measured adoption or business impact yet.
               </p>
               <Link
                 href="/ux-architect"
@@ -637,18 +595,12 @@ export default function HomePage() {
             {/* Introduction */}
             <div className="min-w-0">
               <Reveal>
-                <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
-                  About Me
-                </p>
-              </Reveal>
-
-              <Reveal delay={1}>
                 <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
                   Hi, I&apos;m <em className="italic text-[var(--accent)]">Akhil.</em>
                 </h2>
               </Reveal>
 
-              <Reveal delay={2}>
+              <Reveal delay={1}>
                 <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-6">
                   I&apos;m a UX and product designer in Sacramento, California. I work on enterprise
                   tools and AI-assisted products, with a focus on making complex tasks easier to
@@ -656,7 +608,7 @@ export default function HomePage() {
                 </p>
               </Reveal>
 
-              <Reveal delay={3}>
+              <Reveal delay={2}>
                 <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-6">
                   I have more than 12 years of experience across aviation, healthcare, and government.
                   I&apos;ve often been the individual designer responsible for carrying work from early
@@ -664,32 +616,21 @@ export default function HomePage() {
                 </p>
               </Reveal>
 
-              <Reveal delay={3}>
-                <div className="mb-8 max-w-prose border-l-2 border-[var(--accent)] pl-4">
-                  <p className="mb-1 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">
-                    What I&apos;m looking for
-                  </p>
-                  <p className="text-[length:var(--type-size-body-sm)] leading-relaxed text-[var(--ink)]">
-                    Staff-level individual contributor, hands-on UX lead, or Product Owner roles.
-                  </p>
-                </div>
+              <Reveal delay={2}>
+                <p className="mb-8 max-w-prose text-[length:var(--type-size-body)] leading-[1.85] text-[var(--ink2)]">
+                  I&apos;m looking for a staff product designer, hands-on UX lead, or product owner role.
+                </p>
               </Reveal>
 
               {/* Contact info */}
-              <Reveal delay={4}>
-                <div className="flex flex-col sm:flex-row gap-6 pt-6 border-t border-[var(--border)]">
-                  <div>
-                    <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Phone</p>
-                    <a href="tel:+13413457337" className="text-[length:var(--type-size-body-md)] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
-                      +1 (341) 345-7337
-                    </a>
-                  </div>
-                  <div>
-                    <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-1.5">Email</p>
-                    <a href="mailto:akhil.vang@gmail.com" className="text-[length:var(--type-size-body-md)] text-[var(--ink)] font-medium hover:text-[var(--accent)] transition-colors">
-                      akhil.vang@gmail.com
-                    </a>
-                  </div>
+              <Reveal delay={2}>
+                <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-[var(--border)] pt-4 text-[length:var(--type-size-body-md)] font-medium text-[var(--accent)]">
+                  <a href="tel:+13413457337" className="inline-flex min-h-11 items-center hover:underline">
+                    +1 (341) 345-7337
+                  </a>
+                  <a href="mailto:akhil.vang@gmail.com" className="inline-flex min-h-11 items-center hover:underline">
+                    akhil.vang@gmail.com
+                  </a>
                 </div>
               </Reveal>
             </div>
@@ -721,7 +662,7 @@ export default function HomePage() {
                       alt="Akhil Vanga, UX and product designer"
                       fill
                       sizes="(min-width: 1280px) 576px, (min-width: 1024px) 45vw, 100vw"
-                      className="object-cover object-[50%_25%]"
+                      className="home-portrait object-cover object-[50%_25%]"
                     />
                   </div>
                 </div>
@@ -772,55 +713,37 @@ export default function HomePage() {
         <div className="relative mx-auto grid max-w-[var(--max-w)] grid-cols-1 items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <div className="min-w-0">
             <Reveal>
-              <p className="mb-4 flex items-center gap-2 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-                <span className="h-2 w-2 rounded-full bg-[var(--accent)]" aria-hidden="true" />
-                Open React component library
-              </p>
-            </Reveal>
-
-            <Reveal delay={1}>
               <h2 className="mb-6 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
                 A design system <em className="italic text-[var(--accent)]">you can build on.</em>
               </h2>
             </Reveal>
 
-            <Reveal delay={2}>
+            <Reveal delay={1}>
               <p className="mb-8 max-w-xl text-[length:var(--type-size-body-md)] leading-[1.85] text-[var(--ink2)] sm:text-[length:var(--type-size-body)]">
-                This React and TypeScript library includes design tokens, accessible components,
-                live examples, and code you can copy. It covers common patterns such as buttons,
-                forms, dialogs, navigation, and data tables. I built it to show how shared styles
-                and clear component behavior can make a product easier to maintain.
+                I built this portfolio with my own React and TypeScript library. You can try the
+                components, from form fields to data tables, and copy the code into your own
+                project under the MIT license.
               </p>
             </Reveal>
 
-            <Reveal delay={3}>
-              <div className="flex flex-col gap-4">
-                <a
-                  href="/design-system"
-                  className="av-button av-button--primary av-button--lg w-full sm:w-fit"
-                >
-                  Explore the design system
-                  <ArrowUpRight className="size-4" aria-hidden="true" />
-                </a>
-                <div className="flex flex-wrap gap-x-5 gap-y-1" role="group" aria-label="Design system highlights">
-                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">30 catalog entries</span>
-                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">React + TypeScript</span>
-                  <span className="text-[length:var(--type-size-caption)] font-medium text-[var(--ink2)]">MIT licensed</span>
-                </div>
-              </div>
+            <Reveal delay={2}>
+              <Link
+                href="/design-system"
+                className="av-button av-button--primary av-button--lg w-full sm:w-fit"
+              >
+                Explore the design system
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
             </Reveal>
           </div>
 
-          <Reveal delay={2} direction="scale" className="min-w-0 border-t border-[var(--border)] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
-            <section className="av-root min-w-0" aria-labelledby="data-table-preview-title">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-                Interactive example
-              </p>
-              <h3 id="data-table-preview-title" className="mt-2 text-xl font-semibold text-[var(--ink)]">
-                A data table you can try
+          <Reveal delay={1} direction="scale" className="min-w-0 border-t border-[var(--border)] pt-8 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+            <section className="av-root team-preview min-w-0" aria-labelledby="data-table-preview-title">
+              <h3 id="data-table-preview-title" className="text-xl font-semibold text-[var(--ink)]">
+                Try the data table
               </h3>
               <p className="mb-4 mt-2 text-sm leading-relaxed text-[var(--ink2)]">
-                Search or sort this sample team. The table below is a working component.
+                Search by name, role or ID, or select a column heading to sort.
               </p>
               <DataTable
                 caption="Sample team members"
@@ -836,41 +759,6 @@ export default function HomePage() {
               </Link>
             </section>
           </Reveal>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════
-          FEATURED PROJECTS
-          ═══════════════════════════════════════════════════ */}
-      <section id="work" className="home-section-light home-section-work py-16 sm:py-24 md:py-32 px-4 sm:px-6 md:px-14 border-t border-[var(--border)] relative overflow-hidden">
-        <div className="max-w-[var(--max-w)] mx-auto">
-          <Reveal>
-            <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-4">
-              Featured Projects
-            </p>
-          </Reveal>
-
-          <Reveal delay={1}>
-            <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-5">
-              Case studies in{" "}
-              <em className="italic text-[var(--accent)]">enterprise UX.</em>
-            </h2>
-          </Reveal>
-
-          <Reveal delay={2}>
-            <p className="text-[length:var(--type-size-body-sm)] sm:text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] max-w-2xl mb-10 sm:mb-16">
-              One project focuses on pilot scheduling. The other explores AI-assisted contract and
-              invoice review. Each case study explains my role, the decisions I made, and what the
-              available evidence can and cannot tell us.
-            </p>
-          </Reveal>
-
-          <div className="grid grid-cols-1 gap-y-10 lg:grid-cols-2 lg:grid-rows-[auto_auto_auto] lg:gap-y-0">
-            {caseStudies.map((project, i) => (
-              <ProjectCard key={project.slug} project={project} index={i} />
-            ))}
-
-          </div>
         </div>
       </section>
 
@@ -908,29 +796,18 @@ export default function HomePage() {
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-16 xl:gap-24">
             <div>
               <Reveal>
-                <p className="mb-5 flex items-center gap-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent-light)]">
-                  <span className="h-px w-8 bg-[var(--accent-light)]" aria-hidden="true" />
-                  Let&apos;s Work Together
-                </p>
-              </Reveal>
-              <Reveal delay={1}>
                 <h2 className="mb-6 max-w-3xl text-[length:var(--type-size-contact)] leading-[1.05] tracking-[-0.02em] text-white">
-                  Let&apos;s build something{" "}
-                  <em className="italic text-[var(--accent-light)]">impactful</em> together.
+                  Let&apos;s <em className="italic text-[var(--accent-light)]">talk.</em>
                 </h2>
               </Reveal>
-              <Reveal delay={2}>
+              <Reveal delay={1}>
                 <p className="max-w-prose text-[length:var(--type-size-body)] leading-relaxed text-white/80">
-                  I&apos;m looking for staff-level design, hands-on UX lead, and Product Owner roles.
-                  If you&apos;re working on an enterprise product or an AI experience, I&apos;d be glad to
-                  hear what you&apos;re building.
+                  If you&apos;re hiring for a design or product role, I&apos;d love to hear about your team
+                  and the problem you&apos;re working on.
                 </p>
               </Reveal>
             </div>
-            <Reveal delay={2} className="min-w-0 border-t border-white/20 pt-7 lg:border-l lg:border-t-0 lg:py-2 lg:pl-10">
-              <p className="mb-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent-light)]">
-                Get in touch
-              </p>
+            <Reveal delay={1} className="min-w-0 border-t border-white/20 pt-7 lg:border-l lg:border-t-0 lg:py-2 lg:pl-10">
               <a
                 href="mailto:akhil.vang@gmail.com"
                 className="group inline-flex min-h-11 max-w-full items-center gap-3 text-[length:var(--type-size-22)] font-semibold text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)] sm:text-[length:var(--type-size-28)]"

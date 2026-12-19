@@ -7,7 +7,7 @@ import styles from "./telescope.module.css";
 
 /** The skill you tapped: what it is, which project used it, and where to read more. */
 export function SkillCard({ group, skill, onClose }: { group: SkillGroup; skill: Skill; onClose: () => void }) {
-  return <Dialog label={group.name.toUpperCase()} title={skill.name} titleId="sky-card-title" onClose={onClose}>
+  return <Dialog title={skill.name} titleId="sky-card-title" onClose={onClose}>
     <p className={styles.note}>{skill.note}</p>
     {group.link && <Link className={`av-button av-button--primary av-button--lg ${styles.cardLink}`} href={group.link.href}>{group.link.label}</Link>}
   </Dialog>;

@@ -2,7 +2,7 @@
 
 import { Button, Modal } from "@akhil-vanga/design-system";
 import { ArrowRight } from "lucide-react";
-import { INVITATION_IMAGE } from "@/lib/island/assets";
+import { TWILIGHT_COVER } from "@/lib/island/assets";
 import styles from "./pip-entry.module.css";
 
 type Props = {
@@ -23,11 +23,10 @@ export function PipEntryDialog({ open, onClose, onEnter }: Props) {
       <Button type="button" variant="secondary" onClick={onClose}>Stay here</Button>
       <Button type="button" onClick={onEnter}>Visit the island <ArrowRight size={16} aria-hidden="true" /></Button>
     </>}>
-      {open && <div aria-hidden="true" className={styles.preview} style={{ backgroundImage: `url("${INVITATION_IMAGE}")` }} />}
+      {open && <div aria-hidden="true" className={styles.preview} style={{ backgroundImage: `url("${TWILIGHT_COVER}")` }} />}
       <div className={styles.copy}>
-        <p className={styles.label}>Interactive portfolio</p>
-        <p>Come ashore for a different kind of portfolio. Open a case study in my cottage, aim the telescope at a skill constellation, or uncork an after-hours note on the beach.</p>
-        <p className={styles.note}>The island may take a few seconds to load. Sound starts off.</p>
+        <p>Explore my case studies in the cottage, find my design skills in the stars, or take a quiet moment on the pier.</p>
+        <p className={styles.note}>Music begins when you set sail. You can mute it anytime.</p>
       </div>
     </Modal>
   </div>;

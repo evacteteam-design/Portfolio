@@ -24,7 +24,7 @@ function TimedHint({ children, className, suppressed }: { children: ReactNode; c
  * Everything drawn over the 3D world, kept to the minimum: a transparent minimap, one small progress
  * button, settings, the next step, camera guidance and discovery feedback.
  */
-export function WorldHud({ player, indoors, discovered, objective, toast, showHint, touch, looking, dragLook, assetStatus, onOpenMap, onOpenSettings, nightOn, onToggleNight }: {
+export function WorldHud({ player, indoors, discovered, objective, toast, showHint, touch, assetStatus, onOpenMap, onOpenSettings, nightOn, onToggleNight }: {
   player: RefObject<PlayerView>;
   indoors: boolean;
   discovered: readonly HotspotId[];
@@ -33,9 +33,6 @@ export function WorldHud({ player, indoors, discovered, objective, toast, showHi
   assetStatus: ReactNode;
   showHint: boolean;
   touch: boolean;
-  /** The mouse is captured and turning the camera. */
-  looking: boolean;
-  dragLook: boolean;
   onOpenMap: () => void;
   onOpenSettings: () => void;
   nightOn: boolean;
@@ -62,10 +59,9 @@ export function WorldHud({ player, indoors, discovered, objective, toast, showHi
       {assetStatus}
       {!assetStatus && objective && <TimedHint key={objective} className={styles.objective} suppressed={!!toast}>{objective}</TimedHint>}
       <p className={styles.feedback} role="status">{toast}</p>
-      {!assetStatus && (!touch || showHint) && <TimedHint key={touch ? "touch" : looking ? "locked" : dragLook ? "drag" : "mouse"} className={styles.tip} suppressed={!!toast}>
+      {!assetStatus && (!touch || showHint) && <TimedHint key={touch ? "touch" : "mouse"} className={styles.tip} suppressed={!!toast}>
         {touch ? "Left pad to walk · drag the scene to look" : <>
-        {looking ? <>Free look on. Press <kbd>Esc</kbd> to release the mouse.</>
-          : dragLook ? "Click and drag the scene to look around." : "Left-click the scene to look around."}
+          Drag the scene to look around.
         {showHint && <> Use <kbd>WASD</kbd> or arrows to walk.</>}
         </>}
       </TimedHint>}

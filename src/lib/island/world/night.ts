@@ -2,16 +2,14 @@ import { MathUtils, Vector3 } from "three";
 
 /** How dark the island is: 0 is full daylight, 1 is night. Shared by the sky and water shaders. */
 export const night = { value: 0 };
-export type PierSkyEvent = "aurora" | "satellite";
+const EVENTS = ["aurora", "shower", "satellite", "comet"] as const;
+export type PierSkyEvent = typeof EVENTS[number];
 
-export function nextPierSkyEvent(random = Math.random): { kind: PierSkyEvent; duration: number; pause: number; offset: number } {
-  const aurora = random() < .5;
-  return {
-    kind: aurora ? "aurora" : "satellite",
-    duration: (aurora ? 8 : 5) + random() * 3,
-    pause: 3 + random() * 5,
-    offset: (random() - .5) * .32,
-  };
+/** One of each per rotation, with different paths and timing on each visit. */
+export function nextPierSkyEvent(index: number, random = Math.random) {
+  const kind = EVENTS[index % EVENTS.length];
+  const duration = { aurora: 9, shower: 5, satellite: 5, comet: 10 }[kind];
+  return { kind, duration: duration + random() * 2, pause: 1.5 + random() * 3, offset: (random() - .5) * .18 };
 }
 
 /** Project a brief diagonal meteor onto the sky dome. The bearing is fixed for the whole pass. */

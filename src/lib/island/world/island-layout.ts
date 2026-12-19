@@ -7,6 +7,8 @@ export const SEABED_LEVEL = -1.6;
 export const GRASS_LEVEL = 0.08;
 export const HOUSE_BOUNDS = { minX: -10.4, maxX: 10.4, minZ: -15.2, maxZ: -1.4 };
 export const PALMS = [
+  { x: -11.8, z: -3.8, height: 8.2, rotation: 1.75 }, { x: 11.9, z: -5.8, height: 7.6, rotation: .5 },
+  { x: -10.4, z: -6.9, height: 5.8, rotation: 4.3 }, { x: 13.6, z: -3.1, height: 5.4, rotation: 3.8 },
   { x: -17, z: -12, height: 7, rotation: 0 }, { x: -22, z: 2, height: 6, rotation: 0.8 },
   { x: 17, z: -14, height: 6.5, rotation: 1.8 }, { x: 19, z: 4, height: 7, rotation: 3 },
   { x: -14, z: 15, height: 6.2, rotation: 2.2 }, { x: 21, z: 14, height: 5.6, rotation: 0.4 },
@@ -21,6 +23,7 @@ export type WaterSwimmerSpot = { cx: number; cz: number; rx: number; rz: number;
 
 // The pier runs from the sand out over the water; its deck is walkable.
 export const DOCK = { minX: -1.4, maxX: 1.4, minZ: 20.3, maxZ: 29.8, deckY: 0.4 };
+export const MOORED_BOAT = { x: -4.6, z: 27, yaw: .25 };
 // Start visitors on the pier, close to shore, with a clear view back toward the island.
 export const DOCK_ENTRY = { x: 0, z: 22.4 };
 export const PIER_ROCK = { x: .38, z: DOCK.maxZ - .75, radius: .48, height: .36 };

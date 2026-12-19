@@ -124,7 +124,7 @@ export default function HomePage() {
 
         {/* Scroll indicator */}
         <div className="hero-anim-5 absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-          <span className="text-[10px] tracking-[0.15em] uppercase text-white/30">Scroll</span>
+          <span className="text-sm text-white/75">Scroll</span>
           <div className="w-px h-8 bg-gradient-to-b from-white/30 to-transparent" />
         </div>
       </section>
@@ -135,15 +135,6 @@ export default function HomePage() {
       <section id="work" className="py-24 md:py-32 px-6 md:px-14 bg-[var(--surface)]">
         <div className="max-w-[var(--max-w)] mx-auto">
           <Reveal>
-            <div className="flex items-center gap-3 mb-5">
-              <span className="font-detail text-[11px] text-[var(--accent)] tracking-[0.14em]">
-                SELECTED WORK
-              </span>
-              <span className="block w-8 h-px bg-[var(--accent)]/30" />
-            </div>
-          </Reveal>
-
-          <Reveal delay={1}>
             <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-16">
               Case studies in{" "}
               <em className="italic text-[var(--accent)]">enterprise UX.</em>
@@ -180,15 +171,6 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-16">
             <div className="lg:col-span-3">
               <Reveal>
-                <div className="flex items-center gap-3 mb-5">
-                  <span className="font-detail text-[11px] text-[var(--accent)] tracking-[0.14em]">
-                    ABOUT
-                  </span>
-                  <span className="block w-8 h-px bg-[var(--accent)]/30" />
-                </div>
-              </Reveal>
-
-              <Reveal delay={1}>
                 <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
                   Designing for systems
                   <br />
@@ -218,9 +200,7 @@ export default function HomePage() {
                 <div className="space-y-8">
                   {skills.map((group) => (
                     <div key={group.category}>
-                      <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-[var(--ink3)] mb-3">
-                        {group.category}
-                      </p>
+                      <h3 className="mb-3 text-base font-semibold text-[var(--ink)]">{group.category}</h3>
                       <div className="flex flex-wrap gap-2">
                         {group.items.map((item) => (
                           <span

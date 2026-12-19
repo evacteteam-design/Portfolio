@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { night } from "@/lib/island/world/night";
 
 // The raised folds run downhill across each roof. Filter both edges at distant camera angles.
 const roofPaint = /* glsl */ `
@@ -24,6 +25,7 @@ const wallPaint = /* glsl */ `
 function paintedMaterial(color: string, paint: string, roughness: number) {
   const material = new THREE.MeshStandardMaterial({ color, roughness });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.dusk = night;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vPaint; varying float vLining;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -36,6 +38,18 @@ function paintedMaterial(color: string, paint: string, roughness: number) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vPaint; varying float vLining;")
       .replace("#include <color_fragment>", `#include <color_fragment>\n${paint}`);
+    if (paint === wallPaint) {
+      shader.fragmentShader = "uniform float dusk;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
+        // Light spill from the eaves and porch, with no per-bulb scene lights.
+        if (vPaint.z > -2.68 && vLining < .5) {
+          float y = 4.12 - .25 * abs(cos(.55116 * vPaint.x));
+          vec2 wire = vec2(mod(vPaint.x + .285, .57) - .285, vPaint.y - y);
+          float shine = .82 * exp(-dot(wire, wire) * 21.) + .09 * exp(-abs(wire.y) * 2.3);
+          vec2 door = vec2(vPaint.x * .53, (vPaint.y - 2.2) * .36);
+          outgoingLight += vec3(1., .42, .12) * (shine + .32 * exp(-dot(door,door))) * dusk;
+        }
+        #include <opaque_fragment>`);
+    }
   };
   material.customProgramCacheKey = () => `house-${color}-${roughness}`;
   return material;

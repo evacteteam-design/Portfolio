@@ -24,6 +24,7 @@ const nearLayers = [
 export function createSkySparks() {
   const glows = [sparkle("#a9d8ff"), sparkle("#e1c4f4")];
   let next = 1.8, sequence = 0;
+  let previous: View | null = null;
   let meteor: { born: number; x: number; y: number; dx: number; dy: number; hue: number } | null = null;
   return (g: CanvasRenderingContext2D, v: View, w: number, h: number, t: number, calm: boolean) => {
     const r = lensRadius(w, h);
@@ -40,10 +41,24 @@ export function createSkySparks() {
         const variation = hash(ix + 31, iy + layer.seed);
         const size = Math.max(3, Math.min(42, layer.size * v.zoom * (2 + 5 * variation)));
         g.globalAlpha = (.38 + .47 * variation) * (calm ? 1 : .82 + .18 * Math.sin(t * (1 + n) + variation * 60));
-        g.drawImage(glows[variation > .8 ? 1 : 0], w / 2 + x - size / 2, h / 2 + y - size / 2, size, size);
+        // Exposure streaks are measured from the projected motion of this
+        // particular depth plane. Stationary lights remain circular.
+        const sprite = glows[variation > .8 ? 1 : 0];
+        const vx = previous ? (v.x - previous.x) * step + x * (previous.zoom / v.zoom - 1) : 0;
+        const vy = previous ? (v.y - previous.y) * step + y * (previous.zoom / v.zoom - 1) : 0;
+        const streak = calm ? 0 : Math.min(38, Math.hypot(vx,vy) * .53);
+        if (streak > 2) {
+          g.save();
+          g.translate(w / 2 + x, h / 2 + y);
+          g.rotate(Math.atan2(vy,vx));
+          g.globalAlpha *= .68;
+          g.drawImage(sprite, -size / 2 - streak * .26, -size * .4, size + streak, size * .8);
+          g.restore();
+        } else g.drawImage(sprite, w / 2 + x - size / 2, h / 2 + y - size / 2, size, size);
       }
     }
 
+    previous = v;
     if (!calm && t >= next) {
       const dir = sequence % 2 === 0 ? 1 : -1;
       // Start inside the visible lens and leave the streak in sky coordinates if the observer pans.

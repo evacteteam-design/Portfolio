@@ -58,6 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${baloo2.variable} ${poppins.variable}`}
     >
       <head>

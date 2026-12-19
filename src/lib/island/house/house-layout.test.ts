@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { test } from "node:test";
 import * as THREE from "three";
 import { DIMS, FOOTPRINTS, FURNITURE, HOTSPOTS, RESTS_ON, SOLID_MODELS, TELESCOPE_LOVESEAT_POSITIONS, footprintOf, nearestHotspot } from "./house-layout";
+import { cottageSeating } from "./seating";
 import { panelContent } from "./house-content";
 import { resolveIslandMovement } from "../world/island-collision";
 
@@ -10,7 +11,8 @@ test("story objects open panels; the lamp, firepit and stargazing seat act in th
   for (const hotspot of HOTSPOTS) {
     if (hotspot.id === "lamp" || hotspot.id === "firepit" || hotspot.id === "pier-rock") continue;
     const content = panelContent(hotspot.id);
-    assert.ok(content.title && content.label && content.items.length > 0, hotspot.id);
+    assert.ok(content.title.trim() && content.items.length > 0, hotspot.id);
+    assert.notEqual(content.title, content.items[0].heading, hotspot.id);
     assert.ok(content.items.every((item) => item.heading.length > 0 && item.body.length > 20), hotspot.id);
   }
   assert.equal(new Set(HOTSPOTS.map((hotspot) => hotspot.id)).size, HOTSPOTS.length);
@@ -20,7 +22,12 @@ test("panel links point at real pages on the site", () => {
   const routes = new Set(["/ux-architect", "/design-system", "/work/ccs-trade-center", "/work/axiom-ci"]);
   for (const hotspot of HOTSPOTS) {
     if (hotspot.id === "lamp" || hotspot.id === "firepit" || hotspot.id === "pier-rock") continue;
-    for (const link of panelContent(hotspot.id).links) assert.ok(routes.has(link.href), link.href);
+    const panel = panelContent(hotspot.id);
+    const links = [...panel.links, ...panel.items.flatMap(item => item.link ? [item.link] : [])];
+    for (const link of links) assert.ok(routes.has(link.href), link.href);
+    if (hotspot.id === "bookshelf") {
+      assert.deepEqual(links.map(link => link.href), ["/work/ccs-trade-center", "/work/axiom-ci"]);
+    }
   }
   assert.ok(existsSync("src/app/ux-architect/page.tsx") && existsSync("src/app/design-system/page.tsx") && existsSync("src/app/work/[slug]/page.tsx"));
 });
@@ -86,6 +93,30 @@ test("furniture from the models sits against walls, not through them or each oth
   }
   // The partition at x = 3 stands from z = -13.2 to -7.2; nothing may poke through it.
   for (const [name, box] of solid) assert.ok(!(box.minZ < -7.2 && box.minX < 3.08 && box.maxX > 2.92), `${name} clears the partition`);
+});
+
+test("each cottage seat has four grounded feet and an upholstered back", () => {
+  const seats = cottageSeating();
+  const position = seats.getAttribute("position");
+  assert.equal(seats.getAttribute("color").count, position.count);
+  const centers = [[-5.6, -4.5], [.6, -3.15], ...TELESCOPE_LOVESEAT_POSITIONS];
+  const feet = centers.map(() => new Set<number>());
+  const tops = centers.map(() => 0);
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
+    assert.ok(Number.isFinite(x + y + z) && y >= -.001);
+    const index = centers.findIndex(([cx, cz]) => Math.hypot(cx - x, cz - z) < 1.7);
+    assert.ok(index >= 0);
+    tops[index] = Math.max(tops[index], y);
+    if (y > .001) continue;
+    const [cx, cz, yaw = 0] = centers[index];
+    const localX = Math.cos(yaw) * (x - cx) - Math.sin(yaw) * (z - cz);
+    const localZ = Math.sin(yaw) * (x - cx) + Math.cos(yaw) * (z - cz);
+    feet[index].add((localX > 0 ? 2 : 0) + (localZ > 0 ? 1 : 0));
+  }
+  assert.deepEqual(feet.map(group => group.size), [4, 4, 4, 4]);
+  assert.ok(tops.every(y => y >= 1.2));
+  seats.dispose();
 });
 
 test("the loveseat gap leaves a clear walking route to the telescope", () => {

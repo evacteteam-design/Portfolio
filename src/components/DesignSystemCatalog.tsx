@@ -278,16 +278,14 @@ function FoundationTokens() {
   return (
     <section id="foundations" className="scroll-mt-24">
       <div className="mb-5">
-        <p className="text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">01</p>
-        <h2 className="mt-2 text-3xl text-[var(--black)]">Foundations</h2>
-        <p className="mt-2 text-[length:var(--type-size-body-sm)] font-semibold text-[var(--ink)]">Branding, made portable.</p>
+        <h2 className="text-3xl text-[var(--black)]">Foundations</h2>
         <p className="mt-2 max-w-2xl text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)]">
           Components use CSS custom properties for their shared typography, shape, focus rings, and colors.
           Override the tokens once to adapt the library to your product.
         </p>
         <p className="mt-2 max-w-2xl text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)]">
-          Brand blue highlights section labels and active controls; dark ink carries primary text,
-          while semantic colors communicate status.
+          Blue highlights links and active controls. Dark text keeps the content readable, and
+          status colors flag successes, warnings and errors.
         </p>
         <p className="mt-2 max-w-2xl text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)]">
           Fine-pointer scrollbars use the --av-scrollbar-size, --av-scrollbar-thumb,
@@ -305,14 +303,13 @@ function FoundationTokens() {
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <div className="border-t border-[var(--border)] py-4">
-          <p className="mb-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">Type scale</p>
-          <p className="text-2xl font-semibold text-[var(--ink)]">Baloo 2</p>
-          <p className="mt-1 text-[length:var(--type-size-caption)] text-[var(--ink2)]">Headings, body text and interface controls</p>
+          <h3 className="mb-3 text-lg font-semibold text-[var(--ink)]">Typography</h3>
+          <p className="text-sm text-[var(--ink2)]">Baloo 2 · Headings, body text and interface controls</p>
           <p className="mt-1 font-detail text-[length:var(--type-size-caption)] text-[var(--ink3)]">Poppins · small labels, numbers and code</p>
           <p className="mt-3 text-[length:var(--type-size-caption)] text-[var(--ink3)]">--av-font-heading · --av-font-body · --av-font-mono · --av-text-caption · --av-text-sm</p>
         </div>
         <div className="border-t border-[var(--border)] py-4">
-          <p className="mb-3 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">Shape & spacing</p>
+          <h3 className="mb-3 text-lg font-semibold text-[var(--ink)]">Shape & spacing</h3>
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid h-10 w-10 place-items-center rounded-lg border border-[var(--border)] bg-[var(--white)] text-[length:var(--type-size-caption)] text-[var(--ink3)]">8px</div>
             <div className="grid h-12 w-12 place-items-center rounded-xl border border-[var(--border)] bg-[var(--white)] text-[length:var(--type-size-caption)] text-[var(--ink3)]">12px</div>
@@ -448,7 +445,7 @@ export function DesignSystemCatalog() {
     };
   });
   const tableColumns: Array<DataTableColumn<TeamTableRow>> = [
-    { key: "id", header: "ID", compact: true },
+    { key: "id", header: "ID", compact: true, align: "center" },
     { key: "name", header: "Member", render: (value) => <span className="inline-flex items-center gap-2.5"><Avatar name={String(value)} size="sm" /><span className="font-semibold text-[var(--ink)]">{String(value)}</span></span> },
     { key: "role", header: "Role", filterOptions: ["Engineer", "Product designer", "Product manager", "Researcher"].map((value) => ({ label: value, value })) },
     { key: "status", header: "Status", compact: true, filterOptions: ["Active", "Review", "Invited"].map((value) => ({ label: value, value })), render: (value) => <Badge tone={value === "Active" ? "success" : value === "Review" ? "warning" : "neutral"}>{String(value)}</Badge> },
@@ -469,20 +466,15 @@ export function DesignSystemCatalog() {
     <div className="av-root min-h-screen bg-[var(--white)]">
       <header className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] pb-10 pt-24 text-white sm:pb-16 sm:pt-32">
         <div className="relative mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14">
-          <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.18em] text-[var(--color-catalog-highlight)]">Akhil Vanga · Open design system</p>
           <h1
             className="text-[length:var(--type-size-catalog-hero)] leading-[1.08] tracking-[-0.04em] sm:text-[length:var(--type-size-catalog-title)] sm:leading-[1.05]"
           >
-            Reusable components.<br /><em className="font-normal text-[var(--color-catalog-highlight)]">Ready for your product.</em>
+            React <em className="font-normal text-[var(--color-catalog-highlight)]">design system.</em>
           </h1>
           <div className="mt-5 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <p className="max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.7] text-white/75 sm:text-[length:var(--type-size-body)] sm:leading-[1.8] sm:text-white/65">
-              <span className="sm:hidden">Explore {searchableComponents.length} reusable React and TypeScript components and patterns with live examples.</span>
-              <span className="hidden sm:inline">
-                A React and TypeScript library with {searchableComponents.length} reusable components and patterns,
-                themeable styles, accessible defaults, and live examples. Browse the components, check their props,
-                and adapt them to your product.
-              </span>
+              Explore {searchableComponents.length} components and patterns I built in React and TypeScript.
+              Try the live examples, check the props, and copy the code into your project.
             </p>
             <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-xs text-white/80 sm:border-0 sm:pt-0 sm:text-[length:var(--type-size-body-sm)]">
               <span>React 18+</span>
@@ -529,7 +521,6 @@ export function DesignSystemCatalog() {
             </div>
           </div>
           <div className="mt-4 hidden lg:block">
-            <p className="px-3 pb-2 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.12em] text-[var(--ink3)]">Sections</p>
             <SectionLinks />
           </div>
         </aside>
@@ -538,10 +529,9 @@ export function DesignSystemCatalog() {
           <section className="border-b border-[var(--border)] pb-7">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div>
-                <p className="text-[length:var(--type-size-caption)] font-semibold text-[var(--ink)]">Take it to your project</p>
-                <p className="mt-1 max-w-2xl text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)]">
-                  The source is organized as a standalone workspace package. Clone the repository, build the package,
-                  then import typed components and the stylesheet. A public npm release can follow.
+                <h2 className="text-lg font-semibold text-[var(--ink)]">Use the library in your project</h2>
+                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--ink2)]">
+                  Build the package from the repository, then import the components and stylesheet.
                 </p>
               </div>
               <a href="#getting-started" className="av-button av-button--primary shrink-0">
@@ -553,7 +543,7 @@ export function DesignSystemCatalog() {
           <FoundationTokens />
 
           <section id="actions" className="scroll-mt-24">
-            <SectionHeading number="02" title="Actions" detail="Use the same action language across every product surface." />
+            <SectionHeading title="Actions" detail="Use the same action language across every product surface." />
             <Showcase id="button" title="Button" tags="action primary secondary ghost danger sizes loading" description="Typed variants and sizes map directly to Figma properties: variant=primary|secondary|ghost|danger, size=sm|md|lg." code={`import { Button } from "@akhil-vanga/design-system";\n\n<Button variant="primary" size="md">Create project</Button>\n<Button variant="secondary" disabled>Unavailable</Button>\n<Button variant="primary" loading>Saving</Button>`}>
               <Button>Primary action</Button>
               <Button variant="secondary">Secondary</Button>
@@ -618,7 +608,7 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="forms" className="scroll-mt-24">
-            <SectionHeading number="03" title="Forms & inputs" detail="Labeled controls with validation, hints, and keyboard-visible focus." />
+            <SectionHeading title="Forms & inputs" detail="Labeled controls with validation, hints, and keyboard-visible focus." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Text field") && <Showcase id="text-field" title="Text field" tags="input text email password label validation" description="Automatically associates the label, hint, and error with the input." code={`import { TextField } from "@akhil-vanga/design-system";\n\n<TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." />`}>
                 <div className="w-full max-w-sm"><TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." /></div>
@@ -669,7 +659,7 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="feedback" className="scroll-mt-24">
-            <SectionHeading number="04" title="Feedback" detail="Keep users informed about progress, success, and next steps." />
+            <SectionHeading title="Feedback" detail="Keep users informed about progress, success, and next steps." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Alert") && <Showcase id="alert" title="Alert" tags="banner info error warning success" description="Persistent contextual feedback with semantic status roles." code={`import { Alert } from "@akhil-vanga/design-system";\n\n<Alert tone="success" title="Changes saved">Your settings are up to date.</Alert>`}>
                 <div className="w-full"><Alert tone="success" title="Changes saved">Your settings are up to date.</Alert></div>
@@ -694,7 +684,7 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="overlays" className="scroll-mt-24">
-            <SectionHeading number="05" title="Overlays & disclosure" detail="Reveal extra context without losing the user's place." />
+            <SectionHeading title="Overlays & disclosure" detail="Reveal extra context without losing the user's place." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Modal") && <Showcase id="modal" title="Modal dialog" tags="dialog modal overlay" description="Native dialog provides focus management, escape handling, and a modal backdrop." code={`import { Modal, Button } from "@akhil-vanga/design-system";\n\n<Modal open={open} onClose={() => setOpen(false)} title="Invite your team">\n  Add teammates to collaborate on this project.\n</Modal>`}>
                 <Button onClick={() => setModalOpen(true)}>Open dialog</Button>
@@ -729,7 +719,7 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="navigation" className="scroll-mt-24">
-            <SectionHeading number="06" title="Navigation" detail="Help users understand where they are and what content is available." />
+            <SectionHeading title="Navigation" detail="Help users understand where they are and what content is available." />
             <div className="grid grid-cols-1 gap-4">
               {show("Tree view") && <Showcase id="tree-view" title="Tree view" tags="tree hierarchy folders navigation" description="Navigate a hierarchy with arrow keys, Home and End. Enter or Space selects an item." code={`import { TreeView } from "@akhil-vanga/design-system";\n\nconst items = [{ id: "folder", label: "Project", children: [{ id: "file", label: "Research" }] }];\n<TreeView label="Project files" items={items} onSelect={handleSelect} />`}>
                 <div className="w-full"><TreeView label="Project files" defaultExpanded={["project"]} onSelect={(item) => setSelectedTreeItem(item.label)} items={[
@@ -764,12 +754,12 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="data" className="scroll-mt-24">
-            <SectionHeading number="07" title="Data display" detail="Practical patterns for dense product information." />
+            <SectionHeading title="Data display" detail="Practical patterns for dense product information." />
             <div className="space-y-4">
             {show("Bar chart") && <Showcase id="bar-chart" title="Bar chart" tags="chart graph data visualization bars" description="A simple horizontal chart for non-negative values, with an accessible data table." code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
               <BarChart title="Research activities" data={[{ label: "Interviews", value: 12 }, { label: "Surveys", value: 8 }, { label: "Workshops", value: 4 }]} />
             </Showcase>}
-            {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky column chooser" description="Click multiple headers to sort by priority, or click again to reverse a sort. Use compact columns for short numbers, times, badges, and standalone icons; all columns are left-aligned. Scroll horizontally to explore all 15 columns and 100 sample records." code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
+            {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky column chooser" description="Select multiple headers to sort by priority. Select a header again to reverse its order. The centered ID stays visible as you scroll horizontally. Explore 15 columns and 100 sample records." code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true, align: "center" },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
               <div className="mx-auto w-full max-w-[100rem]">
                 <DataTable
                   caption="Demo project team members"
@@ -786,7 +776,7 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="layout" className="scroll-mt-24">
-            <SectionHeading number="08" title="Layout primitives" detail="Small compositional helpers keep spacing and structure consistent." />
+            <SectionHeading title="Layout primitives" detail="Small compositional helpers keep spacing and structure consistent." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Card") && <Showcase id="card" title="Card" tags="surface panel" description="A bordered surface for grouping related information." code={`import { Card } from "@akhil-vanga/design-system";\n\n<Card><div className="av-card__body">Reusable content surface</div></Card>`}>
                 <div className="w-full"><Card><div className="av-card__body"><p className="font-semibold">Project overview</p><p className="mt-1 text-[length:var(--type-size-caption)] text-[var(--ink3)]">Updated just now · 4 collaborators</p></div></Card></div>
@@ -801,31 +791,27 @@ export function DesignSystemCatalog() {
           </section>
 
           <section id="getting-started" className="scroll-mt-24 border-t border-[var(--border)] pt-8">
-            <p className="text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Use the library</p>
-            <h2 className="mt-2 text-3xl text-[var(--black)]">Get started</h2>
+            <h2 className="text-3xl text-[var(--black)]">Get started</h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--ink2)]">
               Build the package from the repository, then add it to your React project. Requires React and React DOM 18 or newer.
             </p>
             <ol className="mt-6 grid gap-4 xl:grid-cols-2">
               <li className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--av-color-canvas)] p-5">
-                <p className="font-detail text-[length:var(--type-size-caption)] font-semibold text-[var(--accent)]">01</p>
-                <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">Build the package</h3>
+                <h3 className="text-lg font-semibold text-[var(--ink)]">1. Build the package</h3>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--ink2)]">
                   Clone the repository and run these commands from its root.
                 </p>
                 <SetupSnippet label="Build commands" code={`npm install\nnpm run build:design-system\nnpm pack --workspace=@akhil-vanga/design-system`} />
               </li>
               <li className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--av-color-canvas)] p-5">
-                <p className="font-detail text-[length:var(--type-size-caption)] font-semibold text-[var(--accent)]">02</p>
-                <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">Install the archive</h3>
+                <h3 className="text-lg font-semibold text-[var(--ink)]">2. Install the archive</h3>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--ink2)]">
                   Copy the generated archive into your project, then install it. The filename depends on the package version.
                 </p>
                 <SetupSnippet label="Install command" code={`npm install ./akhil-vanga-design-system-0.1.0.tgz`} />
               </li>
               <li className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--av-color-canvas)] p-5 xl:col-start-2 xl:row-span-2 xl:row-start-1">
-                <p className="font-detail text-[length:var(--type-size-caption)] font-semibold text-[var(--accent)]">03</p>
-                <h3 className="mt-2 text-lg font-semibold text-[var(--ink)]">Import and use</h3>
+                <h3 className="text-lg font-semibold text-[var(--ink)]">3. Import and use</h3>
                 <p className="mt-1 text-sm leading-relaxed text-[var(--ink2)]">
                   Import the stylesheet once and wrap your components in <code>av-root</code>.
                 </p>
@@ -842,11 +828,10 @@ export function DesignSystemCatalog() {
   );
 }
 
-function SectionHeading({ number, title, detail }: { number: string; title: string; detail: string }) {
+function SectionHeading({ title, detail }: { title: string; detail: string }) {
   return (
     <div className="mb-5">
-      <p className="text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">{number}</p>
-      <h2 className="mt-2 text-3xl text-[var(--black)]">{title}</h2>
+      <h2 className="text-3xl text-[var(--black)]">{title}</h2>
       <p className="mt-2 text-[length:var(--type-size-caption)] text-[var(--ink2)]">{detail}</p>
     </div>
   );

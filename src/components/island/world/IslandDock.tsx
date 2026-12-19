@@ -43,6 +43,7 @@ export function IslandDock() {
       }
     }
     for (const mesh of [planks, beams, posts]) mesh.instanceMatrix.needsUpdate = true;
+    planks.receiveShadow = posts.castShadow = true;
     if (planks.instanceColor) planks.instanceColor.needsUpdate = true;
     return [planks, beams, posts];
   }, []);

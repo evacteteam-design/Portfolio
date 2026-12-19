@@ -46,7 +46,6 @@ interface BriefState {
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
-const eyebrow = "text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-color-brand)]";
 const formatStep = (index: number) => String(index + 1).padStart(2, "0");
 const IDEA_MIN_LENGTH = 10;
 const IDEA_MAX_LENGTH = 500;
@@ -278,12 +277,11 @@ function PersonaCard({ persona, index }: { persona: UserPersona; index: number }
   return (
     <div className={`@container/persona h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? "@4xl/brief:border-t-0 @4xl/brief:pt-0" : ""}`}>
       <div className="grid h-full grid-cols-1 content-start gap-4 wrap-anywhere">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="shrink-0" aria-hidden="true">
             <Avatar name={initialsSource} />
           </span>
           <div className="min-w-0">
-            <p className={`mb-1 ${eyebrow}`}>Persona {formatStep(index)}</p>
             <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
               {persona.archetype}
             </h3>
@@ -306,7 +304,7 @@ function PersonaCard({ persona, index }: { persona: UserPersona; index: number }
 function PersonaDetail({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-t border-[var(--av-color-border)] pt-3">
-      <dt className="text-xs font-semibold uppercase tracking-wide text-[var(--av-color-muted)]">
+      <dt className="text-sm font-medium text-[var(--av-color-muted)]">
         {label}
       </dt>
       <dd className="mt-1 text-sm leading-relaxed text-[var(--av-color-ink)]">{value}</dd>
@@ -360,7 +358,7 @@ function JourneyMap({ stages }: { stages: JourneyStage[] }) {
 function JourneyDetail({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0 border-t border-[var(--av-color-border)] pt-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--av-color-muted)]">
+      <p className="text-sm font-medium text-[var(--av-color-muted)]">
         {label}
       </p>
       <p className="mt-1 text-sm leading-relaxed text-[var(--av-color-ink)]">{value}</p>
@@ -763,7 +761,6 @@ function WireframeCard({
     <div className={`@container/screen h-full pb-5 ${index > 0 ? "border-t border-[var(--av-color-border)] pt-5" : ""} ${index < 3 ? firstRowStyles : ""}`}>
       <div className="grid h-full grid-cols-1 content-start gap-5 wrap-anywhere">
         <div className="min-w-0">
-          <p className={`mb-1 ${eyebrow}`}>Screen {formatStep(index)}</p>
           <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
             {screen.screenName}
           </h3>
@@ -860,8 +857,7 @@ function QuickAnswerCard({ quickAnswer }: { quickAnswer: QuickAnswer }) {
               key={`${step.title}-${index}`}
               className="grid min-w-0 content-start gap-1.5 border-t border-[var(--av-color-border)] pt-4"
             >
-              <span className={eyebrow}>Step {formatStep(index)}</span>
-              <p className="font-semibold leading-snug text-[var(--av-color-ink)]">{step.title}</p>
+              <p className="font-semibold leading-snug text-[var(--av-color-ink)]">{index + 1}. {step.title}</p>
               <p className="text-sm leading-relaxed text-[var(--av-color-muted)]">{step.detail}</p>
             </li>
           ))}
@@ -1105,9 +1101,6 @@ export function UXArchitectPage() {
           className={`${pageFrame} grid gap-6 sm:gap-10 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] xl:items-center xl:gap-12 2xl:gap-16`}
         >
           <div className="min-w-0">
-            <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)]">
-              Product strategy
-            </p>
             <h1 className="max-w-4xl text-4xl leading-tight sm:text-6xl">
               UX Strategy &amp; Wireframe Architect
             </h1>
@@ -1141,19 +1134,13 @@ export function UXArchitectPage() {
               <span className="grid size-11 shrink-0 place-items-center rounded-full border border-[var(--accent-light)]/50 text-[var(--accent-light)]">
                 <Mic className="size-5" aria-hidden="true" />
               </span>
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent-light)]">Start here</p>
-                <p className="mt-1 text-sm font-medium text-white">Speak or type your idea</p>
-              </div>
+              <p className="text-base font-medium text-white">Speak or type your idea</p>
               <svg className="ux-hero-flow__wave ml-auto hidden h-8 w-24 text-[var(--accent-light)] sm:block" viewBox="0 0 96 32" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M2 14v4M9 11v10M16 7v18M23 12v8M30 3v26M37 9v14M44 13v6M51 5v22M58 10v12M65 7v18M72 12v8M79 9v14M86 13v6M93 14v4" />
               </svg>
             </div>
-            <div className="relative flex h-10 items-center pl-[60px] sm:h-12">
+            <div className="relative h-7">
               <span className="absolute left-[21px] top-0 h-[calc(100%+9px)] border-l border-[var(--accent-light)]/40 sm:h-[calc(100%+5px)]" aria-hidden="true" />
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-white/60">
-                Your brief takes shape
-              </p>
             </div>
             <ol
               aria-label="What each brief includes"
@@ -1168,10 +1155,7 @@ export function UXArchitectPage() {
                     <span className={`absolute left-1 top-0 h-full w-px bg-white/20 sm:inset-x-0 sm:top-auto sm:h-px sm:w-auto ${index === deliverables.length - 1 ? "hidden sm:block" : ""}`} />
                     <span className="ux-hero-flow__dot absolute left-0 top-1 size-[9px] rounded-full bg-[var(--accent-light)] sm:relative sm:top-auto" />
                   </div>
-                  <div className="grid grid-cols-[auto_1fr] gap-x-3 pb-5 pl-6 pr-4 sm:flex sm:flex-col sm:gap-x-0 sm:pb-0 sm:pl-0 sm:pr-6">
-                    <span className="col-start-1 text-xs font-semibold tracking-[0.12em] text-[var(--accent-light)] sm:order-1 sm:mt-3">
-                      {formatStep(index)}
-                    </span>
+                  <div className="pb-5 pl-6 pr-4 sm:flex sm:flex-col sm:pb-0 sm:pl-0 sm:pr-6">
                     <svg
                       className="ux-hero-flow__visual mt-3 hidden h-16 w-full max-w-40 text-[var(--accent-light)] sm:order-2 sm:block"
                       viewBox="0 0 160 76"
@@ -1184,8 +1168,8 @@ export function UXArchitectPage() {
                     >
                       {visual}
                     </svg>
-                    <p className="col-start-2 text-[length:var(--type-size-body-md)] font-semibold text-white sm:order-3 sm:mt-3">{title}</p>
-                    <p className="col-start-2 mt-1 text-sm leading-relaxed text-white/60 sm:hidden">{mobileDetail}</p>
+                    <p className="text-[length:var(--type-size-body-md)] font-semibold text-white sm:order-3 sm:mt-3">{title}</p>
+                    <p className="mt-1 text-sm leading-relaxed text-white/60 sm:hidden">{mobileDetail}</p>
                     <p className="mt-2 hidden text-sm leading-relaxed text-white/60 sm:order-4 sm:block">{detail}</p>
                   </div>
                 </li>
@@ -1275,7 +1259,7 @@ export function UXArchitectPage() {
 
               {!voiceUnavailable && (
                 <div
-                  className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-[var(--av-color-muted)]"
+                  className="flex items-center gap-3 text-sm font-medium text-[var(--av-color-muted)]"
                   aria-hidden="true"
                 >
                   <span className="h-px flex-1 bg-[var(--av-color-border)]" />
@@ -1285,7 +1269,7 @@ export function UXArchitectPage() {
               )}
 
               <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--av-color-muted)]">
+                <p className="mb-2 text-sm font-medium text-[var(--av-color-muted)]">
                   Try an example
                 </p>
                 <div className="grid grid-cols-2 gap-2">
@@ -1437,14 +1421,11 @@ export function UXArchitectPage() {
                 <div className="grid gap-5 py-5 wrap-break-word @3xl/brief:grid-cols-[minmax(0,1fr)_auto] @3xl/brief:items-start">
                   <div className="grid min-w-0 gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-color-brand)]">
-                        UX architecture
-                      </p>
+                      <h2 className="text-[length:var(--type-size-24)] font-semibold leading-tight text-[var(--av-color-ink)] @3xl/brief:text-[length:var(--type-size-32)]">
+                        {brief.data.projectTitle}
+                      </h2>
                       <Badge>{brief.platform}</Badge>
                     </div>
-                    <h2 className="text-[length:var(--type-size-24)] font-semibold leading-tight text-[var(--av-color-ink)] @3xl/brief:text-[length:var(--type-size-32)]">
-                      {brief.data.projectTitle}
-                    </h2>
                     <p className="max-w-3xl leading-relaxed text-[var(--av-color-muted)]">
                       {brief.data.valueProposition}
                     </p>

@@ -4,9 +4,9 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Button } from "@akhil-vanga/design-system";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { ArrowRight, Footprints, Sailboat, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Sailboat, Volume2, VolumeX } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-import { getMusicState, setMusic, subscribeMusic } from "@/lib/island/game/audio";
+import { getMusicState, releaseAudio, setMusic, subscribeMusic, syncAudioVisibility } from "@/lib/island/game/audio";
 import { CURSOR } from "@/lib/island/assets";
 import styles from "./island.module.css";
 
@@ -32,7 +32,8 @@ export function IslandArrival() {
   const [support, setSupport] = useState<"checking" | "yes" | "no">("checking");
   const [visible, setVisible] = useState(true);
   const [notice, setNotice] = useState("");
-  const sailingRemaining = useRef(12000);
+  const cover = useRef<HTMLDivElement>(null);
+  const choseSilence = useRef(false);
 
   useEffect(() => {
     const canvas = document.createElement("canvas");
@@ -42,39 +43,44 @@ export function IslandArrival() {
     } catch {
       setSupport("no");
     }
-    const visibility = () => setVisible(!document.hidden);
+    const visibility = () => {
+      setVisible(!document.hidden);
+      syncAudioVisibility();
+    };
     visibility();
     document.addEventListener("visibilitychange", visibility);
     return () => {
       document.removeEventListener("visibilitychange", visibility);
-      void setMusic(false);
+      releaseAudio();
     };
   }, []);
 
   useEffect(() => {
-    if (stage !== "sailing" || !visible) return;
-    const started = performance.now();
-    const timer = window.setTimeout(() => setStage("docked"), sailingRemaining.current);
-    return () => {
-      window.clearTimeout(timer);
-      sailingRemaining.current = Math.max(0, sailingRemaining.current - (performance.now() - started));
+    const el = cover.current;
+    if (stage !== "cover" || !el || reducedMotion || !visible) return;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      el.style.setProperty("--pan-x", (e.clientX / window.innerWidth - .5).toFixed(3));
+      el.style.setProperty("--pan-y", (e.clientY / window.innerHeight - .5).toFixed(3));
     };
-  }, [stage, visible]);
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, [stage, visible, reducedMotion]);
 
   const startMusicOnEntry = () => {
-    if (getMusicState() === "on") return;
+    if (choseSilence.current || getMusicState() === "on") return;
     void setMusic(true)
       .then(() => setNotice(""))
       .catch(() => setNotice("Music could not start. You can try again from Island settings."));
   };
   const begin = () => {
-    sailingRemaining.current = 12000;
     startMusicOnEntry();
     setStage(reducedMotion ? "world" : "sailing");
   };
   const toggleMusic = async () => {
     try {
-      await setMusic(music !== "on");
+      choseSilence.current = music === "on";
+      await setMusic(!choseSilence.current);
       setNotice("");
     } catch {
       setNotice("Music could not start. Please try again.");
@@ -82,33 +88,56 @@ export function IslandArrival() {
   };
 
   return (
-    <div className={styles.root} style={cursorStyle}>
+    <div className={styles.root} style={cursorStyle} data-calm={reducedMotion} data-stage={stage}>
       {stage !== "cover" && stage !== "world" && support === "yes" && (
         <div className={styles.scene}>
-          <ArrivalScene docked={stage === "docked"} reducedMotion={reducedMotion} visible={visible} />
+          <ArrivalScene onDock={() => setStage("docked")} docked={stage === "docked"} reducedMotion={reducedMotion} visible={visible} />
         </div>
       )}
       {stage === "world" && support === "yes" && (
         <div className={styles.scene}>
-          <IslandWorld reducedMotion={reducedMotion} visible={visible} onBack={() => setStage("docked")} />
+          <IslandWorld reducedMotion={reducedMotion} visible={visible} onBack={() => {
+            choseSilence.current = getMusicState() === "off";
+            setStage("docked");
+          }} />
         </div>
       )}
-      <div className={`${styles.cover} ${stage !== "cover" && support === "yes" ? styles.coverHidden : ""}`} aria-hidden="true" />
+      <div ref={cover} className={`${styles.cover} ${stage !== "cover" && support === "yes" ? styles.coverHidden : ""}`} aria-hidden="true">
+        <div className={styles.artwork} />
+        {stage === "cover" && !reducedMotion && <div className={styles.dust}>
+          {Array.from({ length: 38 }, (_, i) => <i key={i} style={{
+            left: `${(i * 61.87) % 100}%`, top: `${(i * 39.83) % 100}%`,
+            animationDelay: `-${(i * 1.43) % 7}s`, animationDuration: `${5 + i % 6}s`,
+          }} />)}
+          <span />
+        </div>}
+      </div>
       {stage !== "world" && <header className={styles.header}>
+        <div className={styles.signature}>
+          <Sailboat aria-hidden="true" /><div>Akhil Vanga<small>Product Designer</small></div>
+        </div>
         <div className={styles.actions}>
-          <button type="button" className={styles.music} onClick={() => void toggleMusic()} aria-label={music === "on" ? "Turn music off" : "Turn music on"}>
+          <button type="button" className={styles.music} onClick={() => void toggleMusic()} aria-label={music === "on" ? "Turn sound off" : "Turn sound on"}>
             {music === "on" ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
-            <span>{music === "on" ? "Music on" : "Music off"}</span>
+            <span>{music === "on" ? "Sound on" : "Sound off"}</span>
           </button>
-          <Link className={styles.skipPortfolio} href="/">Skip to portfolio</Link>
+          <Link className={styles.skipPortfolio} href="/">Skip to portfolio <ArrowUpRight size={16} aria-hidden="true" /></Link>
         </div>
       </header>}
 
       {stage === "cover" && (
         <section className={styles.welcome} aria-labelledby="island-title">
-          <h1 id="island-title" className="portfolio-hero-title portfolio-hero-accent mb-6 sm:mb-10">Drift</h1>
-          <p className="text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] md:text-[length:var(--type-size-32)] font-semibold leading-tight tracking-tight">A portfolio you can walk through.</p>
-          <p className={styles.intro}>I’m Akhil. Pick a book in my cottage to see what I build at work. For what I build after hours, look for a bottle beside the dock.</p>
+          <h1 id="island-title" className={styles.title}>Drift
+            <svg aria-hidden="true" viewBox="0 0 330 134" fill="none">
+              <path d="M6 114 Q95 89 229 115 T312 112" stroke="currentColor" strokeWidth="1.25" />
+              <path d="M248 42 Q261 14 291 9" stroke="currentColor" strokeDasharray="1 5" strokeLinecap="round" />
+              <path d="M294 0Q295 11 306 12Q295 13 294 24Q293 13 282 12Q293 11 294 0Z" fill="currentColor"/>
+              <circle cx="272" cy="17" r="2" fill="currentColor" />
+              <circle cx="311" cy="101" r="2" fill="currentColor" />
+            </svg>
+          </h1>
+          <p className={styles.tagline}>A portfolio you can walk through.</p>
+          <p className={styles.intro}>Find my work in the cottage, my skills in the stars, and a note about making Drift in the bottle by the dock.</p>
           {support === "no" ? (
             <p className={styles.fallback} role="status">This browser cannot show the 3D island. Choose “Skip to portfolio” to explore my work instead.</p>
           ) : (
@@ -122,13 +151,10 @@ export function IslandArrival() {
       {(stage === "sailing" || stage === "docked") && (
         <section className={styles.arrival} aria-labelledby="crossing-title">
           <div role="status" aria-atomic="true">
-            <span className={styles.crossingLabel}>{stage === "sailing"
-              ? <><Sailboat aria-hidden="true" />The crossing</>
-              : <><Footprints aria-hidden="true" />At the dock</>}</span>
-            <h2 id="crossing-title">{stage === "sailing" ? "Next stop: the cottage." : "Follow the stepping stones."}</h2>
+            <h2 id="crossing-title">{stage === "sailing" ? "Sailing to the island…" : "Welcome to the island."}</h2>
             {stage === "docked" && <p>Follow the path to the cottage, or find the rock at the end of the pier to sit under the stars.</p>}
           </div>
-          <Button type="button" size="lg" variant={stage === "sailing" ? "secondary" : "primary"} onClick={() => {
+          <Button className={styles.board} type="button" size="lg" variant={stage === "sailing" ? "secondary" : "primary"} onClick={() => {
             startMusicOnEntry();
             setStage("world");
           }}>

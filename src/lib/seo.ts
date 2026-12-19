@@ -9,18 +9,20 @@ export function createPageMetadata({
   title,
   description,
   path,
+  socialImage,
 }: {
   title: string;
   description: string;
   path: string;
+  socialImage?: { path: string; alt: string };
 }): Metadata {
   const url = new URL(path, SITE_URL).toString();
   const socialTitle = path === "/" ? title : `${title} | Akhil Vanga`;
   const images = [{
-    url: `${SITE_URL}/opengraph-image`,
+    url: new URL(socialImage?.path ?? "/opengraph-image", SITE_URL).toString(),
     width: 1200,
     height: 630,
-    alt: "Akhil Vanga, UX and product designer",
+    alt: socialImage?.alt ?? "Akhil Vanga, UX and product designer",
   }];
 
   return {

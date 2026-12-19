@@ -662,6 +662,7 @@ export interface DataTableColumn<Row> {
   sortable?: boolean;
   /** Use a narrower column for short values such as numbers, times, badges, and standalone icons. */
   compact?: boolean;
+  align?: "left" | "center" | "right";
   filterOptions?: Array<{ label: string; value: string }>;
 }
 
@@ -931,6 +932,7 @@ export function DataTable<Row extends { id: string | number }>({
                   <th
                     key={String(column.key)}
                     scope="col"
+                    data-align={column.align}
                     aria-sort={sortIndex === 0 ? sort.direction : undefined}
                     data-sort-direction={sort?.direction}
                     className={[column.sortable !== false && "av-table__header--sortable", column.compact && "av-table__cell--compact"].filter(Boolean).join(" ") || undefined}
@@ -969,7 +971,7 @@ export function DataTable<Row extends { id: string | number }>({
               <tr key={row.id}>
                 {visibleColumns.map((column) => {
                   const value = row[column.key];
-                  return <td key={String(column.key)} className={column.compact ? "av-table__cell--compact" : undefined}>{column.render ? column.render(value, row) : String(value ?? "")}</td>;
+                  return <td key={String(column.key)} data-align={column.align} className={column.compact ? "av-table__cell--compact" : undefined}>{column.render ? column.render(value, row) : String(value ?? "")}</td>;
                 })}
               </tr>
             ))}

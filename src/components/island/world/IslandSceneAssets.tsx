@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 
+import { treeBlocksInterior } from "@/lib/island/world/island-collision";
+import { BoatWake } from "./IslandWater";
 import { MODEL, furnitureModel } from "@/lib/island/assets";
-import { DOCK, islandHeight, PALMS, PIER_ROCK } from "@/lib/island/world/island-layout";
+import { DOCK, islandHeight, MOORED_BOAT, PALMS, PIER_ROCK } from "@/lib/island/world/island-layout";
 import { FURNITURE as LAYOUT } from "@/lib/island/house/house-layout";
 
 type Placement = { position: [number, number, number]; height: number; rotation?: number; fixedHeight?: boolean; spread?: number };
@@ -20,7 +23,7 @@ const OUTDOOR: Model[] = [
     { position: [-24, 0.08, 12], height: 1.8, rotation: 1 }, { position: [24, 0.08, -2], height: 1.5, rotation: 4 },
     { position: [PIER_ROCK.x, DOCK.deckY, PIER_ROCK.z], height: PIER_ROCK.height, fixedHeight: true, spread: 2.5 },
   ] },
-  { file: "boat", url: MODEL.vehicles.boatMoored, label: "Boat", placements: [{ position: [-4.6, -0.5, 27], height: 3, rotation: 0.25 }] },
+  { file: "boat", url: MODEL.vehicles.boatMoored, label: "Boat", placements: [{ position: [MOORED_BOAT.x, -0.76, MOORED_BOAT.z], height: 3, rotation: MOORED_BOAT.yaw }] },
 ];
 
 const LABELS: Record<string, string> = {
@@ -47,10 +50,31 @@ function disposeModel(gltf: GLTF) {
   geometries.forEach((geometry) => geometry.dispose());
 }
 
-function SceneModel({ model, onStatus }: {
+// Bend in world space so trees with different scale and yaw share one breeze.
+function canopy(material: THREE.MeshStandardMaterial, wind: { value: number }) {
+  material.onBeforeCompile = shader => {
+    shader.uniforms.wind = wind;
+    shader.vertexShader = "uniform float wind;\n" + shader.vertexShader.replace("#include <project_vertex>", `
+      vec3 stem = (modelMatrix * vec4(transformed,1.)).xyz;
+      float weight = smoothstep(.35, 5.9, stem.y);
+      float wave = sin(wind * 1.22 - .48 * stem.x + .17 * stem.z);
+      float flutter = sin(wind * 3. + stem.x * 2.1 + stem.z * 1.6);
+      stem.x += weight * (.18 * wave + .028 * flutter);
+      stem.z += weight * .067 * sin(wind * .93 + stem.z * .57);
+      stem.y += weight * .052 * flutter;
+      vec4 mvPosition = viewMatrix * vec4(stem,1.);
+      gl_Position = projectionMatrix * mvPosition;
+    `);
+  };
+}
+
+function SceneModel({ model, onStatus, wind, indoorTarget }: {
+  indoorTarget?: RefObject<THREE.Vector3>;
+  wind: { value: number };
   model: Model;
   onStatus: (file: string, label: string, failed: boolean) => void;
 }) {
+  const scene = useThree(s => s.scene);
   const [loaded, setLoaded] = useState<{ scenes: THREE.Group[]; unitScale: number } | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -74,6 +98,17 @@ function SceneModel({ model, onStatus }: {
       }
       const center = bounds.getCenter(new THREE.Vector3());
       gltf.scene.position.set(-center.x, -bounds.min.y, -center.z);
+      gltf.scene.traverse(object => {
+        if (object instanceof THREE.Mesh) {
+          if (model.file === "palm" || model.file === "fruit") {
+            for (const material of [object.material].flat()) {
+              if (material instanceof THREE.MeshStandardMaterial) canopy(material, wind);
+            }
+          }
+          object.castShadow = model.file !== "boat";
+          object.receiveShadow = true;
+        }
+      });
       owned = gltf;
       setLoaded({ scenes: model.placements.map(() => gltf.scene.clone(true)), unitScale: 1 / size.y });
       onStatus(model.file, model.label, false);
@@ -87,7 +122,32 @@ function SceneModel({ model, onStatus }: {
       cancelled = true;
       if (owned) disposeModel(owned);
     };
-  }, [model, onStatus]);
+  }, [model, onStatus, wind]);
+  useLayoutEffect(() => {
+    if (!loaded) return;
+    const refresh = () => scene.traverse(object => {
+      if (object instanceof THREE.DirectionalLight && object.castShadow) object.shadow.needsUpdate = true;
+    });
+    refresh();
+    return refresh;
+  }, [loaded, scene]);
+  useFrame(({ camera }) => {
+    if (!loaded) return;
+    if (model.file === "palm" || model.file === "fruit") {
+      for (let i = 0; i < model.placements.length; i++) {
+        const { position, height } = model.placements[i];
+        const tree = loaded.scenes[i];
+        tree.visible = !indoorTarget || !treeBlocksInterior(
+          camera.position, indoorTarget.current, position[0], position[2], height, !tree.visible,
+        );
+      }
+    }
+    if (model.file === "boat") {
+      const boat = loaded.scenes[0];
+      boat.rotation.z = .033 * Math.sin(wind.value * 1.12);
+      boat.rotation.x = .024 * Math.sin(wind.value * .83);
+    }
+  });
   if (!loaded) return null;
   return <>{model.placements.map((placement, index) => {
     const scale = placement.height * loaded.unitScale, width = scale * (placement.spread ?? 1);
@@ -97,13 +157,20 @@ function SceneModel({ model, onStatus }: {
   })}</>;
 }
 
-export function IslandSceneAssets({ furniture, onStatus, includeBoat = true }: {
+export function IslandSceneAssets({ furniture, onStatus, includeBoat = true, reducedMotion, indoorTarget }: {
+  indoorTarget?: RefObject<THREE.Vector3>;
+  reducedMotion: boolean;
   furniture: boolean;
   onStatus: (file: string, label: string, failed: boolean) => void;
   includeBoat?: boolean;
 }) {
+  const wind = useMemo(() => ({ value: 0 }), []);
+  useFrame((_, dt) => {
+    if (!reducedMotion) wind.value += Math.min(.05, dt);
+  });
   return <>
-    {OUTDOOR.filter((model) => includeBoat || model.file !== "boat").map((model) => <SceneModel key={model.file} model={model} onStatus={onStatus} />)}
-    {furniture && FURNITURE.map((model) => <SceneModel key={model.file} model={model} onStatus={onStatus} />)}
+    {includeBoat && <BoatWake reducedMotion={reducedMotion} />}
+    {OUTDOOR.filter((model) => includeBoat || model.file !== "boat").map((model) => <SceneModel indoorTarget={indoorTarget} wind={wind} key={model.file} model={model} onStatus={onStatus} />)}
+    {furniture && FURNITURE.map((model) => <SceneModel wind={wind} key={model.file} model={model} onStatus={onStatus} />)}
   </>;
 }

@@ -35,9 +35,41 @@
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 20px; border-radius: 18px;
   padding: 10px 14px; background: var(--drift-color-gaze-background); border: 1px solid var(--drift-color-gaze-border); color: var(--av-color-on-brand);
 }
-.gaze small { color: var(--drift-color-gaze-muted); font-size: var(--type-size-caption); letter-spacing: .12em; }
+.gaze[data-calm="false"] { transition: opacity .38s ease, translate .5s ease; }
+.gaze[inert] { opacity: 0; translate: 0 8px; pointer-events: none; }
 .gaze h2 { font-size: var(--type-size-18); line-height: 1.2; }
 .gazeActions { display: flex; gap: 8px; }
+.gaze .chip:focus-visible { outline: 2px solid #ffde9e; outline-offset: -3px; box-shadow: none; }
+@media (max-width: 480px), (max-height: 530px) {
+  .gaze { flex-wrap: nowrap; gap: 12px; padding: 6px 8px 6px 14px; bottom: max(10px,env(safe-area-inset-bottom)); }
+  .gaze h2 { font-size: 14px; }
+  .gazeActions { gap: 6px; }
+  .gazeActions .chip { padding-inline: 9px; white-space: nowrap; }
+}
+@media (max-width: 360px) {
+  .gaze h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .gaze { padding-inline: 8px; }
+}
+.gameHud, .gaze { font-family: var(--type-detail); }
+.gameHud :is(.chip,.round,.minimap,.feedback,.objective,.tip), .gaze, .gaze .chip {
+  background: var(--glass); border: var(--edge); box-shadow: 0 4px 16px #00132b24, inset 0 1px #ffffff0f;
+  font-size: 12px; font-weight: 500; line-height: 1.55; color: #fff7e6;
+}
+.gameHud .minimap { width: clamp(112px, 10.8vw, 158px); padding: 8px; border-radius: 50%; background: radial-gradient(#477883b8,#10293dde); }
+.minimap[data-interior="true"] { border-radius: 20px; }
+.gameHud .chip span { border-left: none; color: #ffe1a0; padding-left: 1px; font-variant-numeric: tabular-nums; }
+.gameHud .messages { max-width: 310px; }
+.gameHud :is(.feedback,.objective,.tip) { padding: 10px 14px; text-wrap: pretty; }
+.gameHud .tip { color: #d4e6ed; }
+.gameHud .feedback { border-color: #ffd89980; color: #ffe6af; }
+.gameHud .round[aria-pressed="true"] { color: #ffd899; border-color: #ffd89988; }
+.gameHud :is(button,a), .gaze .chip { transition: translate .2s ease, border-color .2s ease; }
+.gameHud :is(button,a):hover, .gaze .chip:hover { translate: 0 -2px; border-color: var(--brass); }
+@media (max-width: 600px) {
+  .gameHud .messages { max-width: none; }
+  .gameHud .navigation { justify-items: center; }
+  .gameHud .toolbar { justify-self: center; }
+}
 .minimap:hover { opacity: 1; border-color: color-mix(in srgb, var(--av-color-on-brand) 70%, transparent); }
 .chip svg, .round svg { width: 16px; height: 16px; }
 .chip svg { color: var(--drift-color-icon); }
@@ -74,7 +106,7 @@
   opacity: 0; pointer-events: none; transition: opacity .3s ease, transform .3s ease; max-width: 90vw; text-align: center;
 }
 .toast[data-visible="true"] { opacity: 1; transform: translate(-50%, 0); }
-.fade { position: absolute; z-index: 5; inset: 0; background: var(--drift-color-fade); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+.fade { position: absolute; z-index: 5; inset: 0; background: #06162b; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .fade[data-on="true"] { opacity: 1; pointer-events: auto; }
 
 /* Dialogs. */
@@ -204,7 +236,7 @@
   .mapLayout { gap: 14px; }
 }
 @media (max-width: 1024px), (pointer: coarse) {
-  .minimap { width: clamp(90px,13vmin,136px); }
+  .gameHud .minimap { width: clamp(90px,13vmin,136px); }
   .mapZones span { min-height: 44px; }
   .settingsDialog :global(.av-tab) { min-height: 44px; }
 }

@@ -74,5 +74,5 @@ export function FlagstonePath() {
   const geometry = useMemo(() => flagstones(), []);
   const map = useMemo(() => stonePaint(), []);
   useEffect(() => () => { geometry.dispose(); map.dispose(); }, [geometry, map]);
-  return <mesh geometry={geometry}><meshLambertMaterial vertexColors map={map} /></mesh>;
+  return <mesh receiveShadow geometry={geometry}><meshLambertMaterial vertexColors map={map} /></mesh>;
 }

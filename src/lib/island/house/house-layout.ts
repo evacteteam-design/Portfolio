@@ -92,24 +92,24 @@ export function footprintOf(name: string): Footprint {
 /** Pieces that stand on the floor and block the traveller, measured from the models themselves. */
 export const SOLID_MODELS = ["bookshelf", "desk", "workbench", "chest", "bed", "telescope"] as const;
 
-/** Loveseat centers in InteriorDetails coordinates, angled toward the telescope window. */
+/** Loveseat centers in cottage coordinates, angled toward the telescope window. */
 export const TELESCOPE_LOVESEAT_POSITIONS: readonly [number, number, number][] = [
   [5.35, 0.3, 1.18],
   [5.35, 4.1, 1.99],
 ];
-const TELESCOPE_LOVESEAT_FOOTPRINTS: Footprint[] = TELESCOPE_LOVESEAT_POSITIONS.map(([, z]) => ({
-  minX: 4.51,
-  maxX: 6.19,
+const TELESCOPE_LOVESEAT_FOOTPRINTS: Footprint[] = TELESCOPE_LOVESEAT_POSITIONS.map(([x, z]) => ({
+  minX: x - .84,
+  maxX: x + .84,
   minZ: z - 8 - 0.96,
   maxZ: z - 8 + 0.96,
-  height: 1.1,
+  height: 1.25,
 }));
 
 /** Furniture that is built in code in IslandCottage, so it has no model to measure. */
 const BUILT_IN: Footprint[] = [
   { minX: -7.1, maxX: -4.1, minZ: -13.05, maxZ: -11.9, height: 1.4 }, // sofa
   { minX: -6.4, maxX: -4.8, minZ: -10.4, maxZ: -8.8, height: 0.8 }, // coffee table
-  { minX: 0.2, maxX: 1, minZ: -11.55, maxZ: -10.75, height: 1 }, // desk chair
+  { minX: .16, maxX: 1.04, minZ: -11.57, maxZ: -10.73, height: 1.46 }, // desk chair
   { minX: 7.1, maxX: 8.1, minZ: -12.85, maxZ: -11.85, height: 0.9 }, // bedside table
   ...TELESCOPE_LOVESEAT_FOOTPRINTS,
 ];
@@ -149,7 +149,7 @@ const INDOOR_HOTSPOTS: Hotspot[] = [
 const OUTDOOR_HOTSPOTS: Hotspot[] = [
   { id: "bottle", prompt: "Uncork the message", position: [BEACH_BOTTLE.x, islandHeight(BEACH_BOTTLE.x, BEACH_BOTTLE.z) + 1, BEACH_BOTTLE.z], radius: 2.4 },
   { id: "firepit", prompt: "Light the firepit", position: [DECK_SEATING.pit.x, 1.3, DECK_SEATING.pit.z], radius: 2.2 },
-  { id: "pier-rock", prompt: "Sit and stargaze with music", position: [PIER_ROCK.x, DOCK.deckY + PIER_ROCK.height + .5, PIER_ROCK.z], radius: 2 },
+  { id: "pier-rock", prompt: "Sit and stargaze", position: [PIER_ROCK.x, DOCK.deckY + PIER_ROCK.height + .5, PIER_ROCK.z], radius: 2 },
 ];
 export const HOTSPOTS = [...INDOOR_HOTSPOTS, ...OUTDOOR_HOTSPOTS];
 export const hotspotsFor = (indoors: boolean) => indoors ? INDOOR_HOTSPOTS : OUTDOOR_HOTSPOTS;

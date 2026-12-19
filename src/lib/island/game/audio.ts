@@ -1,9 +1,9 @@
 "use client";
 
-/**
- * Ambient music, synthesized with the Web Audio API (no audio files).
- * Each eight-second chord carries a four-note melody in D major.
- */
+import { ISLAND_SCORE } from "../assets";
+
+// Start in the gesture. The D-major introduction doubles as a fallback
+// arrangement on slow connections or if the recorded track can't be decoded.
 
 const MUSIC = [
   { chord: [146.83, 185, 220, 293.66], melody: [440, 369.99, 293.66, 369.99] },
@@ -16,7 +16,10 @@ export type MusicState = "off" | "on" | "resume";
 
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
-let effects: GainNode | null = null;
+let score: Promise<AudioBuffer> | null = null;
+let track: AudioBufferSourceNode | null = null;
+let grain: AudioBuffer | null = null;
+let lastStep = -1;
 let reverb: ConvolverNode | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let step = 0;
@@ -52,9 +55,6 @@ function ensureContext() {
   compressor.knee.value = 20;
   compressor.ratio.value = 3;
   gain.connect(compressor);
-  const effectGain = ctx.createGain();
-  effectGain.gain.value = 0.7;
-  effectGain.connect(compressor);
   compressor.connect(ctx.destination);
   const convolver = ctx.createConvolver();
   const length = Math.floor(ctx.sampleRate * 2.5);
@@ -71,14 +71,13 @@ function ensureContext() {
   ctx.onstatechange = publish;
   context = ctx;
   master = gain;
-  effects = effectGain;
   reverb = convolver;
   return ctx;
 }
 
-function tone(frequency: number, volume: number, attack: number, duration: number) {
+function tone(frequency: number, volume: number, attack: number, duration: number, delay = 0) {
   if (!context || !master || !reverb) return;
-  const now = context.currentTime;
+  const now = context.currentTime + delay;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = "sine";
@@ -109,6 +108,61 @@ function play(first = false) {
   timer = setTimeout(() => play(), 2000);
 }
 
+// AudioBufferSource loops at sample boundaries. Share one decode across rapid
+// on/off toggles, and never revive a stale request when the network returns.
+async function playScore(ctx: AudioContext, mine: number) {
+  if (!ctx.decodeAudioData) return;
+  try {
+    score ??= fetch(ISLAND_SCORE).then(response => {
+      if (!response.ok) throw new Error("Score unavailable");
+      return response.arrayBuffer();
+    }).then(bytes => ctx.decodeAudioData(bytes));
+    const buffer = await score;
+    if (mine !== request || !wanted || !master) return;
+    const source = ctx.createBufferSource();
+    const mix = ctx.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    mix.gain.value = .34;
+    source.connect(mix);
+    mix.connect(master);
+    source.start();
+    track = source;
+    clearTimeout(timer);
+  } catch {
+    if (ctx === context) score = null; // Keep the synthesized music playing. Retry on the next gesture.
+  }
+}
+
+export function syncAudioVisibility() {
+  if (!context || !master) return;
+  const audible = wanted && !document.hidden;
+  master.gain.setTargetAtTime(audible ? .8 : 0, context.currentTime, audible ? .35 : .04);
+}
+
+function stopTrack() {
+  syncAudioVisibility();
+  if (track && context) {
+    track.stop(context.currentTime + .18);
+    track = null;
+  }
+}
+
+/** Release the decoded recording and convolution buffers when leaving Drift. */
+export function releaseAudio() {
+  void setMusic(false);
+  if (context) {
+    context.onstatechange = null;
+    void context.close().catch(() => {});
+  }
+  context = null;
+  master = null;
+  reverb = null;
+  grain = null;
+  score = null;
+  lastStep = -1;
+}
+
 /** Starts or stops the music. Rejects when the browser won't allow audio, so callers can tell the visitor. */
 export async function setMusic(on: boolean) {
   const mine = ++request;
@@ -116,7 +170,7 @@ export async function setMusic(on: boolean) {
   clearTimeout(timer);
   if (!on) {
     publish();
-    if (context && master) master.gain.setTargetAtTime(0, context.currentTime, 0.25);
+    stopTrack();
     return;
   }
   try {
@@ -124,36 +178,94 @@ export async function setMusic(on: boolean) {
     publish();
     const resumed = ctx.resume();
     if (!master) throw new Error("Audio is not available.");
-    master.gain.setTargetAtTime(0.8, ctx.currentTime, 0.8);
+    syncAudioVisibility();
     step = 0;
     // Safari can require audio sources to start synchronously in the user gesture.
-    play(true);
+    if (!track) play(true);
     await resumed;
     if (mine !== request || !wanted) return;
     if (ctx.state !== "running") throw new Error("Audio is not available.");
     publish();
+    if (!track) void playScore(ctx, mine);
   } catch (error) {
     if (mine === request) {
       wanted = false;
       clearTimeout(timer);
-      if (context && master) master.gain.setTargetAtTime(0, context.currentTime, 0.25);
+      stopTrack();
       publish();
     }
     throw error;
   }
 }
 
+export function playCue(name: "discover" | "focus" | "star" | "travel" | "door" | "scopeIn" | "scopeOut") {
+  if (state !== "on" || document.hidden) return;
+  if (name === "scopeIn" || name === "scopeOut") {
+    // A soft, mirrored swell under the moment the glass fills with starlight.
+    const entering = name === "scopeIn";
+    const chord = [293.66, 440, 659.25, 880];
+    if (!entering) chord.reverse();
+    chord.forEach((hz, i) => tone(hz, .016 * Math.sqrt(293.66 / hz), entering ? .42 : .24,
+      entering ? 2.1 : 1.45, i * .11));
+    return;
+  }
+  if (name === "door") {
+    tone(122, .074, .003, .18);
+    tone(179, .028, .004, .12, .065);
+    return;
+  }
+  const notes = {
+    discover: [587.33, 739.99, 880, 1174.66],
+    focus: [440, 659.25],
+    star: [880, 1174.66, 1479.98],
+    travel: [369.99, 493.88, 587.33],
+  }[name];
+  notes.forEach((hz, i) => tone(hz, .036 / (1 + i * .45), .013, 1.15, i * .104));
+}
+
+/** Short, filtered grains with a different heel resonance for each surface. */
+export function playStep(surface: "grass" | "stone" | "sand" | "wood") {
+  if (!context || !master || state !== "on" || document.hidden) return;
+  const ctx = context;
+  const now = ctx.currentTime;
+  if (now - lastStep < .16) return;
+  lastStep = now;
+  if (!grain) {
+    grain = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * .45), ctx.sampleRate);
+    const samples = grain.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+  const source = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  source.buffer = grain;
+  const pitch = .88 + Math.random() * .24;
+  const soft = surface === "grass" || surface === "sand";
+  const cutoff = { grass: 1740, stone: 1020, sand: 820, wood: 460 }[surface] * pitch;
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(cutoff, now);
+  filter.frequency.exponentialRampToValueAtTime(190, now + .13);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(soft ? .085 : .14, now + .009);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + (soft ? .24 : .14));
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(master);
+  source.start(now, Math.random() * .18, .25);
+  if (!soft) tone((surface === "wood" ? 108 : 162) * pitch, .026, .005, .13);
+}
+
 /** Plays Pip's short chirp in response to a user interaction. */
 export async function playPipChirp() {
   const ctx = ensureContext();
   const resumed = ctx.resume();
-  if (!effects) throw new Error("Audio is not available.");
+  if (!master) throw new Error("Audio is not available.");
 
   const now = ctx.currentTime;
   const oscillator = ctx.createOscillator();
   const envelope = ctx.createGain();
   oscillator.connect(envelope);
-  envelope.connect(effects);
+  envelope.connect(master);
   oscillator.type = "triangle";
   oscillator.frequency.setValueAtTime(930, now);
   oscillator.frequency.linearRampToValueAtTime(1420, now + 0.09);

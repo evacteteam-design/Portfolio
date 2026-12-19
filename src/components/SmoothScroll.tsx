@@ -48,7 +48,17 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
       e.preventDefault();
       if (window.location.hash !== hash) window.history.pushState(null, "", hash);
-      lenis.scrollTo(target);
+      // Ease into the short trip from the hero without changing wheel or touch scrolling.
+      if (pathname === "/" && hash === "#work") {
+        // Give keyboard navigation the same starting point as a native fragment link.
+        if (e.detail === 0) target.focus({ preventScroll: true });
+        lenis.scrollTo(target, {
+          duration: .95,
+          easing: (t: number) => t * t * (3 - 2 * t),
+        });
+      } else {
+        lenis.scrollTo(target);
+      }
     };
 
     document.addEventListener("click", handleAnchorClick);

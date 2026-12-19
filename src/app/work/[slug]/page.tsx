@@ -20,6 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${cs.title} - UX Case Study`,
     description: cs.seoDescription,
     path: `/work/${cs.slug}`,
+    socialImage: { path: `/work/${cs.slug}/opengraph-image`, alt: `${cs.title} by Akhil Vanga. ${cs.subtitle}` },
   });
 }
 

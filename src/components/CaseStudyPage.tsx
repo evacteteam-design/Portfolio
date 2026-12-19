@@ -1,775 +1,134 @@
-"use client";
-
 import Link from "next/link";
-import Image from "next/image";
-import { useEffect, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, ExternalLink, X } from "lucide-react";
-import { Reveal } from "@/components/Reveal";
-import { caseStudyImageSize } from "@/lib/case-study-images";
-import type { CaseStudy, StudyTabId } from "@/content/caseStudies";
-
-function CaseStudyImage({ src, alt, sizes, priority = false }: { src: string; alt: string; sizes: string; priority?: boolean }) {
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      {...caseStudyImageSize(src)}
-      className="h-auto w-full rounded-t-xl"
-      sizes={sizes}
-      priority={priority}
-    />
-  );
-}
-
-function FullSizeImageLink({ src, description, dark = false }: { src: string; description: string; dark?: boolean }) {
-  return (
-    <a
-      href={src}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`View full-size image: ${description} (opens in a new tab)`}
-      className={`flex min-h-11 items-center gap-2 rounded-b-xl px-4 text-[length:var(--type-size-caption)] font-semibold ${dark ? "bg-[var(--color-study-image-background)] text-white/85" : "bg-[var(--surface)] text-[var(--accent-dark)]"}`}
-    >
-      View full-size image <ExternalLink className="size-3.5" aria-hidden="true" />
-    </a>
-  );
-}
+import { ArrowDown, ArrowRight } from "lucide-react";
+import { caseStudies, type CaseStudy } from "@/content/caseStudies";
+import { Reveal } from "./Reveal";
+import { InvoiceExample, StudyGallery, StudyNav, StudyFigure } from "./StudyControls";
+import styles from "./case-study.module.css";
 
 export function CaseStudyPage({ study }: { study: CaseStudy }) {
-  const [progress, setProgress] = useState(0);
-  const [navMode, setNavMode] = useState<"hero" | "page">("hero");
-  const [activeTab, setActiveTab] = useState<StudyTabId>(() => study.tabs?.[0]?.id ?? "problem");
-
-  useEffect(() => {
-    const onScroll = () => {
-      const pct = window.scrollY / (document.body.scrollHeight - window.innerHeight) * 100;
-      setProgress(Math.min(pct, 100));
-
-      setNavMode(window.scrollY > 40 ? "page" : "hero");
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const contextSection = study.sections.find((s) => s.id === "context");
-  const researchSection = study.sections.find((s) => s.id === "research");
-  const processSection = study.sections.find((s) => s.id === "process");
-  const decisionsSection = study.sections.find((s) => s.id === "decisions");
-  const constraintsSection = study.sections.find((s) => s.id === "constraints");
-  const tabOrder: StudyTabId[] = study.tabs?.map((tab) => tab.id) ?? ["problem", "solution", "challenge", "summary"];
-  const activeTabData = study.tabs?.find((tab) => tab.id === activeTab);
-  const navItems = ["ownership", "context", "research", "decisions", "impact"];
-  if (study.beforeAfter && study.beforeAfter.length > 0) {
-    navItems.splice(1, 0, "before-after");
-  }
+  const next = caseStudies.find(item => item.slug !== study.slug);
+  const isComparison = !!study.beforeAfter?.length;
+  const galleryId = isComparison ? "before-after" : "workflow";
+  const sections = [
+    ["ownership", "My role"],
+    ["research", isComparison ? "Pilot feedback" : "Sample invoice"],
+    ["decisions", "Decisions"],
+    [galleryId, isComparison ? "Before & after" : "Screens"],
+    ["impact", isComparison ? "Results" : "Next steps"],
+  ] as const;
 
   return (
-    <>
-      {/* Progress bar */}
-      <div
-        className="fixed top-0 left-0 h-[2px] z-[9999] pointer-events-none transition-[width] duration-100"
-        style={{ width: `${progress}%`, background: study.accentDark }}
-      />
-
-      {/* Case study nav overlay */}
-      <nav
-        className={`fixed top-0 left-0 right-0 z-[100] h-14 sm:h-16 px-4 sm:px-6 md:px-14 flex items-center justify-between transition-all duration-400 ${
-          navMode === "hero"
-            ? "bg-[var(--accent-dark)]/95 backdrop-blur-xl"
-            : "bg-[var(--white)]/96 backdrop-blur-xl border-b border-[var(--border)] shadow-sm shadow-[var(--accent-light)]/5"
-        }`}
-      >
-        <Link
-          href="/"
-          className={`text-[length:var(--type-size-caption)] flex items-center gap-2 transition-opacity hover:opacity-55 ${
-            navMode === "hero" ? "text-white/75" : "text-[var(--ink3)]"
-          }`}
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          Akhil Vanga
-        </Link>
-        <div className="hidden lg:flex gap-8">
-          {navItems.map((id) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className={`text-[length:var(--type-size-caption)] font-medium tracking-[0.1em] uppercase transition-opacity hover:opacity-50 ${
-                navMode === "hero" ? "text-white/75" : "text-[var(--ink3)]"
-              }`}
-            >
-              {id === "before-after" ? "Before & After" : id === "impact" ? "Evidence" : id}
-            </a>
-          ))}
-        </div>
-        <details
-          className="lg:hidden"
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && event.currentTarget.open) {
-              event.currentTarget.open = false;
-              event.currentTarget.querySelector("summary")?.focus();
-            }
-          }}
-        >
-          <summary className={`flex min-h-11 cursor-pointer list-none items-center gap-2 text-xs font-semibold [&::-webkit-details-marker]:hidden ${navMode === "hero" ? "text-white" : "text-[var(--ink)]"}`}>
-            Contents <ChevronDown className="size-4" aria-hidden="true" />
-          </summary>
-          <div className="absolute right-4 top-full max-h-[calc(100dvh-5rem)] w-[min(20rem,calc(100vw-2rem))] overflow-y-auto rounded-b-xl border border-[var(--border)] bg-[var(--white)] p-2 shadow-xl">
-            {navItems.map((id) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                onClick={(event) => {
-                  const details = event.currentTarget.closest("details");
-                  if (details) details.open = false;
-                }}
-                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-[var(--ink)] hover:bg-[var(--surface)]"
-              >
-                {id === "before-after" ? "Before & After" : id === "impact" ? "Evidence" : id.charAt(0).toUpperCase() + id.slice(1)}
-              </a>
-            ))}
-          </div>
-        </details>
-      </nav>
-
-      {/* ═══ HERO ═══ */}
-      <section
-        id="cs-hero"
-        className="relative min-h-screen flex flex-col pt-14 sm:pt-16 overflow-hidden"
-        style={{ background: study.accentDark }}
-      >
-        {/* Dot grid texture */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,0.055) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-
-        <div className="flex-1 flex flex-col justify-center px-4 sm:px-6 md:px-14 py-10 sm:py-16 max-w-[var(--max-w)] w-full mx-auto relative z-10">
-          {/* Title */}
-          <h1 className="hero-anim-1 text-[length:var(--type-size-study-hero)] leading-[0.96] tracking-[-0.03em] text-white mb-6 sm:mb-10">
-            {study.title.split(" ").map((word, i) => (
-              <span key={i}>
-                {i === 1 ? (
-                  <em className="italic" style={{ color: study.accentColor }}>
-                    {word}
-                  </em>
-                ) : (
-                  word
-                )}
-                {i < study.title.split(" ").length - 1 ? " " : ""}
-              </span>
-            ))}
-          </h1>
-
-          <div className="flex flex-col">
-            <p className="hero-anim-3 mb-6 max-w-[620px] border-l-2 pl-4 text-base font-light leading-[1.65] text-white/75 sm:order-last sm:mb-0 sm:pl-5 sm:text-lg sm:leading-[1.75]" style={{ borderColor: `color-mix(in srgb, ${study.accentColor} 50.196078%, transparent)` }}>
-              {study.lede}
-            </p>
-            <div className="hero-anim-2 mb-8 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-white/20 pt-5 sm:mb-11 sm:grid-cols-3 md:grid-cols-5">
-              {[
-                { label: "Role", value: study.role },
-                { label: "Platform", value: study.platform },
-                { label: "Users", value: study.users },
-                { label: "Duration", value: study.duration },
-                { label: "Design focus", value: study.impactHeadline },
-              ].map((m) => (
-                <div key={m.label} className="last:col-span-2 sm:last:col-span-1">
-                  <p className="mb-1 text-[length:var(--type-size-caption)] uppercase tracking-[0.12em] text-white/75">{m.label}</p>
-                  <p className="text-xs text-white/82 sm:text-[length:var(--type-size-body-sm)]">{m.value}</p>
-                </div>
-              ))}
+    <article className={styles.study} style={{ "--study-ink": study.accentDark } as React.CSSProperties}>
+      <StudyNav sections={sections} />
+      <header id="cs-hero" className={styles.hero}>
+        <div className={styles.wrap}>
+          <div className={styles.cover}>
+            <div className="hero-anim-1">
+              <h1>{study.title}</h1>
+              <p className={styles.byline}>{study.client} · <span className="whitespace-nowrap">{study.year}</span></p>
+              <p className={styles.lede}>{study.lede}</p>
+              <p className={styles.finding}>{study.outcome}</p>
+              <a className={styles.jump} href="#decisions">See my design decisions <ArrowDown aria-hidden="true" /></a>
+            </div>
+            <div className="hero-anim-2">
+              <StudyFigure priority image={study.heroScreenUrl} alt={study.heroScreenCaption} zoomAt={study.heroZoomAt} />
             </div>
           </div>
+          <dl className={`${styles.facts} hero-anim-3`}>
+            {[
+              ["My role", study.role], [study.timing.label, study.timing.value],
+              ["Who it’s for", study.users], ["Platform", study.platform],
+            ].map(([label, value]) => (
+              <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+            ))}
+          </dl>
         </div>
+      </header>
 
-        {/* Screenshot shelf */}
-        <div className="hero-anim-4 relative z-10 px-4 sm:px-6 md:px-14 max-w-[var(--max-w)] w-full mx-auto">
-          <div className="mb-10 sm:mb-16">
-            <CaseStudyImage
-              src={study.heroScreenUrl}
-              alt={study.heroScreenCaption}
-              sizes="(max-width: 2560px) 100vw, 2560px"
-              priority
-            />
-            <FullSizeImageLink src={study.heroScreenUrl} description={study.heroScreenCaption} dark />
-          </div>
-        </div>
-      </section>
-
-      <section id="ownership" aria-labelledby="ownership-title" className="scroll-mt-20 border-t border-[var(--border)] px-4 py-16 sm:px-6 sm:py-24 md:px-14">
-        <div className="mx-auto max-w-[var(--max-w)]">
+      <div className={styles.wrap}>
+        <section id="ownership" className={styles.split}>
           <Reveal>
-            <p className="mb-4 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.14em] text-[var(--accent)]">
-              Ownership &amp; Product Judgment
-            </p>
-            <h2 id="ownership-title" className="mb-8 text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)]">
-              From screens to workflow decisions.
-            </h2>
+            <h2 id="context">{study.question}</h2>
+            <p>{study.context}</p>
           </Reveal>
-          <div className="grid gap-8 md:grid-cols-2 md:gap-12">
-            {study.ownership.map((item, i) => (
-              <Reveal key={item.title} delay={i + 1} className="h-full">
-                <div className="h-full border-t border-[var(--border)] pt-5">
-                  <h3 className="mb-3 text-[length:var(--type-size-body)] font-semibold text-[var(--ink)]">{item.title}</h3>
-                  <p className="max-w-prose text-[length:var(--type-size-body-sm)] leading-[1.85] text-[var(--ink2)]">{item.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ 01 CONTEXT ═══ */}
-      {contextSection && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="context">
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                {contextSection.number} / {contextSection.label}
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
+          <Reveal delay={1}>
+            {study.ownership.map(item => (
+              <div className={styles.note} key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
               </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
-                {contextSection.title}{" "}
-                {contextSection.titleAccent && (
-                  <em className="italic text-[var(--accent)]">{contextSection.titleAccent}</em>
-                )}
-                {study.contextTail && <><br />{study.contextTail}</>}
-              </h2>
-            </Reveal>
-
-            {contextSection.body.map((p, i) => (
-              <Reveal key={i} delay={i + 2}>
-                <p
-                  className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
-                  dangerouslySetInnerHTML={{ __html: p }}
-                />
-              </Reveal>
             ))}
+          </Reveal>
+        </section>
 
-            {contextSection.quote && (
+        <section id="research" className={styles.split}>
+          <Reveal>
+            <h2>{study.researchTitle}</h2>
+            <p>{study.research}</p>
+            {study.pilotQuote && <blockquote className={styles.quote}>
+              “{study.pilotQuote}”
+              <footer>Pilot feedback</footer>
+            </blockquote>}
+          </Reveal>
+          <Reveal delay={1}>
+            {study.invoiceLines && <InvoiceExample lines={study.invoiceLines} />}
+            {study.insights?.map(item => (
+              <div className={styles.note} key={item.title}>
+                <h3>{item.title}</h3>
+                <p>{item.body}</p>
+              </div>
+            ))}
+          </Reveal>
+        </section>
+      </div>
+
+      <section id="decisions" className={styles.decisions}>
+        <div className={styles.wrap}>
+          <Reveal>
+            <h2>{study.decisionsTitle}</h2>
+          </Reveal>
+          {study.decisions.map(decision => (
+            <div className={styles.decision} key={decision.title}>
               <Reveal>
-                <div className="my-8 max-w-3xl border-l-2 border-[var(--accent)] pl-5 sm:my-12 sm:pl-8">
-                  <p className="mb-3 text-[length:var(--type-size-17)] italic leading-relaxed text-[var(--ink)] sm:text-[length:var(--type-size-21)]">
-                    &ldquo;{contextSection.quote.text}&rdquo;
-                  </p>
-                  <cite className="text-[length:var(--type-size-caption)] uppercase tracking-[0.08em] text-[var(--ink3)]">
-                    Source: {contextSection.quote.cite}
-                  </cite>
-                </div>
+                <h3>{decision.title}</h3>
+                {decision.body.map(p => <p key={p}>{p}</p>)}
               </Reveal>
-            )}
-          </div>
-
-          {/* Stats */}
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-10 sm:mt-14">
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8 md:grid-cols-4 md:gap-x-10">
-              {study.stats.map((stat, i) => (
-                <Reveal key={i} delay={i + 1} className="h-full">
-                  <div className="h-full border-t border-[var(--border)] pt-5">
-                    <p className="font-detail tabular-nums text-[length:var(--type-size-study-quote)] leading-none text-[var(--black)] mb-2">
-                      {stat.value}
-                      {stat.suffix && <sup className="text-[length:var(--type-size-body)] sm:text-[length:var(--type-size-22)] align-super">{stat.suffix}</sup>}
-                    </p>
-                    <p className="text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] text-[var(--ink3)] leading-snug">{stat.description}</p>
-                    {stat.caveat && (
-                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)] italic mt-1">* {stat.caveat}</p>
-                    )}
-                  </div>
-                </Reveal>
-              ))}
+              <Reveal delay={1}>
+                <StudyFigure image={decision.image} alt={decision.alt} caption={decision.caption}
+                  detail={decision.detail} zoomAt={decision.zoomAt} rowExample={decision.rowExample} />
+              </Reveal>
             </div>
-          </div>
-        </section>
-      )}
-
-      {/* ═══ 02 RESEARCH ═══ */}
-
-      {/* ═══ BEFORE & AFTER ═══ */}
-      {study.beforeAfter && study.beforeAfter.length > 0 && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)] relative" id="before-after" style={{ background: 'var(--gradient-section)' }}>
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                03 / Before and after
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
-              </div>
-            </Reveal>
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-4">
-                The older tools and <em className="italic text-[var(--accent)]">the redesign.</em>
-              </h2>
-            </Reveal>
-            <Reveal delay={2}>
-              <p className="text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">
-                These screens show how the older tools worked and what changed in CCS+.
-              </p>
-            </Reveal>
-          </div>
-
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            {study.beforeAfter.map((pair, i) => (
-              <div key={i} className="py-12 sm:py-20 border-b last:border-b-0 border-[var(--border)]">
-                {/* Section eye */}
-                <Reveal>
-                  <p className="text-[length:var(--type-size-caption)] font-semibold tracking-[0.14em] uppercase text-[var(--accent)] mb-9 flex items-center gap-2.5">
-                    <span className="block w-5 h-px bg-[var(--accent)]" />
-                    {pair.label}
-                  </p>
-                </Reveal>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                  {/* Before column */}
-                  <Reveal>
-                    <div>
-                      <span className="mb-3 inline-flex items-center gap-1.5 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--color-study-before-ink)]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--danger)] shrink-0" />
-                        {pair.beforeLabel}
-                      </span>
-                      <div>
-                        <CaseStudyImage
-                          src={pair.beforeImage}
-                          alt={pair.beforeAlt}
-                          sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
-                        />
-                        <FullSizeImageLink src={pair.beforeImage} description={pair.beforeAlt} />
-                        <div className="py-3">
-                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.beforeCaption.replace(/^(Legacy|Before):/, '<strong>$1:</strong>') }} />
-                        </div>
-                      </div>
-                    </div>
-                  </Reveal>
-
-                  {/* What changed + After */}
-                  <Reveal delay={1}>
-                    <div>
-                      <p className="text-[length:var(--type-size-24)] tracking-[-0.01em] text-[var(--black)] mb-3">What changed</p>
-                      <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.8] mb-4">{pair.desc}</p>
-
-                      {/* Delta before */}
-                      <div className="border-t border-[var(--border)] mb-4">
-                        {pair.deltaBefore.map((d, j) => (
-                          <div key={j} className="flex items-start gap-2.5 text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
-                            <X className="mt-[3px] size-[18px] shrink-0" style={{ color: "var(--color-study-before-icon)" }} aria-hidden="true" />
-                            {d.text}
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="h-px bg-[var(--border)] my-5" />
-
-                      {/* After image */}
-                      <span className="mb-3 inline-flex items-center gap-1.5 text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--color-study-after-ink)]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-study-after-dot)] shrink-0" />
-                        {pair.afterLabel}
-                      </span>
-                      <div>
-                        <CaseStudyImage
-                          src={pair.afterImage}
-                          alt={pair.afterAlt}
-                          sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
-                        />
-                        <FullSizeImageLink src={pair.afterImage} description={pair.afterAlt} />
-                        <div className="py-3">
-                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: pair.afterCaption.replace(/^(CCS\+|After):/, '<strong>$1:</strong>') }} />
-                        </div>
-                      </div>
-
-                      {/* Delta after */}
-                      <div className="border-t border-[var(--border)] mt-4">
-                        {pair.deltaAfter.map((d, j) => (
-                          <div key={j} className="flex items-start gap-2.5 text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.6] py-2 border-b border-[var(--border)]">
-                            <Check className="mt-[3px] size-[18px] shrink-0" style={{ color: "var(--success)" }} aria-hidden="true" />
-                            {d.text}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </Reveal>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ═══ 02 RESEARCH ═══ */}
-      {researchSection && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="research">
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                {researchSection.number} / {researchSection.label}
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
-              </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
-                {researchSection.title}{" "}
-                {researchSection.titleAccent && (
-                  <em className="italic text-[var(--accent)]">{researchSection.titleAccent}</em>
-                )}
-                {study.researchTail && <><br />{study.researchTail}</>}
-              </h2>
-            </Reveal>
-
-            {researchSection.body.map((p, i) => (
-              <Reveal key={i} delay={i + 2}>
-                <p
-                  className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5 [&_strong]:text-[var(--ink)] [&_strong]:font-semibold"
-                  dangerouslySetInnerHTML={{ __html: p }}
-                />
-              </Reveal>
-            ))}
-          </div>
-
-          {/* Insight cards */}
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-10 sm:mt-14">
-            <Reveal>
-              <div className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-10">
-                {study.insights.map((insight, i) => (
-                  <div
-                    key={i}
-                    className="border-t border-[var(--border)] pt-5"
-                  >
-                    <p className="font-detail text-[length:var(--type-size-caption)] text-[var(--accent)] tracking-[0.1em] mb-4">
-                      {insight.number}
-                    </p>
-                    <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2.5 leading-snug">
-                      {insight.title}
-                    </p>
-                    <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.75]">
-                      {insight.body}
-                    </p>
-                    {insight.quote && (
-                      <p className="text-[var(--ink3)] italic text-[length:var(--type-size-body-sm)] mt-3 pt-3 border-t border-[var(--border)]">
-                        &ldquo;{insight.quote}&rdquo;
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-
-          {/* Tabs: Problem / Solution / Challenge / Summary */}
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-12 sm:mt-20">
-            <Reveal>
-              <div className="case-study-tabs flex flex-wrap border border-[var(--border)] rounded-lg overflow-hidden w-fit mb-0">
-                {tabOrder.map((tab) => (
-                  <button
-                    key={tab}
-                    onClick={() => setActiveTab(tab)}
-                    aria-pressed={activeTab === tab}
-                    className={`px-3 sm:px-5 md:px-6 py-2 sm:py-2.5 text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] font-medium tracking-[0.06em] uppercase border-r last:border-r-0 border-[var(--border)] transition-colors ${
-                      activeTab === tab
-                        ? "bg-[var(--av-color-brand)] text-white"
-                        : "bg-[var(--white)] text-[var(--ink3)] hover:bg-[var(--surface)]"
-                    }`}
-                  >
-                    {tab.replace(/-/g, " ")}
-                  </button>
-                ))}
-              </div>
-            </Reveal>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 pt-8 sm:pt-12">
-              <div>
-                <p className="font-detail tabular-nums text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] leading-none text-[var(--accent)] mb-3 tracking-[-0.04em]">
-                  {String(tabOrder.indexOf(activeTab) + 1).padStart(2, "0")}
-                </p>
-                <p className="text-[length:var(--type-size-22)] sm:text-[length:var(--type-size-28)] leading-snug tracking-[-0.02em] text-[var(--black)] mb-4">
-                  {activeTabData?.title ?? (
-                    <>
-                      {activeTab === "problem" && "Pilots knew the tools, but did not trust them"}
-                      {activeTab === "solution" && "Keep trip details and schedule context in view"}
-                      {activeTab === "challenge" && "The redesign had to fit existing rules and systems"}
-                      {activeTab === "summary" && "What changed in the scheduling workflow"}
-                    </>
-                  )}
-                </p>
-                <p className="text-[length:var(--type-size-body-md)] text-[var(--ink2)] leading-[1.85] mb-5">
-                  {activeTabData?.body ?? (
-                    <>
-                      {activeTab === "problem" &&
-                        "Pilots used two separate legacy tools and had to reset their filters each day. Trip details, deadhead status, and the wider bid-period context were also difficult to see."}
-                      {activeTab === "solution" &&
-                        "The redesign adds profile-based filters, expandable trip details, clearer deadhead labels, and a view of the full bid period."}
-                      {activeTab === "challenge" &&
-                        "The work had to fit United's shared design system, follow FAA and union rules, ship in two-week sprints, and avoid downtime for pilots using the service."}
-                      {activeTab === "summary" &&
-                        "The redesign brings together profile-based filters, trip details, deadhead indicators, and shared settings. The estimated time reduction comes from pilot feedback, not a controlled benchmark."}
-                    </>
-                  )}
-                </p>
-              </div>
-              <div>
-                {activeTabData ? (
-                  <>
-                    <CaseStudyImage
-                      src={activeTabData.image}
-                      alt={activeTabData.alt}
-                      sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
-                    />
-                    <FullSizeImageLink src={activeTabData.image} description={activeTabData.alt} />
-                    <div className="py-3">
-                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed">
-                        <strong>{activeTabData.captionTitle}:</strong> {activeTabData.captionBody}
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <CaseStudyImage
-                      src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
-                      alt={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
-                      sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
-                    />
-                    <FullSizeImageLink
-                      src={activeTab === "solution" ? "/images/trips tab.png" : "/images/category summary.png"}
-                      description={activeTab === "solution" ? "CCS+ Trade Board" : "Category Summary Gantt"}
-                    />
-                    <div className="py-3">
-                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed">
-                        {activeTab === "solution" && <><strong>CCS+ Trade Board:</strong> 217 trips, scannable in seconds. Block, TAFB, pay, layovers all visible per row. RT and DH badges immediately distinguish trip types.</>}
-                        {activeTab === "summary" && <><strong>Category Summary Gantt:</strong> Full bid-period view. BLK 50:22 &middot; TAFB 163:32 &middot; LPV $35,919. Totals update as pilots evaluate trades.</>}
-                      </p>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ═══ 04 PROCESS ═══ */}
-      {processSection && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="process">
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                {processSection.number} / {processSection.label}
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
-              </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
-                {processSection.title}{" "}
-                {processSection.titleAccent && (
-                  <em className="italic text-[var(--accent)]">{processSection.titleAccent}</em>
-                )}
-              </h2>
-            </Reveal>
-
-            {processSection.body.map((p, i) => (
-              <Reveal key={i} delay={i + 2}>
-                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-8 sm:mt-12">
-            <Reveal>
-              <div className="border-t border-[var(--border)]">
-                {study.process.map((step, i) => (
-                  <div
-                    key={i}
-                    className="grid grid-cols-[36px_1fr] gap-3 border-b border-[var(--border)] py-5 sm:grid-cols-[52px_1fr] sm:gap-5 sm:py-7"
-                  >
-                    <p className="font-detail text-[length:var(--type-size-caption)] text-[var(--accent)] pt-0.5">
-                      {step.number}
-                    </p>
-                    <div>
-                      <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2">{step.title}</p>
-                      <p className="max-w-prose text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.8]">{step.body}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-        </section>
-      )}
-
-      {/* ═══ 05 DECISIONS ═══ */}
-      {decisionsSection && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]" id="decisions">
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                {decisionsSection.number} / {decisionsSection.label}
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
-              </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
-                {decisionsSection.title}{" "}
-                {decisionsSection.titleAccent && (
-                  <em className="italic text-[var(--accent)]">{decisionsSection.titleAccent}</em>
-                )}
-              </h2>
-            </Reveal>
-
-            {decisionsSection.body.map((p, i) => (
-              <Reveal key={i} delay={i + 2}>
-                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            {study.decisions.map((dec, i) => (
-              <Reveal key={i}>
-                <div
-                  className={`grid grid-cols-1 md:grid-cols-2 gap-8 sm:gap-12 md:gap-[72px] items-start py-10 sm:py-16 md:py-[72px] border-b last:border-b-0 border-[var(--border)] ${
-                    dec.flip ? "md:[direction:rtl] md:[&>*]:[direction:ltr]" : ""
-                  }`}
-                >
-                  <div>
-                    <span className="mb-5 inline-block text-[length:var(--type-size-caption)] font-semibold uppercase tracking-[0.1em] text-[var(--accent)]">
-                      Decision {dec.number} · {dec.label}
-                    </span>
-                    <h3 className="text-[length:var(--type-size-24)] sm:text-[length:var(--type-size-30)] leading-[1.12] tracking-[-0.02em] text-[var(--black)] mb-4">
-                      {dec.title}
-                    </h3>
-                    {dec.body.map((p, j) => (
-                      <p key={j} className="text-[length:var(--type-size-body-md)] text-[var(--ink2)] leading-[1.88] mb-5">
-                        {p}
-                      </p>
-                    ))}
-                    <div className="border-l-[3px] border-[var(--success)] pl-5">
-                      <p className="text-[length:var(--type-size-body-sm)] font-semibold text-[var(--ink)] mb-1">Design contribution</p>
-                      <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)] leading-relaxed">{dec.impact}</p>
-                    </div>
-                  </div>
-                  <div>
-                    <div>
-                      {dec.image ? (
-                        <>
-                          <CaseStudyImage
-                            src={dec.image}
-                            alt={dec.imageAlt ?? dec.title}
-                            sizes="(max-width: 768px) 100vw, (max-width: 2560px) 50vw, 1280px"
-                          />
-                          <FullSizeImageLink src={dec.image} description={dec.imageAlt ?? dec.title} />
-                        </>
-                      ) : (
-                        <div className="bg-[var(--surface)] aspect-[16/9] flex items-center justify-center">
-                          <p className="text-[var(--ink3)] text-sm italic px-6 text-center">{dec.label}</p>
-                        </div>
-                      )}
-                      {dec.imageCaption && (
-                        <div className="py-3">
-                          <p className="text-[length:var(--type-size-caption)] text-[var(--ink3)] leading-relaxed" dangerouslySetInnerHTML={{ __html: dec.imageCaption.replace(/^([^:]+:)/, '<strong>$1</strong>') }} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* ═══ 06 CONSTRAINTS ═══ */}
-      {constraintsSection && (
-        <section className="py-16 sm:py-24 md:py-28 border-t border-[var(--border)]">
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14">
-            <Reveal>
-              <div className="flex items-center gap-2.5 mb-5 font-detail text-[length:var(--type-size-caption)] tracking-[0.14em] text-[var(--accent)]">
-                {constraintsSection.number} / {constraintsSection.label}
-                <span className="block w-8 h-px bg-[var(--accent)]/30" />
-              </div>
-            </Reveal>
-
-            <Reveal delay={1}>
-              <h2 className="text-[length:var(--type-size-section)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-6">
-                {constraintsSection.title}{" "}
-                {constraintsSection.titleAccent && (
-                  <em className="italic text-[var(--accent)]">{constraintsSection.titleAccent}</em>
-                )}
-              </h2>
-            </Reveal>
-
-            {constraintsSection.body.map((p, i) => (
-              <Reveal key={i} delay={i + 2}>
-                <p className="max-w-prose text-[length:var(--type-size-body)] text-[var(--ink2)] leading-[1.85] mb-5">{p}</p>
-              </Reveal>
-            ))}
-          </div>
-
-          <div className="max-w-[var(--max-w)] mx-auto px-4 sm:px-6 md:px-14 mt-8 sm:mt-12">
-            <Reveal>
-              <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
-                {study.constraints.map((c, i) => (
-                  <div
-                    key={i}
-                    className="border-t border-[var(--border)] pt-5"
-                  >
-                    <p className="text-[length:var(--type-size-body-md)] font-semibold text-[var(--black)] mb-2">{c.title}</p>
-                    <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink2)] leading-[1.75]">{c.body}</p>
-                  </div>
-                ))}
-              </div>
-            </Reveal>
-          </div>
-        </section>
-      )}
-
-      {/* ═══ IMPACT STRIP ═══ */}
-      <section
-        id="impact"
-        className="relative py-16 sm:py-24 md:py-28 px-4 sm:px-6 md:px-14 overflow-hidden"
-        style={{ background: study.accentDark }}
-      >
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,0.025) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-        <div className="relative z-10 mx-auto mb-8 max-w-[var(--max-w)]">
-          <h2 className="mb-4 text-[length:var(--type-size-section)] leading-tight text-white">
-            Evidence, limits &amp; next steps.
-          </h2>
-          <p className="max-w-3xl text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.evidenceNote}</p>
-        </div>
-        <div className="relative z-10 mx-auto grid max-w-[var(--max-w)] grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4 lg:gap-x-10">
-          {study.impact.map((m, i) => (
-            <Reveal key={i} delay={i + 1} className="h-full">
-              <div className="h-full border-t border-white/20 pt-5">
-                <p className="font-detail tabular-nums text-[length:var(--type-size-study-metric)] leading-none text-white mb-2.5 sm:text-[length:var(--type-size-study-metric-sm)] xl:text-[length:var(--type-size-study-metric-lg)]">
-                  {m.value}
-                  {m.suffix && <sup className="text-[length:var(--type-size-body)] sm:text-[length:var(--type-size-24)] align-super">{m.suffix}</sup>}
-                </p>
-                <p className="text-[length:var(--type-size-caption)] sm:text-[length:var(--type-size-body-sm)] text-white/75 leading-snug">{m.label}</p>
-                {m.caveat && <p className="text-[length:var(--type-size-caption)] text-white/70 italic mt-1">* {m.caveat}</p>}
-              </div>
-            </Reveal>
           ))}
         </div>
-        <div className="relative z-10 mx-auto mt-10 grid max-w-[var(--max-w)] gap-8 border-t border-white/15 pt-8 md:grid-cols-2">
+      </section>
+
+      <section id={galleryId} className={`${styles.gallery} ${styles.wrap}`}>
+        <h2>{isComparison ? "How the old tools changed" : "Follow an invoice through review"}</h2>
+        <StudyGallery key={study.slug} pairs={study.beforeAfter} screens={study.tabs} />
+      </section>
+
+      <section id="impact" className={styles.evidence}>
+        <div className={`${styles.wrap} ${styles.split}`}>
           <div>
-            <h3 className="mb-3 text-[length:var(--type-size-body-md)] font-semibold text-white">What I would measure next</h3>
-            <p className="text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.measurementPlan}</p>
+            <h2>{study.evidenceTitle}</h2>
+            <p>{study.evidenceNote}</p>
           </div>
           <div>
-            <h3 className="mb-3 text-[length:var(--type-size-body-md)] font-semibold text-white">Reflection</h3>
-            <p className="text-[length:var(--type-size-body-sm)] leading-[1.85] text-white/75">{study.reflection}</p>
+            <div className={styles.note}>
+              <h3>What stayed with me</h3>
+              <p>{study.reflection}</p>
+            </div>
+            <div className={styles.note}>
+              <h3>{isComparison ? "How I’d check the estimate" : "How I’d run the first test"}</h3>
+              <p>{study.measurementPlan}</p>
+            </div>
           </div>
         </div>
+        <div className={`${styles.wrap} ${styles.end}`}>
+          <Link href="/#contact">Get in touch</Link>
+          {next && <Link href={`/work/${next.slug}`}>Next study · {next.title} <ArrowRight aria-hidden="true" /></Link>}
+        </div>
       </section>
-    </>
+    </article>
   );
 }

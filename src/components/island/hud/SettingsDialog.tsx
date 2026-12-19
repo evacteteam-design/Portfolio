@@ -55,8 +55,8 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
     <div className={styles.settingsLayout}>
     <section className={styles.settingGroup} aria-labelledby="settings-comfort">
       <h3 id="settings-comfort" className={styles.settingHeading}><SlidersHorizontal aria-hidden="true" />Sound &amp; display</h3>
-      <Row title="Island music">
-        <button type="button" role="switch" aria-label="Music" aria-checked={musicOn} className={styles.switch} onClick={onToggleMusic}>
+      <Row title="Music and effects">
+        <button type="button" role="switch" aria-label="Music and effects" aria-checked={musicOn} className={styles.switch} onClick={onToggleMusic}>
           {musicOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
           <span>{musicOn ? "On" : "Off"}</span>
         </button>
@@ -99,7 +99,7 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
     </section>
     {settingsNote}
   </>;
-  return <Dialog label="DRIFT" title="Island settings" titleId="world-settings-title" onClose={onClose}
+  return <Dialog title="Island settings" titleId="world-settings-title" onClose={onClose}
     className={styles.settingsDialog} width="min(820px, 100%)" maxHeight="92dvh"
     footerAction={<Link href="/" className={arrival.portfolioExit}><ArrowLeft aria-hidden="true" />Return to portfolio</Link>}>
     <Tabs label="Island settings sections" tabs={[

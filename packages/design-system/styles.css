@@ -397,7 +397,7 @@
 .av-table tbody tr:hover td:first-child { background: color-mix(in srgb, var(--av-color-brand) 4%, var(--av-color-canvas)); }
 .av-table tbody tr:last-child td { border-bottom: 0; }
 .av-table th.av-table__header--sortable { padding: 0; }
-.av-table th.av-table__cell--compact, .av-table td.av-table__cell--compact { width: 1px; padding-inline: 0.375rem; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.av-table th.av-table__cell--compact, .av-table td.av-table__cell--compact { width: 1px; padding-inline: 0.375rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .av-table th.av-table__header--sortable.av-table__cell--compact { padding: 0; }
 .av-table__sort { display: flex; align-items: center; gap: 0.375rem; width: 100%; min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem 1rem; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; text-transform: inherit; cursor: pointer; }
 .av-table__cell--compact .av-table__sort { justify-content: flex-start; padding-inline: 0.375rem; }
@@ -407,6 +407,13 @@
 .av-table__sort:hover .av-table__sort-indicator, .av-table__sort:focus-visible .av-table__sort-indicator,
 .av-table th[data-sort-direction] .av-table__sort-indicator { opacity: 1; }
 .av-table__sort-priority { margin-left: -0.25rem; color: var(--av-color-brand); font-size: var(--av-text-xs); font-weight: 700; }
+/* Keep a centered label on the same axis as its values, including during multi-sort. */
+.av-table [data-align="center"] { text-align: center; }
+.av-table [data-align="center"] .av-table__sort { position: relative; justify-content: center; padding-inline: 1.5rem; }
+.av-table [data-align="center"] .av-table__sort-indicator { position: absolute; right: .3rem; }
+.av-table [data-align="center"] .av-table__sort-priority { position: absolute; left: .35rem; margin: 0; }
+.av-table [data-align="right"] { text-align: right; }
+.av-table [data-align="right"] .av-table__sort { justify-content: flex-end; flex-direction: row-reverse; }
 .av-data-table__footer { display: flex; flex-wrap: nowrap; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-top: 1px solid var(--av-color-border); background: var(--av-color-canvas); }
 .av-data-table__rows { display: flex; flex: 0 0 auto; align-items: center; gap: 0.375rem; }
 .av-data-table__footer > .av-pagination { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }

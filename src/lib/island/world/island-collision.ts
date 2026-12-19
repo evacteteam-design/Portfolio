@@ -97,3 +97,18 @@ export function wallBlocksView(side: CottageSide, camera: THREE.Vector3, target:
   sightline.direction.subVectors(target, camera).normalize();
   return sightline.intersectBox(bounds, hit) !== null && camera.distanceToSquared(hit) <= camera.distanceToSquared(target);
 }
+
+// Check the finite camera-to-traveller segment so trees behind the cottage stay in view.
+export function treeBlocksInterior(
+  camera: THREE.Vector3, player: THREE.Vector3, x: number, z: number, height: number, hidden: boolean,
+) {
+  const dx = camera.x - player.x, dz = camera.z - player.z;
+  const lengthSq = dx * dx + dz * dz;
+  if (lengthSq < .001) return false;
+  const fraction = Math.min(1, ((x - player.x) * dx + (z - player.z) * dz) / lengthSq);
+  if (fraction <= 0) return false;
+  const y = THREE.MathUtils.lerp(player.y + 1.35, camera.y, fraction);
+  if (y > height + (hidden ? 1.4 : 1)) return false;
+  const radius = height * .4 + (hidden ? .65 : .25);
+  return (player.x + dx * fraction - x) ** 2 + (player.z + dz * fraction - z) ** 2 < radius ** 2;
+}

@@ -2,10 +2,67 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   BLACK_HOLE, CREATURES, FIELD_GRID, GROUP_POSITIONS, GROUP_SIZE, RINGED_PLANET, SKILL_STARS, WORLD,
-  chartRadius, clampView, eyepieceView, lensRadius, toScreen, toWorld, viewOnGroup, zoomAt,
+  atlasFlight, chartRadius, clampView, constellationLinks, easeView, fitTarget, eyepieceView, lensRadius, toScreen, toWorld, viewOnGroup, zoomAt,
 } from "./sky";
 import { SKILL_GROUPS } from "./skills";
 import { zodiacMotion } from "@/components/island/telescope/zodiac-motion";
+
+test("the finder frames each zodiac and all skill stars on wide and narrow screens", () => {
+  assert.equal(new Set(CREATURES.map(c => c.glyph)).size, 12);
+  for (const [w, h] of [[338, 602], [1010, 675]]) {
+    const r = lensRadius(w, h);
+    for (const c of CREATURES) {
+      assert.ok(c.counterpart);
+      const v = fitTarget(c.name, w, h);
+      assert.deepEqual(toScreen(v,w,h,c.x,c.y,c.depth), { x: w / 2, y: h / 2 });
+      assert.ok(c.width * .78 * v.zoom < 2 * r);
+    }
+    for (const star of SKILL_STARS) {
+      const v = fitTarget(star.group.id,w,h);
+      const p = toScreen(v,w,h,star.x,star.y);
+      assert.ok(Math.hypot(p.x - w / 2, p.y - h / 2) < r - 14);
+    }
+  }
+});
+
+test("long telescope moves widen, then resolve to the exact target at any frame rate", () => {
+  const start = fitTarget("aries", 1150, 812), end = fitTarget("scorpio", 1150, 812);
+  assert.deepEqual(atlasFlight(start,end,0), start);
+  assert.ok(atlasFlight(start,end,.5).zoom < Math.min(start.zoom,end.zoom));
+  for (const fps of [30,60,120]) {
+    let prev = start;
+    for (let i = 1; i <= fps; i++) {
+      const next = atlasFlight(start,end,i/fps);
+      assert.ok(next.x >= prev.x && next.y >= prev.y);
+      prev = next;
+    }
+    assert.deepEqual(prev,end);
+  }
+});
+
+test("damped zoom holds a pointer anchor at every intermediate scale", () => {
+  const start = fitTarget("research", 840, 620);
+  const args = [576, 204, 840, 620] as const;
+  const goal = zoomAt(start, 1.82, ...args);
+  const before = toWorld(start, 840, 620, 576, 204);
+  for (const t of [.01, .25, .55, .98, 1]) {
+    const p = toScreen(easeView(start, goal, t), 840, 620, before.x, before.y);
+    assert.ok(Math.hypot(p.x - 576, p.y - 204) < 1e-6);
+  }
+});
+
+test("both views can trace every skill once from the central star", () => {
+  for (const group of SKILL_GROUPS) {
+    const stars = SKILL_STARS.filter(s => s.group === group);
+    const visited = new Set([stars[0]]);
+    for (const { from, to } of constellationLinks(stars)) {
+      assert.ok(visited.has(from));
+      assert.ok(!visited.has(to));
+      visited.add(to);
+    }
+    assert.equal(visited.size, stars.length);
+  }
+});
 
 test("every zodiac has its own articulated motion rather than translating the entire image", () => {
   const signatures = new Set<string>();

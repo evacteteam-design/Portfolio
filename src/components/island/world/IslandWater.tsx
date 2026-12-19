@@ -1,9 +1,9 @@
 ﻿"use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { SEABED_LEVEL, WATER_LEVEL, islandHeight } from "@/lib/island/world/island-layout";
+import { MOORED_BOAT, SEABED_LEVEL, WATER_LEVEL, islandHeight } from "@/lib/island/world/island-layout";
 import { night } from "@/lib/island/world/night";
 
 const EXTENT = 100;
@@ -78,9 +78,9 @@ const fragmentShader = /* glsl */ `
     float depth = max(${WATER_LEVEL.toFixed(2)} - terrain, 0.0);
     float k = 1.0 - exp(-depth * 1.15);
 
-    vec3 shallow = vec3(0.38, 0.82, 0.72);
-    vec3 mid = vec3(0.07, 0.59, 0.76);
-    vec3 deep = vec3(0.025, 0.24, 0.58);
+    vec3 shallow = vec3(0.21, 0.86, 0.66);
+    vec3 mid = vec3(0.012, 0.48, 0.61);
+    vec3 deep = vec3(0.008, 0.15, 0.43);
     vec3 color = mix(shallow, mid, smoothstep(0.0, 0.5, k));
     color = mix(color, deep, smoothstep(0.42, 1.0, k));
 
@@ -91,7 +91,7 @@ const fragmentShader = /* glsl */ `
     float nz = fbm(w + vec2(0.0, 0.06) + vec2(t * 0.05, t * 0.03)) - n0;
     vec3 N = normalize(vec3(-nx * 9.0, 1.0, -nz * 9.0));
     vec3 V = normalize(cameraPosition - vWorld);
-    vec3 L = normalize(vec3(0.5, 0.8, 0.4));
+    vec3 L = normalize(vec3(-.79, 1., .56));
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
     color = mix(color, vec3(0.70, 0.86, 0.98), fres * 0.6);
 
@@ -100,7 +100,11 @@ const fragmentShader = /* glsl */ `
 
     float spec = pow(max(dot(N, normalize(L + V)), 0.0), 260.0) * 1.7;
     float glint = pow(vn(vXZ * 3.6 + vec2(t * 0.6, t * 0.4)), 14.0) * 1.3;
-    color += (spec + glint) * vec3(1.0, 0.98, 0.9);
+    float range = distance(cameraPosition.xz, vXZ);
+    float fine = 1. - smoothstep(14., 65., range);
+    color += (spec + glint) * vec3(1.0, 0.98, 0.9) * fine;
+    // Integrate distant ripples into the horizon instead of sparkling at subpixel scale.
+    color = mix(mix(deep, vec3(.18,.55,.78), pow(1.-V.y, 3.)), color, .19 + .81 * fine);
 
     // Foam follows the real shoreline: a lapping swash plus a second, fainter wave line further out.
     float swash = 0.07 + 0.06 * sin(t * 0.9 + vXZ.x * 0.2 + vXZ.y * 0.17);
@@ -121,19 +125,83 @@ const fragmentShader = /* glsl */ `
       + .055 * drift * cos(dot(vXZ, drift) * 1.36 - t * .58);
     vec3 moonNormal = normalize(vec3(slope.x, 1., slope.y));
     float moonFacing = pow(1.0 - max(dot(moonNormal, V), 0.0), 3.0);
-    float moonGlint = pow(max(dot(moonNormal, normalize(L + V)), 0.0), 64.0);
-    vec3 moonWater = mix(vec3(.045,.20,.24), vec3(.012,.065,.16), k)
-      + moonFacing * vec3(.055,.10,.16) + moonGlint * vec3(.13,.19,.27);
-    moonWater = mix(moonWater, vec3(.28,.42,.49), foam * .46);
+    vec2 toMoon = normalize(vec2(.155,1.));
+    vec2 sight = -V.xz / max(.001,length(V.xz));
+    float lane = exp(-abs(dot(sight,vec2(toMoon.y,-toMoon.x)) + slope.x*.36 + nx*.36) * 21.) * max(0.,dot(sight,toMoon));
+    float ribbons = vn(vXZ * vec2(.85,3.8) + vec2(.11,.51)*t + slope * 1.3);
+    float glitter = smoothstep(.55,.91,ribbons + nz*.7);
+    vec3 moonWater = mix(vec3(.012,.20,.21), vec3(.003,.022,.081), k)
+      + moonFacing * vec3(.025,.044,.105) + (lane * (.14 + glitter * 1.5)) * vec3(.42,.79,1.)
+      + (1. - k) * lightWeb * vec3(.01,.15,.15) + glitter * fine * vec3(.007,.027,.041);
+    // Break broad swells into smaller cross-waves and pick up the violet sky.
+    vec2 waveUV = vXZ * vec2(2.1, 5.6) + 1.7 * vec2(nz, nx);
+    float ripple = vn(waveUV + vec2(-.48,.73) * t + n0 * 3.);
+    float facets = (ripple - .5) * fine * smoothstep(.02,.25,depth);
+    moonWater *= vec3(.61,.59,.82) * (1. + .65 * facets + .38 * (n0 - .5));
+    moonWater += vec3(.15,.076,.14) * pow(moonFacing, 1.6) * (.2 + .8 * ribbons);
+    moonWater += .42 * vec3(.15,.43,.55) * smoothstep(.74,.99,ripple * .55 + ribbons * .6) * fine;
+    moonWater += foam * vec3(.085,.52,.53) * (.35 + .65 * ribbons + .46 * ripple);
+    moonWater += vec3(.002,.072,.12) * exp(-depth * 4.);
+    // Distorted warm streaks below the two end lanterns, masked by viewing direction.
+    vec2 lantern = vec2(abs(vXZ.x)-1.28 + slope.x * .7 + nx * .85, vXZ.y - 29.2);
+    float streak = exp(-abs(lantern.x)*2.8 - abs(lantern.y)*.5);
+    moonWater += streak * (.12 + 2.1 * glitter) * vec3(.98,.42,.09);
     color = mix(color, moonWater, night);
     float haze = smoothstep(80.0, 165.0, distance(cameraPosition.xz, vXZ));
-    color = mix(color, mix(vec3(0.54, 0.78, 0.88), vec3(.08,.14,.25), night), haze);
-    alpha = mix(alpha, 1.0, haze);
+    color = mix(color, mix(vec3(0.54, 0.78, 0.88), vec3(.079,.092,.209), night), haze);
+    alpha = mix(alpha, 1.0, max(haze, night * .72 * smoothstep(.16,.89,depth)));
     gl_FragColor = vec4(color, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
+
+/** Only shade the small patch below the boat. The hull rotates independently
+ * of the wake, which follows the actual path of travel along the z axis. */
+export function BoatWake({ vessel, elapsed, reducedMotion }: {
+  vessel?: RefObject<THREE.Group | null>;
+  elapsed?: RefObject<number>;
+  reducedMotion: boolean;
+}) {
+  const mesh = useRef<THREE.Mesh>(null);
+  const uniforms = useMemo(() => ({ angle: { value: MOORED_BOAT.yaw - Math.PI / 2 }, speed: { value: 0 }, t: { value: 0 } }), []);
+  useFrame((_, dt) => {
+    if (!mesh.current) return;
+    if (!reducedMotion) uniforms.t.value += Math.min(.05, dt);
+    if (!vessel?.current || !elapsed) return;
+    const { position, rotation } = vessel.current;
+    mesh.current.position.set(position.x, WATER_LEVEL + .008, position.z + 1.75);
+    uniforms.angle.value = rotation.y;
+    uniforms.speed.value = reducedMotion ? 0 : Math.max(0, 1 - elapsed.current / 12);
+  });
+  return <mesh ref={mesh} position={[MOORED_BOAT.x, WATER_LEVEL + .008, MOORED_BOAT.z + 1.75]} rotation-x={-Math.PI / 2} renderOrder={3}>
+    <planeGeometry args={[7, 9]} />
+    <shaderMaterial transparent depthWrite={false} uniforms={uniforms}
+      vertexShader={`
+        varying vec2 p;
+        void main() {
+          p = vec2(position.x, 1.75 - position.y);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        }`}
+      fragmentShader={`
+        uniform float t, angle, speed;
+        varying vec2 p;
+        void main() {
+          float c = cos(angle), s = sin(angle);
+          vec2 hull = mat2(c,s,-s,c) * p;
+          float r = length(hull * vec2(1.23,.68));
+          float contact = .8 * exp(-r * r * .91);
+          float phase = .65 * sin(5. * p.x - 3. * t) + .5 * cos(6. * p.y - t);
+          float ripple = sin(r * 28. + phase - t * 3.) * .5 + .5;
+          float ring = exp(-abs(r - 1.04) * 4.3) * (.08 + .38 * ripple * ripple);
+          float edge = abs(p.x - .1067 * p.y) - .68 - p.y * .29;
+          float wake = exp(-abs(edge + phase * .055) * 7.) * smoothstep(-1.2,.4,p.y)
+            * (1. - smoothstep(.2,5.6,p.y)) * speed;
+          float foam = ring + wake * (.58 + phase * .31);
+          gl_FragColor = vec4(mix(vec3(.016,.052,.117),vec3(.62,.96,1.),smoothstep(0.,.42,foam)), max(contact,foam));
+        }`} />
+  </mesh>;
+}
 
 export function IslandWater({ reducedMotion }: { reducedMotion: boolean }) {
   const material = useRef<THREE.ShaderMaterial>(null);

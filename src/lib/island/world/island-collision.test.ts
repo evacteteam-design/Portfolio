@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { cameraDistanceBeforeWall, COTTAGE_SIDES, DOCK, resolveIslandMovement, wallBlocksView, WALK_LEVEL } from "./island-collision";
+import { cameraDistanceBeforeWall, COTTAGE_SIDES, DOCK, resolveIslandMovement, treeBlocksInterior, wallBlocksView, WALK_LEVEL } from "./island-collision";
 import { DECK_SEATING, PIER_APPROACH, PIER_ROCK, islandHeight } from "./island-layout";
 import { hotspotsFor, nearestHotspot } from "../house/house-layout";
 
@@ -93,6 +93,17 @@ test("the lawn rises smoothly to the doorway without an invisible ramp", () => {
   }
   assert.equal(position.y, 0.2);
   assert.ok(position.z < -2.8);
+});
+
+test("only foreground trees obstructing the telescope view are cut away", () => {
+  const player = new THREE.Vector3(6.7, .2, -5.6);
+  const palmAtWindow = (x: number, y: number, z: number) =>
+    treeBlocksInterior(new THREE.Vector3(x, y, z), player, 11.9, -5.8, 7.6, false);
+  assert.equal(palmAtWindow(18.8, 5.2, -5.5), true);
+  assert.equal(palmAtWindow(10.8, 5, -5.8), true, "camera in the canopy");
+  assert.equal(palmAtWindow(-5, 4, -6), false, "behind the traveller");
+  assert.equal(palmAtWindow(7, 5.5, 6), false, "to the side");
+  assert.equal(palmAtWindow(12, 13, -5.8), false, "above the crown");
 });
 
 test("the following camera stops before crossing a wall", () => {
