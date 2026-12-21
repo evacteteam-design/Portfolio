@@ -340,26 +340,24 @@ export default function HomePage() {
             <Reveal className={product.copy}>
               <h3 className="home-heading">Product Planner</h3>
               <p className="home-copy">
-                If customers keep calling about refunds, should you build a tracker?
-                I’d first ask what the bank can actually tell us once the money leaves our account.
+                I built Planner to help product owners and teams decide what to try first.
+                Bring a customer complaint, a slow handoff or a feature request that’s
+                still a little vague.
               </p>
               <p className="home-copy">
-                I designed and built Planner to help product owners make that call.
-                In the sample, turn off bank updates. See why a clearer receipt becomes
-                a better first step and how that changes the team’s work.
-              </p>
-              <p className="home-copy">
-                You can bring your own problem, draft a plan with AI or write it yourself.
-                Move work out of the first release, edit the screens and take the acceptance criteria into planning.
+                Talk it through, paste your notes or attach a document. Planner can
+                help you test a process change, work through a technical issue or
+                try an interactive prototype. You can edit the plan and share it
+                with your team.
               </p>
               <div className={product.links}>
-                <Link href="/planner#sample-brief">Try the sample plan <ArrowUpRight /></Link>
                 <Link href="/planner">Open Planner <ArrowUpRight /></Link>
+                <Link href="/planner#sample-brief">Try a sample plan <ArrowUpRight /></Link>
               </div>
             </Reveal>
             <Reveal delay={1} className={product.example}>
               <figure>
-                <blockquote>“You said you sent my refund. Why isn’t it in my account?”</blockquote>
+                <p>Sample prototype for tracking a refund</p>
                 <SampleScreens />
                 <figcaption>
                   <span>Find the order</span><span>Check progress</span><span>Report a delay</span>
@@ -372,16 +370,18 @@ export default function HomePage() {
             <Reveal className={product.copy}>
               <h3 className="home-heading">React design system</h3>
               <p className="home-copy">
-                I built the components I use on this site in React and TypeScript.
-                The table here is a small example. Try sorting by role, then search for a name.
+                I built a library of React and TypeScript components that teams
+                can use across products. A form field shows errors and handles
+                keyboard focus the same way on a sign-up page or in an internal tool.
               </p>
               <p className="home-copy">
-                The full table has 15 columns. I kept the ID visible as you scroll
-                sideways so you can always tell which record you’re looking at.
+                Try a component, copy the code and adapt it to your app. You can
+                change the colors, type and spacing in one place. I use the same
+                library here and in Planner’s interactive prototypes.
               </p>
               <div className={product.links}>
-                <Link href="/design-system#data-table">Try the full table <ArrowUpRight /></Link>
                 <Link href="/design-system">Explore the design system <ArrowUpRight /></Link>
+                <Link href="/design-system#data-table">Try the full table <ArrowUpRight /></Link>
               </div>
             </Reveal>
             <Reveal delay={1} className="av-root team-preview min-w-0">
@@ -401,13 +401,14 @@ export default function HomePage() {
             <Reveal className={product.copy}>
               <h3 className="home-heading">Drift</h3>
               <p className="home-copy">
-                Would you open a trip on its own page or keep it in the list?
-                I built an island game where you can try that decision and one
-                from Axiom CI. After each choice, I show you what I picked and why.
+                I turned a design review into a short island game. At each stop,
+                you see what someone is trying to do and choose between two designs.
+                Then I show you what I chose and why.
               </p>
               <p className="home-copy">
-                You can go straight to the first choice or sail in past the dolphins.
-                Look out for the ghost ship.
+                Try it with a teammate. Pick independently, then compare what each
+                of you noticed. If you disagree, what would you watch for in a
+                usability test to settle the question?
               </p>
               <div className={product.links}>
                 <Link href="/drift#decisions" prefetch={false}>Try the decisions <ArrowUpRight /></Link>

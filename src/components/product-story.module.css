@@ -36,7 +36,7 @@
   justify-self: center;
   color: var(--accent-dark);
 }
-.example blockquote {
+.example figure > p {
   margin: 0 auto .6rem;
   max-width: 32ch;
   text-wrap: balance;
