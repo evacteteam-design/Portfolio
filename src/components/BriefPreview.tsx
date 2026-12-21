@@ -80,17 +80,14 @@ export function SampleScreens() {
   );
 }
 
-export function BriefPreview({ onOpen, buttonRef }: {
-  onOpen: () => void;
-  buttonRef: React.Ref<HTMLButtonElement>;
-}) {
+export function BriefPreview({ onOpen }: { onOpen: React.MouseEventHandler<HTMLButtonElement> }) {
   return (
     <div className={styles.preview}>
       <div className={styles.drawing}><SampleScreens /></div>
       <h2>Tracking a refund</h2>
       <p>Would you still build a tracker if the bank couldn’t send updates? Change that assumption and see how the plan changes.</p>
-      <button ref={buttonRef} type="button" onClick={onOpen} className={styles.sampleLink}>
-        Explore the sample plan <ArrowRight size={18} aria-hidden="true" />
+      <button type="button" onClick={onOpen} className={styles.sampleLink}>
+        Try the refund example <ArrowRight size={18} aria-hidden="true" />
       </button>
     </div>
   );

@@ -28,7 +28,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   {
     key: "Permissions-Policy",
-    // Microphone stays limited to this origin for voice input on the UX Architect.
+    // Microphone stays limited to this origin for Planner dictation.
     value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
   },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
@@ -42,12 +42,18 @@ const nextConfig: NextConfig = {
   // Next 16.4+ otherwise writes an AGENTS.md into the repo on every `next dev`.
   agentRules: false,
   async redirects() {
-    return [{
-      source: "/:path*",
-      has: [{ type: "host", value: "akhilvanga.com" }],
-      destination: "https://www.akhilvanga.com/:path*",
-      permanent: true,
-    }];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "akhilvanga.com" }],
+        destination: "https://www.akhilvanga.com/:path*",
+        permanent: true,
+      },
+      { source: "/ux-architect", destination: "/planner", permanent: true },
+      { source: "/ai-lab", destination: "/planner", permanent: true },
+      { source: "/ai-lab/ai-ux-research-to-prd", destination: "/planner", permanent: true },
+      { source: "/ai-lab/figma-mcp-claude-design-system", destination: "/design-system", permanent: true },
+    ];
   },
   async headers() {
     return [

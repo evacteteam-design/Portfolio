@@ -19,7 +19,7 @@ test("story objects open panels; the lamp, firepit and stargazing seat act in th
 });
 
 test("panel links point at real pages on the site", () => {
-  const routes = new Set(["/ux-architect", "/design-system", "/work/ccs-trade-center", "/work/axiom-ci"]);
+  const routes = new Set(["/planner", "/design-system", "/work/ccs-trade-center", "/work/axiom-ci"]);
   for (const hotspot of HOTSPOTS) {
     if (hotspot.id === "lamp" || hotspot.id === "firepit" || hotspot.id === "pier-rock") continue;
     const panel = panelContent(hotspot.id);
@@ -29,7 +29,7 @@ test("panel links point at real pages on the site", () => {
       assert.deepEqual(links.map(link => link.href), ["/work/ccs-trade-center", "/work/axiom-ci"]);
     }
   }
-  assert.ok(existsSync("src/app/ux-architect/page.tsx") && existsSync("src/app/design-system/page.tsx") && existsSync("src/app/work/[slug]/page.tsx"));
+  assert.ok(existsSync("src/app/planner/page.tsx") && existsSync("src/app/design-system/page.tsx") && existsSync("src/app/work/[slug]/page.tsx"));
 });
 
 test("the nearest hotspot is chosen, and none far from every object", () => {

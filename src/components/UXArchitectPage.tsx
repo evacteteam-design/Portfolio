@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { isSavedPlan, PlanLibrary } from "./PlanLibrary";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
 import { BriefComposer, type BriefRequest } from "./BriefComposer";
@@ -25,7 +26,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
   const workspace = useRef<HTMLDivElement>(null);
-  const sampleButtonRef = useRef<HTMLButtonElement>(null);
+  const sampleTrigger = useRef<HTMLButtonElement | null>(null);
   const [updates, setUpdates] = useState(true);
   const [trial, setTrial] = useState(receiptTrial);
   const [draftKey, setDraftKey] = useState(0);
@@ -50,12 +51,13 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     const root = workspace.current;
     if (!root || previous === view) return;
     // Only switch focus when changing between composing and reading, never on tab changes.
-    const target = editing
-      ? error ? root.querySelector<HTMLElement>('[role="alert"]')
-        : previous === "sample" ? sampleButtonRef.current : root.querySelector("textarea")
-      : root.querySelector<HTMLElement>("#brief-title, [data-loading]");
+    const opener = previous === "sample" ? sampleTrigger.current : null;
+    const target = !editing ? root.querySelector<HTMLElement>("#brief-title, [data-loading]")
+      : error ? root.querySelector<HTMLElement>('[role="alert"]')
+      : opener?.isConnected ? opener : root.querySelector<HTMLElement>("#ux-idea");
+    if (previous === "sample") sampleTrigger.current = null;
     target?.focus({ preventScroll: true });
-    if (editing && target && error) {
+    if (editing && target && (error || previous === "sample")) {
       target.scrollIntoView({ block: "nearest", behavior: "instant" });
     } else {
       window.scrollTo({ top: 0, behavior: "instant" });
@@ -109,7 +111,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     }
   }
 
-  function loadSample() {
+  function loadSample(event: React.MouseEvent<HTMLButtonElement>) {
+    sampleTrigger.current = event.currentTarget;
     setError(null);
     setView("sample");
   }
@@ -132,16 +135,26 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
 
   return (
     <div className="av-root min-h-screen bg-[var(--av-color-surface)]" id="start-brief">
-      <div className={styles.masthead}>
+      <header className={styles.masthead}>
         <div className={pageFrame}>
           <div className={styles.bar}>
             <h1>Product <em>Planner</em></h1>
             {view !== "loading" && <PlanLibrary data={editing ? null : brief}
               drafts={result && view !== "result" ? [result, ...drafts] : drafts} onOpen={openPlan} />}
           </div>
-          {editing && <p>Describe a problem. Get one change to try, another option and a way to test it.</p>}
+          <div className={styles.pitch} hidden={!editing}>
+            <p className={styles.promise}>From a business problem to a product plan.</p>
+            <p>
+              Planner turns customer feedback and meeting notes into an editable plan.
+              Product owners, founders and teams can weigh trade-offs, decide what to build first
+              and agree on how to measure success.{" "}
+              <button type="button" className={styles.sampleAction} onClick={loadSample}>
+                Explore a sample plan <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            </p>
+          </div>
         </div>
-      </div>
+      </header>
       <div className={`${pageFrame} ${styles.workspace}`} ref={workspace}>
         {/* Preserve the draft and platform while reading, including after a failed retry. */}
         <div className={styles.composer} hidden={!editing}>
@@ -157,7 +170,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
             openSample={loadSample}
             onReturn={result ? () => setView("result") : undefined}
           />
-          <BriefPreview onOpen={loadSample} buttonRef={sampleButtonRef} />
+          <BriefPreview onOpen={loadSample} />
         </div>
         {view === "loading" && (
           <div className={`@container/brief ${styles.loading}`} data-loading="" tabIndex={-1}>

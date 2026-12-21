@@ -59,7 +59,7 @@ export function panelContent(id: PanelId, project?: string): PanelContent {
         title: "Product Planner",
         intro: "Should a store build a refund tracker if the bank can’t say where the money is? Change that assumption in the sample to see how it affects the first release.",
         items: [topic("ux-architect"), topic("mcp-figma")],
-        links: [{ label: "Open Planner", href: "/ux-architect" }],
+        links: [{ label: "Open Planner", href: "/planner" }],
       };
     case "workbench":
       return {

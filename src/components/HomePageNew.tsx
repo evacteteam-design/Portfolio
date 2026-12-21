@@ -353,8 +353,8 @@ export default function HomePage() {
                 Move work out of the first release, edit the screens and take the acceptance criteria into planning.
               </p>
               <div className={product.links}>
-                <Link href="/ux-architect#sample-brief">Try the sample plan <ArrowUpRight /></Link>
-                <Link href="/ux-architect#start-brief">Open Planner <ArrowUpRight /></Link>
+                <Link href="/planner#sample-brief">Try the sample plan <ArrowUpRight /></Link>
+                <Link href="/planner">Open Planner <ArrowUpRight /></Link>
               </div>
             </Reveal>
             <Reveal delay={1} className={product.example}>

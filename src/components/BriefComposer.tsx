@@ -37,7 +37,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   visitorLimit: number;
   error: BriefIssue | null;
   clearError: () => void;
-  openSample: () => void;
+  openSample: React.MouseEventHandler<HTMLButtonElement>;
   onReturn?: () => void;
 }) {
   const [idea, setIdea] = useState(initialProblem);

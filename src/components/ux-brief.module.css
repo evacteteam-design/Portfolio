@@ -1,5 +1,5 @@
 .masthead {
-  padding: 6.2rem 0 2rem;
+  padding: 5.5rem 0 1.75rem;
   color: white;
   background: radial-gradient(ellipse at 85% 140%, #155584, transparent 68%), var(--black);
 }
@@ -7,7 +7,35 @@
 .bar { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: space-between; }
 .bar h1 { font-size: clamp(2.1rem, 4vw, 3.75rem); font-weight: 400; letter-spacing: -.035em; line-height: 1.12; }
 .bar h1 em { color: #90d5ff; }
-.bar + p { max-width: 72ch; color: #dfedfa; font-size: clamp(1rem, 1.25vw, 1.25rem); margin-top: .6rem; }
+.pitch {
+  margin-top: .75rem;
+  color: #dfedfa;
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pitch p { max-width: 88ch; }
+.pitch .promise {
+  margin-bottom: .45rem;
+  color: white;
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.sampleAction {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 1.65rem;
+  cursor: pointer;
+  font-weight: 600;
+  color: white;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.sampleAction:hover { color: #90d5ff; }
+.sampleAction:focus-visible { outline: 2px solid #90d5ff; outline-offset: 3px; }
 .more { margin-bottom: .95rem; }
 .more summary, .policy button { cursor: pointer; color: var(--av-color-brand); font-weight: 600; }
 .more summary { display: inline-flex; align-items: center; gap: .6rem; min-height: 44px; }
@@ -24,6 +52,9 @@
   .bar { gap: .2rem .65rem; }
   .bar h1 { font-size: 1.95rem; }
 }
+@media (max-width: 23rem) {
+  .bar h1 { font-size: 1.7rem; }
+}
 .workspace { scroll-margin-top: 4rem; }
 .composer {
   display: grid;
@@ -31,7 +62,7 @@
   gap: 2rem;
   max-width: 96rem;
   margin-inline: auto;
-  padding-block: clamp(1.75rem, 4.5vw, 5rem);
+  padding-block: clamp(1.75rem, 3vw, 3rem) clamp(1.75rem, 4.5vw, 5rem);
 }
 .composer[hidden] { display: none; }
 .form {

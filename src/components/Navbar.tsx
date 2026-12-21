@@ -60,7 +60,7 @@ export function Navbar() {
     { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
     { label: "Design System", href: "/design-system" },
-    { label: "Planner", href: "/ux-architect" },
+    { label: "Planner", href: "/planner" },
     { label: "Drift", href: "/drift" },
     { label: "Contact", href: "/#contact" },
   ];

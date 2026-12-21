@@ -206,7 +206,7 @@ export function Arrival() {
               <div className={ui.row}>
                 <a
                   className={ui.read}
-                  href="/ux-architect#start-brief"
+                  href="/planner"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
