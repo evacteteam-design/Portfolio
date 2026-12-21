@@ -15,7 +15,15 @@ Open [the portfolio](http://127.0.0.1:3000) or [play Drift](http://127.0.0.1:300
 
 ## Product Planner
 
-[Open Planner](http://127.0.0.1:3000/planner) to talk through a problem, type a question, paste a support conversation or attach documents. The overview shows the recommendation, first priorities and a next step. Switch tabs to review scope, the user journey, screens or a process trial, and delivery checks. Context is optional. The [sample](http://127.0.0.1:3000/planner#sample-brief) compares a refund tracker with a receipt trial. The sample and built-in suggestions work without an API key. The built-in guide covers four common examples and offers a general discovery exercise for other problems.
+Planner can ask one clarifying question, offer a short answer, outline technical checks or produce an editable plan. A process trial has no screens. An existing-product change and a new product can include interactive screens. Use **Add more detail → What would help most?** to change the approach. Choose **I’m not sure** for a first step that works without more context.
+
+The browser and server check for common sensitive patterns and some clear routing cases. These checks can miss information or flag safe examples. Review and anonymize all text before submitting it. The API sends remaining requests as structured data and restricts output to the appropriate response formats. An AI follow-up uses a separate request. Local stops and the built-in guide use no generation allowance.
+
+In the sample, switch between refund tracking, laptop requests and studio booking. **Experience** compares the current and proposed steps, including who takes over. **Wireframes** runs the task with design system components. Try an unavailable choice, change an approval, or simulate a failed action and retry. These interactions use temporary, in-memory examples and never place orders or contact external systems.
+
+The response describes screens with a fixed set of block types, input controls and example records. The reader chooses the React components and handles navigation locally. JSON keeps the editable example definitions. Inputs typed into the running simulation stay out of the saved plan and exports. Older plans still open and can be enhanced with **Edit screen**.
+
+[Open Planner](http://127.0.0.1:3000/planner) to talk through a problem, type a question, paste a support conversation or attach documents. The overview shows the recommendation, first priorities and a next step. Switch tabs to review scope, the user journey, screens or a process trial, and delivery checks. Context is optional. The [sample](http://127.0.0.1:3000/planner#sample-brief) compares a refund tracker with a receipt trial. The sample and built-in suggestions work without an API key. The built-in guide covers four common workflows and a small set of questions. For unfamiliar problems it offers a discovery exercise or an editable starting point.
 
 Voice input uses the browser’s speech service when available. Large pastes appear as editable notes. The browser extracts text from searchable PDFs, DOCX, XLSX, PPTX, plain text, Markdown, CSV, JSON, VTT and SRT files. Review the text before submitting. The reader accepts files up to 20 MiB each and skips images. Keep copies of the originals. Plan exports contain the resulting plan, not a copy of the attachments.
 

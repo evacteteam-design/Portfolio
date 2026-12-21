@@ -1,0 +1,107 @@
+.workspace { --secondary: #3e5b74; color: var(--av-color-ink); overflow-wrap: anywhere; }
+.toolbar, .actions, .title, .ctas, .sequence, .sequence button, .filters, .issue, .notes summary {
+  display: flex; gap: .55rem; align-items: center;
+}
+.toolbar, .title, .notes summary { justify-content: space-between; }
+.toolbar, .actions, .ctas, .filters { flex-wrap: wrap; }
+.actions { gap: .35rem 1.15rem; }
+.toolbar h3 { font-size: clamp(1.38rem, 2vw, 1.65rem); font-weight: 600; letter-spacing: -.022em; }
+.notice { color: var(--secondary); line-height: 1.5; margin: .3rem 0 1.3rem; }
+.layout { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(16rem, 1fr); gap: var(--gap); align-items: start; }
+.main { min-width: 0; }
+.actions > button { min-height: 2.75rem; }
+.sequence { margin-bottom: 1rem; gap: .4rem 1rem; flex-wrap: wrap; }
+.sequence button {
+  min-height: 2.65rem; text-align: left; max-width: 100%; cursor: pointer; color: var(--secondary);
+  font-weight: 500; line-height: 1.3; padding-right: .4rem;
+}
+.sequence button[aria-current], .sequence button:hover { color: var(--av-color-brand-hover); }
+.sequence button span {
+  display: inline-grid; place-items: center; border-radius: 50%; background: #e0ecf7;
+  width: 1.85rem; height: 1.85rem; font-variant-numeric: tabular-nums; flex: none; font-size: .95rem;
+}
+.sequence button[aria-current] { font-weight: 600; }
+.sequence button[aria-current] span { background: var(--av-color-brand); color: white; }
+.compact { display: none; margin-bottom: 1rem; }
+.device {
+  --pad: clamp(1rem, 2.1vw, 1.75rem);
+  scroll-margin-top: calc(var(--nav) + var(--tab-height) + 1rem);
+  background: white; border: 1px solid var(--line); border-radius: 1.15rem;
+  box-shadow: 0 10px 26px -12px #0f355222; min-width: 0;
+  container-type: inline-size;
+}
+.device:focus { outline: none; }
+.sequence button:focus-visible, .record:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 3px; }
+.title { background: #072f50; color: white; padding: 1rem var(--pad); border-radius: 1.08rem 1.08rem 0 0; }
+.title span { flex: none; color: #cde6fb; font-variant-numeric: tabular-nums; }
+.title h4, .done h4 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; }
+.device form, .done { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.3rem; padding: var(--pad); }
+.device h5 { font-weight: 600; margin-bottom: .45rem; }
+.device p { color: var(--secondary); line-height: 1.5; }
+.device :global(.av-button), .device :global(.av-badge) { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+.device :global(.av-button) svg { flex: none; }
+.filters { gap: .5rem; }
+.rows { border-top: 1px solid #dbe6ef; }
+.record {
+  display: grid; width: 100%; grid-template-columns: minmax(0,1fr) auto; align-items: center; text-align: left;
+  gap: .35rem .75rem; border-bottom: 1px solid #dbe6ef; padding: 1rem .45rem; line-height: 1.4;
+}
+button.record { cursor: pointer; grid-template-columns: auto minmax(0,1fr) auto; }
+button.record:hover { background: #f3f8fd; }
+button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 var(--av-color-brand); }
+.record strong { display: block; font-weight: 600; }
+.rowLabel > span { color: var(--secondary); display: block; font-size: .95rem; margin-top: .2rem; }
+.record :global(.av-badge) { justify-self: start; width: fit-content; max-width: min(30cqi, 13rem); }
+.tick { border: 1.5px solid #6e8faa; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: 50%; }
+[aria-pressed=true] > .tick { background: var(--av-color-brand); border-color: var(--av-color-brand); color: white; }
+.cards, .metrics { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.cards .record { border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; }
+.cards .record :global(.av-badge) { grid-column: 2; }
+.metrics dd { font-size: 1.5rem; font-weight: 600; }
+.summary { padding: .85rem 1rem; background: #f0f6fc; border-radius: .6rem; }
+.summary > div + div { margin-top: .5rem; }
+.summary dt { font-size: .92rem; color: var(--secondary); }
+.summary dd { font-weight: 600; }
+.chat { display: grid; gap: .6rem; }
+.chat button { justify-self: start; }
+.empty { padding-top: 1rem; }
+.device .issue { font-size: .95rem; margin-bottom: .7rem; color: #75430c; }
+.issue svg { flex: none; }
+.ctas { justify-content: space-between; }
+.ctas > :only-child { margin-left: auto; }
+.done { text-align: center; justify-items: center; gap: .8rem; }
+.done > svg { color: #08705d; }
+.done .summary { width: 100%; text-align: left; }
+.notes { font-size: 1rem; color: var(--secondary); line-height: 1.55; padding-top: .42rem; }
+.notes h4, .notes summary, .notes dt { font-weight: 600; color: var(--av-color-ink); }
+.notes h4 { font-size: 1.1rem; margin-bottom: .35rem; }
+.notes details { margin-block: 1.15rem; border-block: 1px solid var(--line); }
+.notes summary { cursor: pointer; list-style: none; padding-block: 1rem; color: var(--av-color-brand-hover); }
+.notes summary::-webkit-details-marker { display: none; }
+.notes details[open] summary svg { transform: rotate(90deg); }
+.notes dl div { margin-bottom: .9rem; }
+.recovery p { margin-bottom: .8rem; }
+@container (max-width: 30rem) {
+  .record, button.record { grid-template-columns: auto minmax(0, 1fr); }
+  .record:not(button) { grid-template-columns: minmax(0,1fr); }
+  .record :global(.av-badge) { grid-column: -2; max-width: 100%; }
+  .ctas > :only-child { width: 100%; }
+}
+@container brief (min-width: 54rem) {
+  .workspace[data-phone=true] .layout { grid-template-columns: minmax(0, 31rem) minmax(16rem, 1fr); max-width: 64rem; }
+  .workspace[data-phone=true] .device { max-width: 31rem; }
+  .workspace[data-phone=true] .notes { padding-top: 3.9rem; }
+}
+@container brief (max-width: 53.99rem) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .notes { padding: 0; }
+}
+@container brief (max-width: 38rem) {
+  .sequence { display: none; }
+  .compact { display: block; }
+  .actions { gap: .35rem .75rem; }
+  .actions > button { font-size: .92rem; }
+  .toolbar { gap: .25rem; }
+  .device { --pad: .95rem; }
+  .notice { margin-bottom: .9rem; font-size: .95rem; }
+}

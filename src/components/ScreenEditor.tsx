@@ -3,10 +3,58 @@ import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@akhil-vanga/design-system";
 import {
   UX_COUNTS, UX_TEXT_LIMITS, WIREFRAME_BLOCK_TYPES, isWireframeScreen,
-  type WireframeBlock, type WireframeBlockType, type WireframeScreen,
+  type PrototypeItem, type PrototypeControl, type WireframeBlock, type WireframeBlockType, type WireframeScreen,
 } from "@/types/ux-architect";
 import { starterScreen } from "@/lib/working-plan";
 import styles from "./brief-reader.module.css";
+
+const controls = {
+  form: { text: "Short text", note: "Long text", number: "Number", choice: "Dropdown", check: "Confirmation" },
+  rows: { pick: "Select one item", inspect: "Select and check eligibility on the next screen", read: "Read only" },
+};
+
+function ExampleEditor({ block, update }: { block: WireframeBlock; update: (change: Partial<WireframeBlock>) => void }) {
+  const { type, control, items = [] } = block;
+  const rows = ["list", "card-grid", "map", "media"].includes(type);
+  const options = type === "form" ? controls.form : rows ? controls.rows : null;
+  const selectable = rows && control !== "read";
+  const needsItems = rows || control === "choice" || ["chat", "metric", "chart"].includes(type);
+  function itemField(index: number, key: keyof PrototypeItem, title: string) {
+    return <label>{title}<input required={key === "label" || (type === "chart" && key === "detail")}
+      type={type === "chart" && key === "detail" ? "number" : "text"} min={0} step="any"
+      value={items[index][key]} maxLength={UX_TEXT_LIMITS.example[key]}
+      onChange={event => update({ items: items.map((item, j) => j === index ? { ...item, [key]: event.target.value } : item) })} /></label>;
+  }
+  return <>
+    {options && <label>Interaction<select value={control && control in options ? control : rows ? "pick" : "text"}
+      onChange={event => {
+        const next = event.target.value as PrototypeControl;
+        update({ control: next, required: next !== "read" && !!block.required,
+          items: rows || next === "choice" ? items : [] });
+      }}>
+      {Object.entries(options).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+    </select></label>}
+    {(type === "form" || type === "calendar" || selectable) &&
+      <label className={styles.required}><input type="checkbox" checked={!!block.required}
+        onChange={event => update({ required: event.target.checked })} />Required to continue</label>}
+    {needsItems && <>
+      {items.map((_, index) => <fieldset key={index}>
+        <div><strong>Example {index + 1}</strong>
+          <button type="button" aria-label={"Remove example " + (index + 1)}
+            onClick={() => update({ items: items.filter((_, i) => i !== index) })}><Trash2 size={16} /></button>
+        </div>
+        {itemField(index, "label", "Example label")}
+        {itemField(index, "detail", type === "chart" ? "Value" : "Detail")}
+        {(rows || control === "choice") && itemField(index, "status", "Status")}
+        {(selectable || control === "choice") && itemField(index, "blockedReason", "Reason to block this option (leave blank to allow)")}
+      </fieldset>)}
+      {items.length < UX_COUNTS.examples && <button type="button" className={styles.editLink} onClick={() =>
+        update({ items: [...items, { label: "", detail: "", status: "", blockedReason: "" }] })}>
+        <Plus size={16} /> Add example
+      </button>}
+    </>}
+  </>;
+}
 
 export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
   screen?: WireframeScreen;
@@ -50,6 +98,12 @@ export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
         <form onSubmit={event => {
           event.preventDefault();
           const next = { ...draft, screenName: draft.screenName.trim() };
+          if (next.blocks.some(block => (block.control === "choice" || block.control === "pick" || block.control === "inspect" ||
+              (block.required && ["list", "card-grid", "media", "map"].includes(block.type))) &&
+              !block.items?.some(item => !item.blockedReason.trim()))) {
+            setError("Give every selection at least one available example.");
+            return;
+          }
           if (!isWireframeScreen(next)) {
             setError("Give each field a value before saving.");
             return;
@@ -72,6 +126,8 @@ export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
             onChange={event => setDraft({ ...draft, purpose: event.target.value })} /></label>
           <label>How can they recover if something goes wrong?<textarea required rows={2} value={draft.recovery} maxLength={limits.recovery}
             onChange={event => setDraft({ ...draft, recovery: event.target.value })} /></label>
+          <label>Confirmation if this is the last screen<input value={draft.confirmation ?? ""} maxLength={UX_TEXT_LIMITS.confirmation}
+            onChange={event => setDraft({ ...draft, confirmation: event.target.value || undefined })} /></label>
           {draft.blocks.map((block, i) => (
             <fieldset key={i} aria-label={"Block " + (i + 1)}>
               <div>
@@ -81,13 +137,16 @@ export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
                 <button type="button" aria-label={"Remove block " + (i + 1)} disabled={draft.blocks.length <= UX_COUNTS.minBlocks}
                   onClick={() => blocks(draft.blocks.filter((_, index) => index !== i))}><Trash2 size={17} /></button>
               </div>
-              <label>Block type<select value={block.type} onChange={event => update(i, { type: event.target.value as WireframeBlockType })}>
+              <label>Block type<select value={block.type} onChange={event => update(i, {
+                type: event.target.value as WireframeBlockType, items: [], control: "auto", required: false,
+              })}>
                 {WIREFRAME_BLOCK_TYPES.map(type => <option key={type} value={type}>{type === "cta" ? "Action button" : type.replace("-", " ")}</option>)}
               </select></label>
               <label>Label<input required value={block.label} maxLength={UX_TEXT_LIMITS.block.label}
                 onChange={event => update(i, { label: event.target.value })} /></label>
               <label>Design note<textarea required rows={2} value={block.annotation} maxLength={UX_TEXT_LIMITS.block.annotation}
                 onChange={event => update(i, { annotation: event.target.value })} /></label>
+              <ExampleEditor block={block} update={change => update(i, change)} />
             </fieldset>
           ))}
           {draft.blocks.length < UX_COUNTS.maxBlocks &&

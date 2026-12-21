@@ -118,13 +118,22 @@ export function PlanEditor({ data, onChange, section }: PlanProps & { section: s
         {field("Tech comfort", p.techComfort, value => { p.techComfort = value; }, limits.persona.techComfort)}
       </>)}
       {group("Journey stage", plan.journey, 2, count.journeyStages, () => ({
-        stageName: "", userAction: "", emotionalState: "", friction: "", uxOpportunity: "",
+        stageName: "", actor: "", userAction: "", friction: "", uxOpportunity: "", handoff: "",
       }), stage => <>
         {field("Stage name", stage.stageName, value => { stage.stageName = value; }, limits.journeyStage.stageName)}
-        {field("Action", stage.userAction, value => { stage.userAction = value; }, limits.journeyStage.userAction)}
-        {field("Feeling", stage.emotionalState, value => { stage.emotionalState = value; }, limits.journeyStage.emotionalState)}
-        {field("Friction", stage.friction, value => { stage.friction = value; }, limits.journeyStage.friction)}
-        {field("Opportunity", stage.uxOpportunity, value => { stage.uxOpportunity = value; }, limits.journeyStage.uxOpportunity)}
+        {field("Who handles this step?", stage.actor ?? plan.personas[0].archetype, value => {
+          stage.actor = value;
+          stage.handoff ??= "";
+        }, limits.journeyStage.actor)}
+        {field("What happens today?", stage.userAction, value => { stage.userAction = value; }, limits.journeyStage.userAction)}
+        {field("What gets in the way?", stage.friction, value => { stage.friction = value; }, limits.journeyStage.friction)}
+        {field("Proposed change", stage.uxOpportunity, value => { stage.uxOpportunity = value; }, limits.journeyStage.uxOpportunity)}
+        {stage.handoff !== undefined || stage.actor !== undefined
+          ? field("Who takes over or how does it end?", stage.handoff ?? "", value => { stage.handoff = value; }, limits.journeyStage.handoff)
+          : <button type="button" className={styles.editLink} onClick={() => change(() => {
+            stage.actor = plan.personas[0].archetype;
+            stage.handoff = "";
+          })}>Add handoff</button>}
       </>)}
     </>;
   }

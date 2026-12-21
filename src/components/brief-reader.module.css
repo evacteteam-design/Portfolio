@@ -1,5 +1,5 @@
 .shortLabel { display: none; }
-.screenBar { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: .35rem; color: var(--av-color-muted); }
+
 .reader {
   --line: #c5d7e7;
   --nav: 4rem;
@@ -138,15 +138,28 @@
 .steps li + li, .story + .story { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 .steps li > span, .stage > span { color: var(--av-color-brand); font-weight: 600; font-variant-numeric: tabular-nums; flex: none; }
 .story h5 { color: var(--av-color-ink); font-weight: 500; font-size: 1.08em; line-height: 1.4; margin-bottom: .65rem; }
-.journey { width: 100%; table-layout: fixed; margin-top: 1.5rem; text-align: left; }
-.journey tr { border-bottom: 1px solid var(--line); }
-.journey td, .journey th { padding: 1rem 1.5rem 1rem 0; vertical-align: top; font-weight: 400; }
-.journey td:last-child, .journey th:last-child { padding-right: 0; }
-.journey thead th { background: #e7f1fb; padding-block: .6rem; font-weight: 600; color: #254b6a; }
-.journey thead th:first-child { padding-left: .75rem; }
-.journey strong { font-weight: 600; color: var(--av-color-ink); }
-.journey td strong { display: none; }
-.stage p { margin-top: .18rem; }
+.journeyTools, .journeyEnd { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
+.journeyTools { margin-bottom: 1.35rem; }
+.goal { max-width: 64ch; flex: 1 1 25rem; }
+.journeyEnd { color: #38566f; padding-top: 1.3rem; }
+.journeyEnd p { flex: 1 1 28rem; max-width: 76ch; }
+.journeyEnd strong { display: block; color: var(--av-color-ink); font-weight: 600; }
+.journey > li { display: grid; grid-template-columns: minmax(0, .7fr) repeat(2,minmax(0,1fr)); gap: var(--gap); padding: 1.35rem 0; border-top: 1px solid var(--line); }
+.journey > li:last-child { border-bottom: 1px solid var(--line); }
+.journey[data-view]:not([data-view=compare]) > li { grid-template-columns: minmax(0, .7fr) minmax(0,2fr); }
+.journey > li > div { max-width: 68ch; }
+.journey h4, .journey h5 { font-weight: 600; color: var(--av-color-ink); margin-bottom: .25rem; }
+.journey h4 { font-size: 1.1em; line-height: 1.35; }
+.journey h5 { font-size: .94em; }
+.stage p, .friction { color: var(--av-color-muted); }
+.journey .friction, .journey .handoff { margin-top: .5rem; }
+.journey li > div:last-child:has(.handoff) h5, .handoff { color: #096457; }
+.handoff { display: flex; gap: .4rem; align-items: flex-start; }
+.handoff svg { margin-top: .25em; flex: none; }
+.modes { display: flex; padding: .2rem; background: #dce9f5; border-radius: .63rem; max-width: 100%; }
+.modes button { cursor: pointer; color: #324f69; min-height: 2.5rem; flex: 1 0 auto; white-space: nowrap; padding-inline: clamp(.45rem, 2vw, 1rem); font-weight: 600; border-radius: .45rem; }
+.modes button[aria-pressed=true] { background: #fff; color: var(--av-color-brand-hover); box-shadow: 0 1px 4px #00234722; }
+.modes button:focus-visible { outline: 2px solid var(--av-color-brand); }
 .person summary, .testPlan summary {
   display: flex;
   justify-content: space-between;
@@ -171,27 +184,13 @@
   .priorities { grid-row: auto; grid-column: auto; }
   .overview { grid-template-rows: auto; }
   .split > :last-child, .priorities, .rationale { border: 0; border-top: 1px solid var(--line); padding: 1.2rem 0 0; }
-  .journey thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .journey, .journey tbody, .journey tr, .journey th, .journey td { display: block; }
-  .journey tr { border-top: 1px solid var(--line); border-bottom: none; padding-block: 1rem; }
-  .journey th, .journey td { padding: 0; }
-  .journey td { margin-top: .6rem; }
-  .journey td strong { display: inline; margin-right: .45rem; }
-  .stage { gap: .5rem; }
-  .stage strong, .stage p { display: inline; }
-  .stage p { margin-left: .6rem; }
+  .journey > li, .journey[data-view]:not([data-view=compare]) > li { grid-template-columns: 1fr; gap: .9rem; }
+  .stage { gap: .6rem; }
+  .modes { font-size: .94rem; }
+  .journeyEnd { gap: .6rem; }
 }
 @media (max-width: 40rem) {
   .rationale > div { display: block; }
-}
-.screenLayout { display: grid; align-content: start; gap: 1.25rem; min-width: 0; overflow-wrap: anywhere; }
-@container brief (min-width: 56rem) {
-  .gallery[data-mobile=true] > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
-  .gallery[data-mobile=true] .screenLayout { grid-row: span 2; grid-template-rows: subgrid; }
-}
-@container brief (min-width: 72rem) {
-  .gallery > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
-  .gallery .screenLayout { grid-row: span 2; grid-template-rows: subgrid; }
 }
 @media (hover: hover) {
   .tools button:hover, .tabBar button:hover { color: #084777; }
@@ -241,9 +240,11 @@
   .tabBar svg { width: 1rem; height: 1rem; }
 }
 @media (max-width: 22rem) {
+  .sectionTitle { flex-wrap: wrap; }
   .tools { column-gap: .5rem; }
   .tools button { font-size: .86rem; }
 }
+.examples { display: grid; gap: .5rem; min-width: 0; align-self: start; }
 .constraint, .library, .library > button, .savedRow, .editLink, .dialog header,
 .dialog fieldset > div, .dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .constraint { color: #314d67; font-weight: 500; }
@@ -289,7 +290,9 @@
 .dialog p, .savedRow span { color: var(--av-color-muted); }
 .dialog [role=alert] { color: var(--av-color-danger); flex-basis: 100%; }
 .dialog label { display: block; font-weight: 600; margin-block: .85rem; }
-.dialog input:not([hidden]), .dialog textarea, .dialog select {
+.dialog label.required { display: flex; gap: .5rem; align-items: center; }
+.dialog label.required input { width: 1.15rem; height: 1.15rem; accent-color: var(--av-color-brand); }
+.dialog input:not([hidden]):not([type=checkbox]), .dialog textarea, .dialog select {
   display: block; width: 100%; min-height: 44px;
   padding: .6rem .8rem; border: 1px solid #aac0d6; border-radius: .5rem;
   background: #f8fbff; color: var(--av-color-ink); font: inherit; font-weight: 400; margin-top: .3rem;

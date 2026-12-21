@@ -91,7 +91,7 @@
 .problem p { color: var(--av-color-muted); margin-top: .25rem; }
 .form button:focus-visible, .sampleLink:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 3px; }
 .editor:has([aria-invalid=true]) { border-color: var(--av-color-danger); }
-.form h2, .preview h2 {
+.form h2, .preview h2, .reply h2 {
   font-size: clamp(1.75rem, 2.7vw, 2.65rem);
   letter-spacing: -.032em;
   line-height: 1.12;
@@ -242,6 +242,30 @@
 }
 .questions input::placeholder, .questions textarea::placeholder { color: #61788e; }
 .policy { margin-top: .8rem; text-wrap: wrap; }
+.reply {
+  min-width: 0;
+  width: 100%;
+  max-width: 42rem;
+  justify-self: center;
+  align-self: start;
+  display: grid;
+  gap: 1rem;
+  line-height: 1.6;
+  border-top: 1px solid var(--av-color-border);
+  padding-block: 1.5rem .5rem;
+  scroll-margin-block: 6rem 1rem;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.reply h2 { font-size: clamp(1.6rem, 2.3vw, 2.15rem); }
+.reply p { color: var(--av-color-muted); }
+.reply .next { color: var(--av-color-ink); font-weight: 500; }
+.reply ul { list-style: disc; padding-inline-start: 1.2rem; }
+.reply li + li { margin-top: .75rem; }
+.reply li::marker { color: var(--av-color-brand); }
+.replyActions { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.replyActions:last-child { border-top: 1px solid var(--av-color-border); padding-top: .4rem; }
+.replyActions .sampleLink { margin: 0; }
 .preview {
   align-content: center;
   border-top: 1px solid var(--av-color-border);
@@ -278,6 +302,7 @@
 }
 @media (min-width: 60rem) {
   .composer { grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr); gap: clamp(2.5rem, 6vw, 7rem); }
+  .reply { border: none; padding-top: .35rem; }
   .preview { border: none; padding: 0; align-self: start; margin-top: .4rem; }
   @media (min-height: 46rem) { .preview { position: sticky; top: 5rem; } }
 }

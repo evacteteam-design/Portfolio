@@ -1,11 +1,12 @@
+import { assessIntake, isDirection, isFollowUp } from "@/lib/planner-intake";
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   buildUXSystemPrompt,
   buildUXUserPrompt,
   isUXPlatform,
-  normalizeUXArchitecture,
-  uxArchitectureSchema,
+  plannerResponseSchema,
+  readPlannerResponse,
 } from "@/lib/ux-architect";
 import {
   consumeDailyBudget,
@@ -15,7 +16,6 @@ import {
 } from "@/lib/ux-architect-limits";
 import {
   isRecord,
-  isUXArchitectureResponse,
   isPlanContext,
   isPlanMaterials,
   MAX_PLAN_BYTES as MAX_BODY_BYTES,
@@ -271,6 +271,8 @@ export async function POST(request: NextRequest) {
     ("materials" in body && !isPlanMaterials(body.materials)) ||
     (!body.idea.trim() && !("materials" in body && isPlanMaterials(body.materials) && body.materials.length > 0)) ||
     ("platform" in body && body.platform !== "Recommend" && !isUXPlatform(body.platform)) ||
+    ("direction" in body && !isDirection(body.direction)) ||
+    ("followUp" in body && !isFollowUp(body.followUp)) ||
     ("context" in body && !isPlanContext(body.context)) ||
     ("turnstileToken" in body &&
       (typeof body.turnstileToken !== "string" ||
@@ -281,6 +283,15 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
+
+  const context = "context" in body && isPlanContext(body.context) ? body.context : {};
+  const materials = "materials" in body && isPlanMaterials(body.materials) ? body.materials : [];
+  const followUp = "followUp" in body && isFollowUp(body.followUp) ? body.followUp : undefined;
+  const { direction, reply } = assessIntake({
+    idea: body.idea, context, materials, followUp,
+    direction: "direction" in body && isDirection(body.direction) ? body.direction : "auto",
+  });
+  if (reply) return NextResponse.json({ reply });
 
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) {
@@ -364,12 +375,8 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify({
         model,
-        instructions: buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend"),
-        input: buildUXUserPrompt(
-          body.idea.trim(),
-          "context" in body && isPlanContext(body.context) ? body.context : {},
-          "materials" in body && isPlanMaterials(body.materials) ? body.materials : [],
-        ),
+        instructions: buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp),
+        input: buildUXUserPrompt(body.idea.trim(), context, materials, followUp),
         max_output_tokens: MAX_OUTPUT_TOKENS,
         reasoning: { effort: "medium" },
         // Each brief is returned once and never retrieved later, so don't keep it as application state.
@@ -380,7 +387,7 @@ export async function POST(request: NextRequest) {
             type: "json_schema",
             name: "ux_architecture",
             strict: true,
-            schema: uxArchitectureSchema,
+            schema: plannerResponseSchema(direction, !!followUp),
           },
         },
       }),
@@ -495,12 +502,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = normalizeUXArchitecture(parseJson(output.text));
-  if (!isUXArchitectureResponse(result)) {
+  const raw = parseJson(output.text);
+  const result = readPlannerResponse(raw, direction, !!followUp);
+  if (!result) {
     console.error("UX Architect: OpenAI's brief failed validation.", {
       model,
       requestId,
-      shape: describeBriefShape(result),
+      shape: describeBriefShape(isRecord(raw) ? raw.reply : raw),
     });
     return NextResponse.json(
       { error: "The AI service returned an incomplete brief. Please try again." },
@@ -508,5 +516,5 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json({ result });
+  return NextResponse.json(result);
 }

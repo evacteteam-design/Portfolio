@@ -1,5 +1,9 @@
 import type { UXArchitectureResponse } from "@/types/ux-architect";
 
+export function example(label: string, detail = "", status = "", blockedReason = "") {
+  return { label, detail, status, blockedReason };
+}
+
 export const sampleBrief: UXArchitectureResponse = {
   projectTitle: "Tracking a refund",
   platform: "Mobile app",
@@ -59,42 +63,51 @@ export const sampleBrief: UXArchitectureResponse = {
     },
   ],
   journey: [
-    { stageName: "Find the return", userAction: "Opens the order from a receipt.", emotionalState: "Unsure", friction: "Several purchases look alike.", uxOpportunity: "Show the returned item and date together." },
-    { stageName: "Read the update", userAction: "Checks whether the money has been sent.", emotionalState: "Cautious", friction: "A completed return can look like a completed payment.", uxOpportunity: "Separate the return date from the date the refund was sent." },
-    { stageName: "Decide whether to wait", userAction: "Compares the expected date with today.", emotionalState: "Concerned", friction: "A missing estimate leaves the customer guessing.", uxOpportunity: "Explain what’s known and when to check again." },
-    { stageName: "Report a delay", userAction: "Requests help with an overdue refund.", emotionalState: "Looking for reassurance", friction: "Repeating the order history wastes time.", uxOpportunity: "Include the order reference and confirm receipt." },
+    { stageName: "Find the return", actor: "Customer", userAction: "Looks through receipts for the item they sent back.", friction: "Two orders look alike. Opening the wrong one sends them back to their inbox.", uxOpportunity: "Match the item and amount on the receipt to a return in the order list.", handoff: "The selected order follows the customer into the refund details." },
+    { stageName: "Check the payment", actor: "Customer", userAction: "Checks the bank account after the store marks the return complete.", friction: "The receipt confirms the store got the item. It says nothing about the payment.", uxOpportunity: "Compare the last bank update with the expected arrival date.", handoff: "If the date has passed or is missing, the customer can ask for help." },
+    { stageName: "Report a delay", actor: "Customer", userAction: "Calls support and explains the return from the beginning.", friction: "The agent has to ask for details the customer already entered.", uxOpportunity: "Review the order and last known status, add a note if needed and send them together.", handoff: "Support receives the reference and context in a single case." },
+    { stageName: "Follow up", actor: "Support specialist", userAction: "Searches the order record while the caller waits.", friction: "If the customer calls back, the next agent repeats the search.", uxOpportunity: "Use the linked order to investigate and reply in the same case.", handoff: "The customer has a case number to use if the payment is still missing." },
   ],
   wireframes: [
     {
       screenName: "Find the order",
-      purpose: "Recognize the right purchase and open its refund.",
-      recovery: "If the receipt link has expired, offer sign-in and show recent returns.",
+      purpose: "Check the trail shoes first. Then go back and try the overdue jacket. When can you report a delay?",
+      recovery: "A refund still within the bank’s estimate stays visible. Explain when to check back before offering a delay report.",
+      confirmation: "Order selected.",
       blocks: [
-        { type: "header", label: "My orders", annotation: "Keep returns with the customer’s order history." },
-        { type: "tabs", label: "All orders · Returns", annotation: "Narrow the list to recent returns." },
-        { type: "list", label: "Returned items", annotation: "Show item, order reference and date together." },
-        { type: "cta", label: "Track refund", annotation: "Open the refund for the selected order." },
+        { type: "header", label: "My returns", annotation: "Keep returns with the customer’s order history." },
+        { type: "tabs", label: "Refund status", annotation: "Filter by what needs attention." },
+        { type: "list", label: "Choose a return", control: "inspect", required: true, annotation: "Show the last verified update so customers can decide whether to wait.", items: [
+          example("Canvas jacket", "Order 1048 · $84 · Bank estimate passed 2 days ago", "Overdue"),
+          example("Trail shoes", "Order 1032 · $120 · Expected tomorrow", "On time", "The bank expects this refund tomorrow. Check back then or choose another return to report a delay."),
+          example("Reading lamp", "Order 1017 · $46 · No bank estimate yet", "No estimate"),
+        ] },
+        { type: "cta", label: "Check refund", annotation: "Carry the selected return into the payment details." },
       ],
     },
     {
       screenName: "Check progress",
-      purpose: "See the latest confirmed status and decide whether to wait.",
+      purpose: "Check which events are confirmed before you contact support.",
       recovery: "If the bank has no estimate, show the last confirmed event and a contact option.",
+      confirmation: "Return details attached.",
       blocks: [
         { type: "header", label: "Refund details", annotation: "Keep the order reference visible." },
-        { type: "hero", label: "Refund sent to your bank", annotation: "Explain where the money is and show the estimated date when known." },
-        { type: "list", label: "Refund history", annotation: "Show each confirmed milestone with its timestamp." },
-        { type: "cta", label: "Report a delay", annotation: "Offer help when the expected date has passed." },
+        { type: "list", label: "Payment history", control: "read", annotation: "Separate the store’s actions from the bank’s confirmation.", items: [
+          example("Return accepted", "May 6, 9:20 am", "Store"),
+          example("Payment sent to bank", "May 7, 2:05 pm", "Store"),
+          example("Deposit unconfirmed", "Last checked May 14, 8:00 am", "Bank"),
+        ] },
+        { type: "cta", label: "Report a delay", annotation: "Offer help without starting a new search." },
       ],
     },
     {
       screenName: "Report a delay",
-      purpose: "Get help without re-entering the order details.",
+      purpose: "Send the order details with a note. Turn on the simulated error to try sending again.",
       recovery: "If sending fails, keep the note and let the customer retry without creating a second case.",
+      confirmation: "Support received your report. Your case number is RF-204.",
       blocks: [
         { type: "header", label: "Refund support", annotation: "Show which order the report concerns." },
-        { type: "list", label: "Details we’ll send", annotation: "Review the latest status and reference." },
-        { type: "form", label: "Anything else?", annotation: "Allow an optional note without requesting bank details." },
+        { type: "form", label: "Anything else?", control: "note", annotation: "Allow an optional note without requesting bank details." },
         { type: "cta", label: "Send to support", annotation: "Confirm receipt and show the case number." },
       ],
     },
@@ -170,9 +183,9 @@ export const receiptTrial: UXArchitectureResponse = {
   },
   personas: sampleBrief.personas,
   journey: [
-    { stageName: "Read the receipt", userAction: "Checks what the store confirmed.", emotionalState: "Uncertain", friction: "A return can sound like a completed payment.", uxOpportunity: "Name the exact event in the first line." },
-    { stageName: "Know when to act", userAction: "Looks for the next step.", emotionalState: "Cautious", friction: "There’s no verified bank date.", uxOpportunity: "Give a point to check back without promising payment." },
-    { stageName: "Ask for help", userAction: "Replies to the receipt if the refund is still missing.", emotionalState: "Concerned", friction: "Starting over slows the inquiry.", uxOpportunity: "Keep the order reference in the reply." },
+    { stageName: "Read the receipt", actor: "Customer", userAction: "Checks the confirmation email for a payment date.", friction: "A return can sound like a completed payment.", uxOpportunity: "Read exactly what the store has confirmed in the first line.", handoff: "The customer can tell whether the store has received the item." },
+    { stageName: "Know when to act", actor: "Customer", userAction: "Looks at the bank balance and wonders when to call.", friction: "Nobody can confirm the bank’s deposit date.", uxOpportunity: "Use the email’s review date to decide when to reply.", handoff: "A reply carries the order number back to support." },
+    { stageName: "Resolve a delay", actor: "Support specialist", userAction: "Asks the caller to repeat the purchase details.", friction: "Missing order references delay the investigation.", uxOpportunity: "Check the reference in the reply and escalate if the review date has passed.", handoff: "The customer receives a case reference and a time for the next update." },
   ],
   wireframes: [],
   delivery: {

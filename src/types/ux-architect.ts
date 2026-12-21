@@ -26,7 +26,10 @@ export interface UserPersona {
 export interface JourneyStage {
   stageName: string;
   userAction: string;
-  emotionalState: string;
+  // Older plans only recorded an assumed feeling. Keep them importable.
+  emotionalState?: string;
+  actor?: string;
+  handoff?: string;
   friction: string;
   uxOpportunity: string;
 }
@@ -50,16 +53,30 @@ export const WIREFRAME_BLOCK_TYPES = [
 
 export type WireframeBlockType = (typeof WIREFRAME_BLOCK_TYPES)[number];
 
+export const PROTOTYPE_CONTROLS = ["auto", "read", "pick", "inspect", "text", "note", "choice", "check", "number"] as const;
+export type PrototypeControl = typeof PROTOTYPE_CONTROLS[number];
+
+export interface PrototypeItem {
+  label: string;
+  detail: string;
+  status: string;
+  blockedReason: string;
+}
+
 export interface WireframeBlock {
   type: WireframeBlockType;
   label: string;
   annotation: string;
+  control?: PrototypeControl;
+  required?: boolean;
+  items?: PrototypeItem[];
 }
 
 export interface WireframeScreen {
   screenName: string;
   purpose: string;
   recovery: string;
+  confirmation?: string;
   blocks: WireframeBlock[];
 }
 
@@ -123,9 +140,11 @@ export const UX_TEXT_LIMITS: {
   validation: Record<keyof ValidationPlan, number>;
   adviceStep: Record<keyof AdviceStep, number>;
   persona: Record<keyof UserPersona, number>;
-  journeyStage: Record<keyof JourneyStage, number>;
-  screen: Record<Exclude<keyof WireframeScreen, "blocks">, number>;
-  block: Record<Exclude<keyof WireframeBlock, "type">, number>;
+  journeyStage: Record<Exclude<keyof JourneyStage, "emotionalState">, number>;
+  screen: Record<"screenName" | "purpose" | "recovery", number>;
+  block: Record<"label" | "annotation", number>;
+  example: Record<keyof PrototypeItem, number>;
+  confirmation: number;
 } = {
   decision: { problem: 500, objective: 200, alternative: 240, tradeoff: 260 },
   statement: 240,
@@ -144,12 +163,15 @@ export const UX_TEXT_LIMITS: {
   journeyStage: {
     stageName: 80,
     userAction: 200,
-    emotionalState: 120,
+    actor: 80,
+    handoff: 160,
     friction: 200,
     uxOpportunity: 200,
   },
   screen: { screenName: 80, purpose: 200, recovery: 220 },
   block: { label: 80, annotation: 160 },
+  example: { label: 64, detail: 100, status: 36, blockedReason: 120 },
+  confirmation: 160,
 };
 
 export const UX_COUNTS = {
@@ -161,6 +183,7 @@ export const UX_COUNTS = {
   screens: 3,
   minBlocks: 3,
   maxBlocks: 6,
+  examples: 5,
 } as const;
 
 const wireframeBlockTypeSet: ReadonlySet<string> = new Set(WIREFRAME_BLOCK_TYPES);
@@ -209,14 +232,31 @@ function isPersona(value: unknown): value is UserPersona {
 }
 
 function isJourneyStage(value: unknown): value is JourneyStage {
-  return isRecord(value) && hasTextFields(value, UX_TEXT_LIMITS.journeyStage);
+  const { actor, handoff, ...common } = UX_TEXT_LIMITS.journeyStage;
+  return isRecord(value) && hasTextFields(value, common)
+    && (value.emotionalState === undefined || isBoundedString(value.emotionalState, 120))
+    && (value.actor === undefined && value.handoff === undefined
+      ? value.emotionalState !== undefined
+      : hasTextFields(value, { actor, handoff }));
+}
+
+function isPrototypeItem(value: unknown): value is PrototypeItem {
+  return isRecord(value) && isBoundedString(value.label, UX_TEXT_LIMITS.example.label)
+    && Object.entries(UX_TEXT_LIMITS.example).every(([key, limit]) => {
+      const field = value[key];
+      return typeof field === "string" && field.length <= limit;
+    });
 }
 
 function isWireframeBlock(value: unknown): value is WireframeBlock {
   return (
     isRecord(value) &&
     isWireframeBlockType(value.type) &&
-    hasTextFields(value, UX_TEXT_LIMITS.block)
+    hasTextFields(value, UX_TEXT_LIMITS.block) &&
+    (value.control === undefined || PROTOTYPE_CONTROLS.some(c => c === value.control)) &&
+    (value.required === undefined || typeof value.required === "boolean") &&
+    (value.items === undefined || (Array.isArray(value.items) &&
+      value.items.length <= UX_COUNTS.examples && value.items.every(isPrototypeItem)))
   );
 }
 
@@ -224,6 +264,7 @@ export function isWireframeScreen(value: unknown): value is WireframeScreen {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.screen) &&
+    (value.confirmation === undefined || isBoundedString(value.confirmation, UX_TEXT_LIMITS.confirmation)) &&
     Array.isArray(value.blocks) &&
     value.blocks.length >= UX_COUNTS.minBlocks &&
     value.blocks.length <= UX_COUNTS.maxBlocks &&

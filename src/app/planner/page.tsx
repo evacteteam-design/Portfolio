@@ -3,10 +3,10 @@ import { createPageMetadata, SITE_URL } from "@/lib/seo";
 import { getVisitorLimit } from "@/lib/ux-architect-limits";
 
 const path = "/planner";
-const description = "Turn customer feedback and meeting notes into an editable product plan. Compare options, choose what to build first and decide how to measure success.";
+const description = "Bring a product question or team notes. Get a short answer, test a process change or explore an interactive prototype and an editable plan.";
 
 export const metadata = createPageMetadata({
-  title: "Product Planner – Decide what to build first",
+  title: "Product Planner – Decide what to try first",
   description,
   path,
 });

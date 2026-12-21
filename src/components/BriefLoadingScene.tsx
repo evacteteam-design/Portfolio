@@ -300,8 +300,8 @@ function Decorations() {
   );
 }
 
-const STATUS = "Building your product plan. This usually takes under a minute.";
-const STATUS_LONG = "Still building your product plan. Detailed plans can take a little longer.";
+const STATUS = "Working through your question. This usually takes under a minute.";
+const STATUS_LONG = "Still working through your question. Detailed plans can take a little longer.";
 
 /** Playful loading state: the three deliverables get sketched by an imaginary design crew. */
 export function BriefLoadingScene({ run }: { run: number }) {
@@ -360,7 +360,7 @@ export function BriefLoadingScene({ run }: { run: number }) {
       </div>
 
       <div aria-hidden="true" className="grid justify-items-center gap-2">
-        <p className="font-semibold text-[var(--av-color-ink)]">Building your product plan…</p>
+        <p className="font-semibold text-[var(--av-color-ink)]">Working through your question…</p>
         {reduced ? (
           <p className="max-w-md text-sm text-[var(--av-color-muted)]">
             Comparing options and outlining a first release.

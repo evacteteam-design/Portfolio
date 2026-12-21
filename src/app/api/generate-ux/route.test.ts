@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { NextRequest } from "next/server";
 import { isUXArchitectureResponse, MAX_PLAN_BYTES } from "@/types/ux-architect";
-import { uxArchitectureSchema } from "@/lib/ux-architect";
+import { plannerResponseSchema } from "@/lib/ux-architect";
+import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
+import { sampleBrief, receiptTrial } from "@/lib/sample-brief";
 import { consumeDailyBudget, consumeVisitorLimit, visitorGroup } from "@/lib/ux-architect-limits";
 import { POST } from "./route";
 
@@ -170,6 +172,12 @@ function brief() {
 }
 
 function completedOutput(value: unknown) {
+  const plan = value as Record<string, unknown>;
+  if (plan && typeof plan === "object" && !("reply" in plan)) {
+    const { platform, wireframes, ...fields } = plan;
+    value = { reply: platform === "No new software" ? { kind: "process", ...fields }
+      : { kind: "improve", platform, wireframes, ...fields } };
+  }
   return {
     status: "completed",
     output: [
@@ -214,8 +222,35 @@ test("uses the documented OpenAI model and renders Responses API output as a val
     type: "json_schema",
     name: "ux_architecture",
     strict: true,
-    schema: uxArchitectureSchema,
+    schema: plannerResponseSchema(),
   });
+});
+
+test("the structured provider response keeps task controls and role handoffs through the route", async () => {
+  const plans = [laptopPlan, bookingPlan, sampleBrief, receiptTrial];
+  let index = 0;
+  mock.method(globalThis, "fetch", async () => {
+    const plan = plans[index++];
+    return Response.json(completedOutput({
+      ...plan, wireframes: plan.wireframes.map(screen => ({
+        ...screen, blocks: screen.blocks.map(block => ({ control: "auto", items: [], required: false, ...block })),
+      })),
+    }));
+  });
+  for (const plan of plans) {
+    const res = await POST(request({ fields: { idea: plan.decision.problem, platform: "Recommend" } }));
+    assert.equal(res.status, 200);
+    const { result } = await res.json();
+    assert.ok(isUXArchitectureResponse(result));
+    assert.deepEqual(result.journey, plan.journey);
+    assert.equal(result.wireframes.length, plan.wireframes.length);
+    result.wireframes.forEach((screen, i) => screen.blocks.forEach((block, j) => {
+      const original = plan.wireframes[i].blocks[j];
+      assert.deepEqual(block.items, original.items ?? []);
+      assert.equal(block.control, original.control ?? "auto");
+      assert.equal(block.required, original.required ?? false);
+    }));
+  }
 });
 
 test("rejects malformed context locally and submits valid answers in a single request", async () => {
@@ -845,5 +880,65 @@ test("only answers localhost on the dev server, which doesn't apply the usage ca
 
   for (const host of ["localhost:3000", "127.0.0.1:3000", "[::1]:3000", "LOCALHOST"]) {
     assert.equal((await POST(request({ headers: { host } }))).status, 200);
+  }
+});
+
+test("local stops use no provider calls, verification or daily allowance", async () => {
+  const provider = mock.method(globalThis, "fetch", async () => { throw Error("No network expected"); });
+  delete process.env.OPENAI_API_KEY;
+  for (const [idea, kind] of [
+    ["My kid is not listening. What do I do?", "outside"],
+    ["Nothing works", "question"],
+    ["Growth is down", "question"],
+    ["Build a portal. No software changes allowed.", "question"],
+    ["Notify person@example.org", "private"],
+  ]) {
+    const res = await POST(request({ fields: { idea } }));
+    assert.equal(res.status, 200);
+    const payload = await res.json();
+    assert.equal(payload.reply.kind, kind);
+    assert.ok(!("result" in payload));
+  }
+  assert.equal(provider.mock.callCount(), 0);
+});
+
+test("preserves context as data on follow-up and returns a short answer without a plan", async () => {
+  const reply = {
+    kind: "answer", title: "Compare like periods", answer: "The notes show a drop. They do not identify the cause.",
+    points: [{ title: "Check tracking", detail: "Check when the last tracking change went live." }],
+    next: "Compare new and returning customers separately.",
+  };
+  const provider = mock.method(globalThis, "fetch", async () => Response.json(completedOutput({ reply })));
+  const idea = "Why did our sales fall?";
+  const followUp = { question: "What changed?", answer: "Repeat sales dropped 20% last quarter" };
+  const res = await POST(request({ fields: { idea, followUp } }));
+  assert.deepEqual(await res.json(), { reply });
+  const body = JSON.parse(String(provider.mock.calls[0].arguments[1]?.body));
+  assert.deepEqual(body.text.format.schema, plannerResponseSchema("answer", true));
+  assert.ok(!JSON.stringify(body.text.format.schema).includes("wireframes"));
+  assert.deepEqual(JSON.parse(body.input.split("\n").at(-1)), { problem: idea, materials: [], followUp });
+  assert.ok(!body.instructions.includes(followUp.answer));
+});
+
+test("technical work accepts checks, excludes screens and rejects a full plan from the provider", async () => {
+  const reply = {
+    kind: "technical", title: "Avoid duplicate imports", answer: "Check the event identifier.",
+    points: [{ title: "Test", detail: "Replay the same event twice in staging." }, { title: "Risk", detail: "Keep distinct events separate." }],
+    next: "Ask the service owner to confirm the identifier is stable.",
+  };
+  let call = 0;
+  const provider = mock.method(globalThis, "fetch", async () =>
+    Response.json(completedOutput(call++ === 0 ? { reply } : brief())));
+  const fields = { idea: "Webhook retries duplicate an order. No UI." };
+  assert.deepEqual(await (await POST(request({ fields }))).json(), { reply });
+  const schema = JSON.parse(String(provider.mock.calls[0].arguments[1]?.body)).text.format.schema;
+  assert.deepEqual(schema, plannerResponseSchema("technical"));
+  assert.equal((await POST(request({ fields }))).status, 502);
+});
+
+test("invalid directions or incomplete follow-ups never reach generation", async () => {
+  for (const fields of [{ direction: "constructor" }, { direction: "other" },
+    { followUp: { answer: 234 } }, { followUp: { question: "What?", answer: "  " } }]) {
+    assert.equal((await POST(request({ fields }))).status, 400);
   }
 });

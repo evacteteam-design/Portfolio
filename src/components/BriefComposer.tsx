@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronDown, CircleAlert, Compass, Globe, LayoutDashboard, Mic, Smartphone, Square, Paperclip, X, FileText } from "lucide-react";
-import { Button } from "@akhil-vanga/design-system";
+import { Button, SelectField, TextArea } from "@akhil-vanga/design-system";
 import { TurnstileChallenge } from "@/components/TurnstileChallenge";
 import { useSpeechDictation } from "@/hooks/useSpeechDictation";
 import type { BriefIssue } from "@/lib/brief-presentation";
 import { UX_TEXT_LIMITS, CONTEXT_FIELDS, MAX_PLAN_BYTES, UX_PLATFORMS, type PlanContext, type PlatformPreference } from "@/types/ux-architect";
 import { isBulkPaste, planAccept, readPlanMaterial } from "@/lib/plan-materials";
+import { BriefPreview } from "./BriefPreview";
+import { assessIntake, directions, isDirection, offlineReply, type Direction, type FollowUp, type PlannerReply } from "@/lib/planner-intake";
 import { workingPlan } from "@/lib/working-plan";
 import { planQuestions, problemExamples } from "@/lib/plan-questions";
 import styles from "./ux-brief.module.css";
@@ -24,6 +26,8 @@ const previewOnly = verificationRequired && !siteKey;
 export interface BriefRequest {
   idea: string;
   platform: PlatformPreference;
+  direction: Direction;
+  followUp?: FollowUp;
   context: PlanContext;
   materials?: string[];
   turnstileToken?: string;
@@ -32,7 +36,7 @@ export interface BriefRequest {
 export function BriefComposer({ onGenerate, onManual, initialProblem, active, visitorLimit, error, clearError, openSample, onReturn }: {
   initialProblem: string;
   onManual: (plan: ReturnType<typeof workingPlan>) => void;
-  onGenerate: (request: BriefRequest) => void;
+  onGenerate: (request: BriefRequest) => Promise<PlannerReply | null | undefined>;
   active: boolean;
   visitorLimit: number;
   error: BriefIssue | null;
@@ -43,6 +47,14 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   const [idea, setIdea] = useState(initialProblem);
   const [platform, setPlatform] = useState<PlatformPreference>("Recommend");
 
+  const [direction, setDirection] = useState<Direction>("auto");
+  const [reply, setReply] = useState<PlannerReply | null>(null);
+  const [clarification, setClarification] = useState("");
+  const [followError, setFollowError] = useState("");
+  const details = useRef<HTMLDetailsElement>(null);
+  const response = useRef<HTMLElement>(null);
+  const asking = reply?.kind === "question";
+  const showPlatform = direction === "auto" || direction === "new" || direction === "improve";
   const [answers, setAnswers] = useState<PlanContext>({});
   const picker = useRef<HTMLInputElement>(null);
   const serial = useRef(0);
@@ -75,11 +87,35 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     if (voice.listening && input.current) input.current.scrollTop = input.current.scrollHeight;
   }, [voice.listening, idea]);
 
+  useEffect(() => {
+    if (!reply || !active || error) return;
+    response.current?.focus({ preventScroll: true });
+    response.current?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  }, [reply, active, error]);
+
+  function resetReply() {
+    setReply(null);
+    setClarification("");
+    setFollowError("");
+    clearError();
+    setFeedback("");
+  }
+
+  function reconsider() {
+    if (asking && clarification.trim()) setIdea([idea, clarification.trim()].filter(Boolean).join("\n\n"));
+    resetReply();
+    if (details.current) {
+      details.current.open = true;
+      const approach = details.current.querySelector<HTMLElement>("#planner-direction");
+      approach?.focus({ preventScroll: true });
+      approach?.scrollIntoView({ block: "center" });
+    }
+  }
+
   function attach(name: string, text: string) {
     const source = { id: ++serial.current, name, text };
     setSources(previous => [...previous, source]);
-    clearError();
-    setFeedback("");
+    resetReply();
   }
 
   async function addFiles(files: File[]) {
@@ -98,14 +134,8 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     setReading(false);
   }
 
-  function localDraft() {
-    setOwnPlan(true);
-    onManual(workingPlan(combined, collectAnswers(), platform, planName.trim(), change.trim()));
-  }
-
   function edit(text: string) {
-    clearError();
-    setFeedback("");
+    resetReply();
     setIdea(text);
     voice.cancel();
   }
@@ -119,29 +149,78 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     return context;
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!active || reading || voice.listening || (waiting && !manual)) return;
+  async function run(local: boolean, answer = clarification.trim()) {
+    if (!active || reading || voice.listening || (waiting && !local)) return;
     if (empty) {
       setFeedback("Tell us what’s happening, paste notes or attach a document.");
       input.current?.focus();
       return;
     }
-    if (manual) return localDraft();
-    const request: BriefRequest = {
-      idea: idea.trim(), platform, context: collectAnswers(),
-      ...(materials.length > 0 && { materials }),
-      ...(verificationRequired && { turnstileToken: token }),
-    };
-    if (new Blob([JSON.stringify(request)]).size > MAX_PLAN_BYTES) {
-      setFeedback("This is more than one AI request can hold. Your notes are intact. Split the material or remove an attachment before sending.");
+    if (asking && !answer) {
+      setFollowError("Add a detail or choose “I’m not sure.”");
+      response.current?.querySelector("textarea")?.focus();
       return;
     }
+    const follow = asking ? { question: reply.next, answer } : undefined;
+    const request: BriefRequest = {
+      idea: idea.trim(), platform: showPlatform ? platform : "Recommend", direction, context: collectAnswers(),
+      ...(follow && { followUp: follow }),
+      ...(materials.length > 0 && { materials }),
+      ...(!local && verificationRequired && { turnstileToken: token }),
+    };
+    clearError();
     setFeedback("");
-    onGenerate(request);
+    setFollowError("");
+    const assessment = assessIntake(request);
+    if (assessment.reply?.kind === "private" && asking) {
+      setFollowError(assessment.reply.answer + " " + assessment.reply.next);
+      response.current?.querySelector("textarea")?.focus();
+      return;
+    }
+    if (!local && new Blob([JSON.stringify(request)]).size > MAX_PLAN_BYTES) {
+      const message = "This is more than one AI request can hold. Your notes are intact. Split the material or remove an attachment before sending.";
+      if (asking) setFollowError(message);
+      else setFeedback(message);
+      return;
+    }
+    // Keep the clarification visible and editable on return from any result.
+    // Only the request currently in flight needs the separate question/answer pair.
+    function finish(value: PlannerReply | null) {
+      if (follow && follow.answer !== "I’m not sure") {
+        setIdea([idea, follow.answer].filter(Boolean).join("\n\n"));
+      }
+      setClarification("");
+      setReply(value);
+    }
+    if (assessment.reply) {
+      finish(assessment.reply);
+      return;
+    }
+    if (local) {
+      const suggestion = offlineReply(request, assessment.direction);
+      if (suggestion) {
+        finish(suggestion);
+        return;
+      }
+      const product = assessment.direction === "new" || assessment.direction === "improve";
+      const preference = assessment.direction === "process" ? "Recommend"
+        : product && platform === "Recommend" ? "Web SaaS" : platform;
+      const problem = [combined, follow?.answer].filter(Boolean).join("\n\n");
+      setOwnPlan(true);
+      finish(null);
+      onManual(workingPlan(problem, request.context, preference, planName.trim(), change.trim(), assessment.direction));
+      return;
+    }
+    const result = await onGenerate(request);
+    if (result !== undefined) finish(result);
   }
 
-  return (
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void run(manual);
+  }
+
+  return <>
     <form className={styles.form} onSubmit={submit} aria-labelledby="idea-title" noValidate>
       <div className={styles.introRow}>
         <h2 id="idea-title"><label htmlFor="ux-idea">What’s <em>going wrong?</em></label></h2>
@@ -179,15 +258,13 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
                 </button>
                 <button type="button" aria-label={"Remove " + source.name} onClick={() => {
                   setSources(previous => previous.filter(item => item.id !== source.id));
-                  setFeedback("");
-                  clearError();
+                  resetReply();
                 }}><X size={17} /></button>
               </div>
               {preview === source.id && <textarea rows={6} aria-label={"Text from " + source.name}
                 value={source.text} data-lenis-prevent="" onChange={event => {
                   const text = event.currentTarget.value;
-                  setFeedback("");
-                  clearError();
+                  resetReply();
                   setSources(previous => previous.map(item => item.id === source.id ? { ...item, text } : item));
                 }} />}
             </div>
@@ -232,8 +309,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
               aria-pressed={voice.listening}
               type="button"
               onClick={() => {
-                clearError();
-                setFeedback("");
+                resetReply();
                 if (voice.listening) voice.stop();
                 else voice.start(idea);
               }}
@@ -262,6 +338,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
         {problemExamples.map(preset => (
           <button type="button" key={preset.label} disabled={voice.listening}
             onClick={() => {
+              setDirection("auto");
               setAnswers({});
               setPlanName("");
               setChange("");
@@ -273,38 +350,44 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           </button>
         ))}
       </div>
-      <details className={styles.more}>
+      <details ref={details} className={styles.more}>
         <summary>Add more detail (optional) <ChevronDown size={17} aria-hidden="true" /></summary>
         <div className={styles.questions}>
+          <SelectField id="planner-direction" label="What would help most?" value={direction}
+            onChange={event => {
+              const value = event.target.value;
+              if (isDirection(value)) { resetReply(); setDirection(value); }
+            }}>
+            {Object.entries(directions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </SelectField>
           {CONTEXT_FIELDS.map(field => (
             <div key={field}>
               <label htmlFor={field}>{questions[field]}</label>
               <textarea rows={2} id={field} placeholder="I’m not sure yet"
                 value={answers[field] ?? ""}
                 onChange={event => {
-                  clearError();
-                  setFeedback("");
+                  resetReply();
                   setAnswers({ ...answers, [field]: event.currentTarget.value });
                 }} />
             </div>
           ))}
         </div>
-        {manual && <>
+        {manual && (showPlatform || direction === "process") && <>
           <div className={styles.questions}>
             <div>
               <label htmlFor="manual-name">Plan name</label>
               <input id="manual-name" value={planName} maxLength={UX_TEXT_LIMITS.brief.projectTitle}
-                placeholder="Leave blank for a suggested name" onChange={event => setPlanName(event.currentTarget.value)} />
+                placeholder="Leave blank for a suggested name" onChange={event => { resetReply(); setPlanName(event.currentTarget.value); }} />
             </div>
             <div>
               <label htmlFor="manual-change">What would you try first?</label>
               <textarea id="manual-change" value={change} rows={2} maxLength={UX_TEXT_LIMITS.adviceStep.detail}
-                placeholder="Describe a change you can test with a small group." onChange={event => setChange(event.currentTarget.value)} />
+                placeholder="Describe a change you can test with a small group." onChange={event => { resetReply(); setChange(event.currentTarget.value); }} />
             </div>
           </div>
         </>}
-        <fieldset className={styles.platform}>
-          <legend>{manual ? "What are you planning?" : "Preferred platform"}</legend>
+        {showPlatform && <fieldset className={styles.platform}>
+          <legend>Preferred platform if screens would help</legend>
           <div>
             {(["Recommend", ...UX_PLATFORMS] as const).map(option => {
               const { label, Icon } = platforms[option];
@@ -312,14 +395,14 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
                 <label key={option}>
                   <input type="radio" className="sr-only" name="platform" value={option}
                     checked={platform === option}
-                    onChange={() => { clearError(); setPlatform(option); setFeedback(""); }} />
+                    onChange={() => { resetReply(); setPlatform(option); }} />
                   <Icon size={18} aria-hidden="true" />
-                  {manual && option === "Recommend" ? "Process" : label}
+                  {option === "Recommend" ? "No preference" : label}
                 </label>
               );
             })}
           </div>
-        </fieldset>
+        </fieldset>}
       </details>
       {error && (
         <div className={styles.problem} role="alert" tabIndex={-1}>
@@ -327,25 +410,60 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           <div>
             <strong>{error.title}</strong>
             <p>{error.detail}</p>
-            <button type="button" disabled={reading || voice.listening} onClick={localDraft}>Show a built-in suggestion</button>
+            <button type="button" disabled={reading || voice.listening} onClick={() => { setOwnPlan(true); void run(true); }}>Show a built-in suggestion</button>
             <button type="button" onClick={openSample}>See an example <ArrowRight size={16} aria-hidden="true" /></button>
           </div>
         </div>
       )}
       {active && verificationRequired && !manual &&
         <TurnstileChallenge siteKey={siteKey} onToken={setToken} />}
-      <Button type="submit" size="lg" disabled={(!manual && waiting) || voice.listening || reading}>
+      {!reply && <Button type="submit" size="lg" disabled={(!manual && waiting) || voice.listening || reading}>
         {manual && change.trim() ? "Start my plan" : "Show me what to try first"} <ArrowRight size={18} aria-hidden="true" />
-      </Button>
+      </Button>}
       <p className={styles.policy}>
         {manual ? <>The built-in guide works in your browser. Dictation may use an online speech service.{!previewOnly && !paused && (
-          <> <button type="button" onClick={() => { clearError(); setOwnPlan(false); }}>Use AI instead</button></>
+          <> <button type="button" onClick={() => { resetReply(); setOwnPlan(false); }}>Use AI instead</button></>
         )}</> : (
           <>Your message and attached text go to OpenAI when you submit. Remove private information first.{verificationRequired && (
             <> Cloudflare checks requests. Limit of {visitorLimit} per network every 24 hours.</>
-          )} <button type="button" onClick={() => { clearError(); setOwnPlan(true); }}>Work without AI</button></>
+          )} <button type="button" onClick={() => { resetReply(); setOwnPlan(true); }}>Work without AI</button></>
         )}
       </p>
     </form>
-  );
+    {reply ? (
+      <section className={styles.reply} tabIndex={-1} ref={response} aria-labelledby="planner-reply">
+        <h2 id="planner-reply">{reply.title}</h2>
+        <p>{reply.answer}</p>
+        {reply.points.length > 0 && <ul>
+          {reply.points.map((point, i) => <li key={i}>
+            <strong>{point.title}</strong>
+            <p>{point.detail}</p>
+          </li>)}
+        </ul>}
+        {asking ? <>
+          <TextArea rows={3} label={reply.next} value={clarification}
+            error={followError} data-lenis-prevent=""
+            onChange={event => { clearError(); setFollowError(""); setClarification(event.target.value); }}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                void run(manual);
+              }
+            }} />
+          <div className={styles.replyActions}>
+            <Button type="button" disabled={waiting && !manual} onClick={() => void run(manual)}>Continue <ArrowRight size={17} aria-hidden="true" /></Button>
+            <button type="button" className={styles.sampleLink} onClick={() => void run(true, "I’m not sure")}>I’m not sure</button>
+          </div>
+        </> : <p className={styles.next}>{reply.next}</p>}
+        <div className={styles.replyActions}>
+          <button type="button" className={styles.sampleLink} onClick={() => {
+            resetReply();
+            input.current?.focus();
+          }}>Edit my question</button>
+          {reply.kind !== "private" && reply.kind !== "outside" &&
+            <button type="button" className={styles.sampleLink} onClick={reconsider}>Change approach</button>}
+        </div>
+      </section>
+    ) : <BriefPreview onOpen={openSample} />}
+  </>;
 }

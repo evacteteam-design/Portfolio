@@ -6,10 +6,11 @@ import { ArrowUpRight } from "lucide-react";
 import { isSavedPlan, PlanLibrary } from "./PlanLibrary";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
 import { BriefComposer, type BriefRequest } from "./BriefComposer";
-import { BriefPreview } from "./BriefPreview";
+import { isPlannerReply } from "@/lib/planner-intake";
 import { BriefReader } from "./BriefReader";
 import { briefIssue, type BriefIssue } from "@/lib/brief-presentation";
 import { receiptTrial, sampleBrief } from "@/lib/sample-brief";
+import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { isUXArchitectureResponse, type UXArchitectureResponse } from "@/types/ux-architect";
 import styles from "./ux-brief.module.css";
 
@@ -22,7 +23,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [view, setView] = useState<View>("editor");
   const [result, setResult] = useState<UXArchitectureResponse | null>(null);
   const [drafts, setDrafts] = useState<UXArchitectureResponse[]>([]);
-  const [sample, setSample] = useState(sampleBrief);
+  const [examples, setExamples] = useState([sampleBrief, laptopPlan, bookingPlan]);
+  const [example, setExample] = useState(0);
   const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
   const workspace = useRef<HTMLDivElement>(null);
@@ -33,11 +35,12 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [startingProblem, setStartingProblem] = useState("");
   const lastView = useRef(view);
   const editing = view === "editor";
-  const brief = view === "sample" ? (updates ? sample : trial) : result;
+  const trialSelected = example === 0 && !updates;
+  const brief = view === "sample" ? (trialSelected ? trial : examples[example]) : result;
 
   useEffect(() => {
     function followLink() {
-      if (window.location.hash === "#sample-brief") setView("sample");
+      if (window.location.hash === "#sample-brief") { setExample(0); setView("sample"); }
       if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");
     }
     followLink();
@@ -96,6 +99,10 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         return;
       }
       const payload: unknown = await response.json().catch(() => null);
+      if (payload && typeof payload === "object" && "reply" in payload && isPlannerReply(payload.reply)) {
+        setView("editor");
+        return payload.reply;
+      }
       if (typeof payload !== "object" || payload === null || !("result" in payload) ||
           !isUXArchitectureResponse(payload.result)) {
         setError(briefIssue(502));
@@ -103,6 +110,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         return;
       }
       showPlan(payload.result);
+      return null;
     } catch (cause) {
       setError(briefIssue(cause instanceof DOMException && cause.name === "TimeoutError" ? 504 : 0));
       setView("editor");
@@ -113,6 +121,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
 
   function loadSample(event: React.MouseEvent<HTMLButtonElement>) {
     sampleTrigger.current = event.currentTarget;
+    setExample(0);
     setError(null);
     setView("sample");
   }
@@ -143,11 +152,10 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
               drafts={result && view !== "result" ? [result, ...drafts] : drafts} onOpen={openPlan} />}
           </div>
           <div className={styles.pitch} hidden={!editing}>
-            <p className={styles.promise}>From a business problem to a product plan.</p>
+            <p className={styles.promise}>Decide what to try first.</p>
             <p>
-              Planner turns customer feedback and meeting notes into an editable plan.
-              Product owners, founders and teams can weigh trade-offs, decide what to build first
-              and agree on how to measure success.{" "}
+              Bring a question, customer feedback or meeting notes. Planner helps product owners and teams
+              figure out what’s getting in the way, test a change or try an interactive prototype when a screen would help.{" "}
               <button type="button" className={styles.sampleAction} onClick={loadSample}>
                 Explore a sample plan <ArrowUpRight size={16} aria-hidden="true" />
               </button>
@@ -170,7 +178,6 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
             openSample={loadSample}
             onReturn={result ? () => setView("result") : undefined}
           />
-          <BriefPreview onOpen={loadSample} />
         </div>
         {view === "loading" && (
           <div className={`@container/brief ${styles.loading}`} data-loading="" tabIndex={-1}>
@@ -180,7 +187,9 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         {(view === "result" || view === "sample") && brief && (
           <div className={`@container/brief ${styles.report}`}>
             <BriefReader key={view === "sample" ? "sample" : draftKey} data={brief}
-              onChange={view === "sample" ? (updates ? setSample : setTrial) : setResult}
+              onChange={view !== "sample" ? setResult : trialSelected ? setTrial :
+                plan => setExamples(previous => previous.map((item, i) => i === example ? plan : item))}
+              example={example} onExample={setExample}
               onToggle={() => setUpdates(value => !value)}
               onNew={() => { setStartingProblem(""); setDraftKey(key => key + 1); returnToEditor(); }}
               sample={view === "sample"} onBack={returnToEditor} />
