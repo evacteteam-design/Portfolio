@@ -5,6 +5,7 @@ import {
   UX_COUNTS, UX_TEXT_LIMITS, WIREFRAME_BLOCK_TYPES, isWireframeScreen,
   type PrototypeItem, type PrototypeControl, type WireframeBlock, type WireframeBlockType, type WireframeScreen,
 } from "@/types/ux-architect";
+import { finalAction } from "@/lib/prototype";
 import { starterScreen } from "@/lib/working-plan";
 import styles from "./brief-reader.module.css";
 
@@ -56,8 +57,9 @@ function ExampleEditor({ block, update }: { block: WireframeBlock; update: (chan
   </>;
 }
 
-export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
+export function ScreenEditor({ screen, otherNames, final, onSave, onRemove }: {
   screen?: WireframeScreen;
+  final: boolean;
   onRemove?: () => void;
   otherNames: string[];
   onSave: (next: WireframeScreen) => void;
@@ -126,8 +128,17 @@ export function ScreenEditor({ screen, otherNames, onSave, onRemove }: {
             onChange={event => setDraft({ ...draft, purpose: event.target.value })} /></label>
           <label>How can they recover if something goes wrong?<textarea required rows={2} value={draft.recovery} maxLength={limits.recovery}
             onChange={event => setDraft({ ...draft, recovery: event.target.value })} /></label>
-          <label>Confirmation if this is the last screen<input value={draft.confirmation ?? ""} maxLength={UX_TEXT_LIMITS.confirmation}
-            onChange={event => setDraft({ ...draft, confirmation: event.target.value || undefined })} /></label>
+          {final && <label>What should the last button do?
+            <select value={draft.outcome ?? ""} onChange={event => setDraft({ ...draft,
+              outcome: (event.target.value || undefined) as WireframeScreen["outcome"] })}>
+              <option value="">Infer from the button label</option>
+              <option value="standard">Finish with a confirmation</option>
+              {otherNames.length > 0 && <option value="return-to-list">Return to the selection</option>}
+              <option value="booking">Confirm a booking with a demo reference</option>
+            </select>
+          </label>}
+          {final && finalAction(draft) === "standard" && <label>Confirmation<input value={draft.confirmation ?? ""} maxLength={UX_TEXT_LIMITS.confirmation}
+            onChange={event => setDraft({ ...draft, confirmation: event.target.value || undefined })} /></label>}
           {draft.blocks.map((block, i) => (
             <fieldset key={i} aria-label={"Block " + (i + 1)}>
               <div>

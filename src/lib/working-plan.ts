@@ -1,3 +1,5 @@
+import { guideWorkflow } from "./guide-workflows";
+import { trialRules } from "./trial-rules";
 import { example, sampleBrief } from "./sample-brief";
 import type { Direction } from "./planner-intake";
 import type { WireframeScreen, PlanContext, PlatformPreference, UXArchitectureResponse } from "@/types/ux-architect";
@@ -73,7 +75,7 @@ function startingPoint(problem: string) {
     test: "Try a shorter setup with a new customer. Check that they can still finish their first task without help.",
     measure: "Compare setup completion and the share of new customers who finish their first task.",
   };
-  if (/dispatch|shipment|delivery/i.test(problem) && /spreadsheet|copy|late|miss/i.test(problem)) return {
+  if (/dispatch|shipment|delivery|deliveries|shipping/i.test(problem) && /spreadsheet|copy|late|miss|delay|handoff|update/i.test(problem)) return {
     title: "Late delivery updates",
     prototype: {
       change: "Give dispatchers one list of late shipments. Show who owes an update and keep a record of the last customer contact.",
@@ -93,12 +95,12 @@ function startingPoint(problem: string) {
         ],
       }] satisfies WireframeScreen[],
     },
-    action: "Try a shared list of delayed deliveries with one owner for each update. See if this removes the need to copy changes between sheets.",
-    next: "Follow one missed delivery update from dispatch to the customer. Mark each place where someone retyped the same information.",
-    alternative: "If updates already live in one place but arrive too late, test an alert for overdue shipments.",
+    action: "For delayed deliveries, ask the shift lead to name one caller per shipment. The caller records the outcome or hands it to a named backup.",
+    next: "Trace the last missed customer update. Ask where the team records a delay and who thought they were responsible for calling.",
+    alternative: "If assigning individual calls slows the team down, try a rotating contact for all delays during one shift.",
     goal: "Catch late deliveries in time to notify customers.",
-    test: "Use one shared list for a shift. Ask the next dispatcher to identify every late delivery and who will contact the customer.",
-    measure: "Compare missed updates per shift and time spent copying delivery details.",
+    test: "Give the next shift a delayed shipment with an unanswered call. Ask who will try again, when, and where the outcome will be recorded.",
+    measure: "Compare missed updates per shift and check whether customers get duplicate calls.",
   };
   return {
     title: "A first test",
@@ -113,16 +115,37 @@ function startingPoint(problem: string) {
 
 export function workingPlan(problem: string, context: PlanContext, preference: PlatformPreference, title = "", change = "", direction: Direction = "auto"): UXArchitectureResponse {
   const fit = (text: string, limit: number) => text.length > limit ? text.slice(0, limit - 1).trimEnd() + "…" : text;
-  const start = startingPoint(problem);
-  const goal = fit(context.success || start.goal, 200);
-  const who = context.audience || "People who run into this problem";
+  const evidence = [problem, context.today, context.audience, context.success].filter(Boolean).join("\n");
   const process = preference === "Recommend" || direction === "process";
+  const { critical, other } = trialRules(evidence);
+  const workflow = process || change ? undefined : guideWorkflow(evidence, Boolean(critical));
+  const start = workflow ? { ...workflow, prototype: workflow, action: workflow.change } : startingPoint(evidence);
+  const shipping = start.title === "Late delivery updates";
+  const approvals = start.title === "Faster approvals";
+  const goal = fit(context.success || start.goal, 200);
+  const who = context.audience || workflow?.role || (shipping ? "Shipping team" : approvals ? "Request coordinator" : "People who run into this problem");
   const improve = !process && direction === "improve";
-  const action = context.today || "Ask someone to show how they handle the task today.";
+  const action = context.today || (shipping ? "Check when the team finds out about a delay and who gets the update." : approvals ? "Trace how a request reaches the person who can approve it." : "Ask someone to show how they handle the task today.");
   const demo = process || change ? undefined : start.prototype;
-  const trial = change || demo?.change || (improve
+  const suggestion = change || demo?.change || (improve
     ? "Watch someone try the task in the current product. Change the first step where they get stuck and leave the rest of the flow alone."
     : !process ? "Sketch the shortest way to finish one task. Compare it with doing the same thing using the tools people have today." : start.action);
+  const trial = critical && !change ? suggestion + " " + (workflow ? "Checking the reviewer must leave both approvals in place." : critical.detail) : suggestion;
+  const experiment = critical && !workflow ? "Try a request that requires two reviews. Have the first reviewer approve it, then make the second unavailable. Check who can act next and whether the request stays pending." : start.test;
+  const story = workflow ? "As a " + workflow.role.toLowerCase() + ", I need to " + workflow.goal[0].toLowerCase() + workflow.goal.slice(1)
+    : shipping ? "As a shift lead, I need one caller to own each delayed shipment so customers receive one clear update."
+    : approvals ? "As a coordinator, I need to see which reviewer owns the next decision and when it is due."
+    : "As someone trying to finish this task, I want to know what happens next and how to get help if I get stuck.";
+  const criteria = workflow?.criteria ?? (shipping ? [
+    "Each delayed shipment has one named caller and a time to call back.",
+    "If nobody answers, the next shift can identify the owner and the next call without contacting the customer twice.",
+  ] : approvals ? [
+    "A teammate can identify the next approver and the due date for a pending request.",
+    "An overdue request goes to an authorized backup without bypassing a required review.",
+  ] : [
+    "The person can explain the next step without coaching.",
+    "If the task stalls, the person can reach someone who can help without starting over.",
+  ]);
   return {
     projectTitle: title || start.title,
     platform: process ? "No new software" : preference,
@@ -132,7 +155,9 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
       : "Built-in starting point. Check these suggestions with your team.",
     decision: {
       problem: fit(problem, 500), objective: goal, alternative: start.alternative,
-      tradeoff: "A small trial is quick to change. Check that it also works for less common cases before asking everyone to use it.",
+      tradeoff: workflow?.tradeoff ?? (shipping ? "Naming a caller makes missed updates easier to spot. At shift change, the next caller needs to know what the customer has already heard."
+        : approvals ? "Naming the next reviewer makes ownership clear. If the real issue is workload, even a clear assignment can sit unanswered."
+        : "A small trial is quick to change. Check that it also works for less common cases before asking everyone to use it."),
     },
     quickAnswer: {
       answer: trial,
@@ -143,33 +168,45 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
       ],
     },
     validation: {
-      assumption: "The same obstacle affects more than one person and a small change could remove it.",
-      experiment: start.test,
-      decision: "If the same problem comes up again, find out what blocked the person before expanding the trial.",
+      assumption: workflow?.assumption ?? (shipping ? "The team misses calls because responsibility changes at shift handoff."
+        : approvals ? "Requests wait because nobody can tell who should make the next decision."
+        : "The same obstacle affects more than one person and a small change could remove it."),
+      experiment,
+      decision: workflow?.decision ?? critical?.measure ?? (shipping ? "Expand the trial only if fewer updates are missed and duplicate calls do not increase."
+        : "If the same problem comes up again, find out what blocked the person before expanding the trial."),
     },
     scope: {
-      now: [{ title: improve ? "Fix one step" : process ? "Test with one group" : "Test the core task", detail: trial },
+      now: [{ title: improve ? "Fix one step" : process ? "Test with one group" : "Test the core task", detail: suggestion },
+        ...(critical ? [{ title: critical.title, detail: critical.detail }] : []),
         ...(improve ? [{ title: "Keep what works", detail: "Keep existing shortcuts and saved data. Check an experienced user can still finish a familiar task." }] : [])],
       later: [{ title: "Expand to other groups", detail: "Wait until the first group can finish the task without extra help." }],
-      dependencies: [process ? "Ask the team lead to name one person to run the trial and a backup for exceptions. Agree when to review the results." : "Confirm who owns the current task, what data is available and which permissions are required."],
+      dependencies: [...other.map(rule => "Confirm this requirement — " + rule), process ? "Ask the team lead to name one person to run the trial and a backup for exceptions. Agree when to review the results." : "Confirm who owns the current task, what data is available and which permissions are required."],
     },
     personas: [{
       archetype: fit(who, 80), context: fit(who, 240), primaryGoal: goal,
       coreFrustration: fit(problem, 200), keyBehavior: fit(action, 200),
       techComfort: "Check which tools they already use.",
     }],
-    journey: [
-      { stageName: "Start the task", actor: fit(who, 80), userAction: fit(action, 200), handoff: "Agree who follows up if the task stalls.", friction: fit(problem, 200), uxOpportunity: fit(trial, 200) },
+    journey: workflow?.journey ?? (shipping && process ? [
+      { stageName: "Assign the update", actor: "Shift lead", userAction: fit(action, 200), friction: "An unclear handoff can leave a customer waiting.", uxOpportunity: "Name one caller and a deadline when a delay is reported.", handoff: "The assigned caller confirms they have the shipment details." },
+      { stageName: "Call the customer", actor: "Assigned caller", userAction: "Check how the team contacts the customer today.", friction: "An unanswered call can be missed at the end of a shift.", uxOpportunity: "Record the outcome. If there’s no answer, agree on a follow-up time and name the next caller.", handoff: "The next shift confirms outstanding calls. Completed calls stay closed." },
+    ] : [
+      { stageName: "Start the task", actor: fit(who, 80), userAction: fit(action, 200), handoff: "Agree who follows up if the task stalls.", friction: fit(problem, 200), uxOpportunity: fit(suggestion, 200) },
+      ...(critical ? [{ stageName: "Second review", actor: "Second reviewer", userAction: "Checks the request after the first approval.", friction: "A missing reviewer can stall the decision.", uxOpportunity: critical.exception, handoff: "Record both approvals before releasing the request." }] : []),
       { stageName: "Check the outcome", actor: fit(who, 80), userAction: "Checks whether the task is complete.", handoff: "Ask how they know the task is finished.", friction: "Someone may still need to step in.", uxOpportunity: goal },
-    ],
+    ]),
     wireframes: process ? [] : demo ? structuredClone(demo.screens) : [starterScreen(improve ? "Revised step" : "Main task", goal)],
     delivery: {
-      stories: [{
-        story: "As someone trying to finish this task, I want to know what happens next and how to get help if I get stuck.",
-        criteria: ["The person can explain the next step without coaching.", "If the task stalls, the person can reach someone who can help without starting over."],
-      }],
-      risks: ["The trial could shift extra work to someone else. Check with everyone involved before expanding."],
-      metrics: [{ title: "Outcome to track", detail: start.measure }],
+      stories: [
+        { story, criteria: [...criteria, ...(critical ? [critical.criterion, critical.exception] : [])] },
+        ...(other.length ? [{
+          story: "As the trial owner, I need to check the stated constraints before expanding the change.",
+          criteria: [...other.map(rule => "Verify the stated rule — " + rule), "Stop the trial and review any exception with the owner."],
+        }] : []),
+      ],
+      risks: [critical?.exception ?? (shipping ? "Two people could call the same customer. Check the last contact before making a call." : "The trial could shift extra work to someone else. Check with everyone involved before expanding.")],
+      metrics: [{ title: "Outcome to track", detail: start.measure },
+        ...(critical ? [{ title: "Review compliance", detail: critical.measure }] : [])],
     },
   };
 }

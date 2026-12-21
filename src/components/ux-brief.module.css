@@ -333,3 +333,5 @@
   .sampleLink svg, .platform label, .editor { transition: none; }
   .sampleLink:hover svg { transform: none; }
 }
+.direction { display: flex; gap: .35rem 1rem; align-items: center; flex-wrap: wrap; padding-block: .25rem; margin-bottom: .8rem; border-top: 1px solid var(--av-color-border); }
+.direction button { min-height: 44px; cursor: pointer; color: var(--av-color-brand); font-weight: 600; }

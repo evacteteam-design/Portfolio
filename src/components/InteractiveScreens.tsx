@@ -3,7 +3,7 @@ import {
   Alert, Badge, BarChart, Button, Checkbox, DateField, SelectField, TextArea, TextField,
 } from "@akhil-vanga/design-system";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, LockKeyhole, RotateCcw } from "lucide-react";
-import { checkStep, fieldKey, inputKind, matchesItem, recap, updateAnswer, type Answers } from "@/lib/prototype";
+import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
 import { ScreenEditor } from "./ScreenEditor";
 import styles from "./interactive-screens.module.css";
@@ -14,13 +14,14 @@ type Props = {
   onUpdate: (screens: WireframeScreen[]) => void;
 };
 
-function Records({ block, answer, onChange, query, status, clear }: {
+function Records({ block, answer, onChange, query, status, clear, unavailable }: {
   block: WireframeBlock;
   answer: string;
   onChange: (value: string) => void;
   query: string;
   status: string;
   clear: () => void;
+  unavailable?: string;
 }) {
   const pick = inputKind(block) === "pick";
   const rows = (block.items ?? []).map((item, index) => ({ ...item, id: String(index) }))
@@ -36,7 +37,7 @@ function Records({ block, answer, onChange, query, status, clear }: {
           <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}</span>
           {item.status && <Badge tone={item.blockedReason ? "warning" : selected ? "brand" : "neutral"}>{item.status}</Badge>}
         </>;
-        return pick ? <button key={item.id} type="button" aria-pressed={selected} className={styles.record}
+        return pick ? <button key={item.id} type="button" data-record="" aria-pressed={selected} disabled={unavailable === item.id} className={styles.record}
           onClick={() => onChange(selected ? "" : item.id)}>{content}</button>
           : <div key={item.id} className={styles.record}>{content}</div>;
       })}
@@ -68,33 +69,58 @@ function Summary({ entries }: { entries: ReturnType<typeof recap> }) {
   </dl>;
 }
 
-function Playground({ screens, platform, onUpdate, initial, onRestart }: Props & {
+function Playground({ screens, platform, onUpdate, initial, onRestart, nextReference }: Props & {
   initial: number;
+  nextReference: () => string;
   onRestart: (step: number) => void;
 }) {
   const [step, setStep] = useState(initial);
   const [reached, setReached] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState("");
+  const [views, setViews] = useState<Record<number, { query: string; filter: string }>>({});
+  const { query = "", filter = "" } = views[step] ?? {};
+  const [taken, setTaken] = useState<TakenSlot | null>(null);
+  const [loseSlot, setLoseSlot] = useState(false);
+  const [reference, setReference] = useState("");
+  const flow = prototypeFlow(screens);
+  const preview = withConflict(screens, flow, answers, taken);
   const [failNext, setFailNext] = useState(false);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
   const hint = useId();
-  const screen = screens[step];
+  const screen = preview[step];
   const last = step === screens.length - 1;
+  const returning = last && flow.target !== null;
+  const lookup = flow.target === step && flow.list;
+  const lostHere = preview !== screens && flow.slot?.step === step;
+  const simulateConflict = last && flow.slot && preview === screens &&
+    flow.slot.block.items!.filter(item => !item.blockedReason).length > 1;
   const rows = screen.blocks.filter(b => ["pick", "read"].includes(inputKind(b)));
   const statuses = [...new Set(rows.flatMap(b => b.items?.map(item => item.status).filter(Boolean) ?? []))];
   const action = screen.blocks.find(b => b.type === "cta")?.label ?? (last ? "Finish" : "Continue");
   const title = screen.blocks.find(b => b.type === "header")?.label ?? screen.screenName;
   const incomplete = step > reached ? reached : -1;
-  const issue = incomplete >= 0 ? "Complete “" + screens[incomplete].screenName + "” first." : checkStep(screens, step, answers);
+  const issue = incomplete >= 0 ? "Complete “" + screens[incomplete].screenName + "” first." : lostHere && taken && !answers[taken.key] ? "Choose a different available option." : checkStep(preview, step, answers)
+    || (lookup && !answers[lookup.key] ? "Select an item to continue." : "")
+    || (flow.slot?.step === step && !answers[flow.slot.key] ? "Choose an available option." : "");
   const previous = recap(screens, answers, finished ? screens.length : step);
 
-  function reveal() {
+  function reveal(restore: boolean) {
     const panel = frame.current;
     if (!panel) return;
+    if (restore) {
+      const selected = panel.querySelector<HTMLButtonElement>('[data-record][aria-pressed="true"]');
+      if (selected) {
+        selected.focus({ preventScroll: true });
+        // Keep the query and the focused row visible together on small screens.
+        const top = parseFloat(getComputedStyle(panel).scrollMarginTop);
+        const fits = selected.getBoundingClientRect().bottom - panel.getBoundingClientRect().top < window.innerHeight - top - 32;
+        if (fits && panel.getBoundingClientRect().top < top) panel.scrollIntoView({ block: "start", behavior: "instant" });
+        else selected.scrollIntoView({ block: "nearest", behavior: "instant" });
+        return;
+      }
+    }
     panel.focus({ preventScroll: true });
     const top = panel.getBoundingClientRect().top;
     if (top < parseFloat(getComputedStyle(panel).scrollMarginTop) || top > window.innerHeight * .45)
@@ -102,33 +128,44 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
   }
 
   function go(index: number) {
+    const restore = index < step;
     setStep(index);
     setFinished(false);
     setFailed(false);
     setFailNext(false);
-    setQuery("");
-    setFilter("");
-    requestAnimationFrame(reveal);
+    setLoseSlot(false);
+    requestAnimationFrame(() => reveal(restore));
   }
 
   function submit() {
     if (issue) return;
-    if (failNext) {
+    const conflict = loseSlot && simulateConflict ? takeSlot(flow, answers) : null;
+    if (conflict && flow.slot) {
+      const slotStep = flow.slot.step;
+      setTaken(conflict);
+      setAnswers(releaseSlot(screens, answers, conflict));
+      setViews(prev => ({ ...prev, [slotStep]: { query: "", filter: "" } }));
+      setReached(slotStep);
+      go(slotStep);
+      requestAnimationFrame(() => frame.current?.querySelector<HTMLElement>("[data-conflict]")?.focus());
+    } else if (failNext) {
       setFailNext(false);
       setFailed(true);
     } else if (!last) {
       setReached(Math.max(reached, step + 1));
       go(step + 1);
+    } else if (flow.target !== null) {
+      go(flow.target);
     } else {
+      if (flow.booking) setReference(nextReference());
       setFinished(true);
       setFailed(false);
-      requestAnimationFrame(reveal);
+      requestAnimationFrame(() => reveal(false));
     }
   }
 
   function filterRows(text: string, status: string) {
-    setQuery(text);
-    setFilter(status);
+    setViews(prev => ({ ...prev, [step]: { query: text, filter: status } }));
     let next = answers;
     screen.blocks.forEach((block, index) => {
       const key = fieldKey(step, index);
@@ -146,9 +183,16 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
     if (type === "header" || type === "cta") return null;
     const key = fieldKey(step, index);
     const value = answers[key] ?? "";
+    const unavailable = lostHere && taken?.key === key ? taken.value : undefined;
     const change = (next: string) => {
       setReached(Math.min(reached, step));
-      setAnswers(prev => updateAnswer(prev, screen, step, index, next));
+      setFailed(false);
+      setAnswers(prev => {
+        const updated = updateAnswer(prev, screen, step, index, next, unavailable !== undefined ? screens : undefined);
+        // A date change can bring back a previously lost slot.
+        return taken && updated[taken.key] === taken.value && slotUnavailable(flow, updated, taken)
+          ? releaseSlot(screens, updated, taken) : updated;
+      });
     };
     const kind = inputKind(block);
     const caption = label + (block.required ? "" : " (optional)");
@@ -157,7 +201,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
       case "check": return <Checkbox label={caption} checked={!!value} onChange={e => change(e.target.checked ? "Confirmed" : "")} />;
       case "choice": return <SelectField label={caption} value={value} required={block.required} onChange={e => change(e.target.value)}>
         <option value="">Choose an option</option>
-        {items.map((item, i) => <option key={i} value={String(i)}>{[item.label, item.detail, item.status].filter(Boolean).join(" · ")}</option>)}
+        {items.map((item, i) => <option key={i} value={String(i)} disabled={String(i) === unavailable}>{[item.label, item.detail, item.status].filter(Boolean).join(" · ")}</option>)}
       </SelectField>;
       case "number":
       case "text": return <TextField label={caption} type={kind} step={kind === "number" ? "any" : undefined}
@@ -172,7 +216,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
           variant={status === filter ? "primary" : "secondary"} onClick={() => filterRows(query, status)}>{status || "All"}</Button>)}
       </div>; break;
       case "read":
-      case "pick": return <Records {...{ block, query }} answer={value} onChange={change} status={filter} clear={() => filterRows("", "")} />;
+      case "pick": return <Records {...{ block, query, unavailable }} answer={value} onChange={change} status={filter} clear={() => filterRows("", "")} />;
       case "chart": {
         const data = items.filter(item => item.detail.trim() && Number.isFinite(Number(item.detail)) && Number(item.detail) >= 0)
           .map(item => ({ label: item.label, value: Number(item.detail) }));
@@ -191,7 +235,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
       <h3>Try the prototype</h3>
       <div className={styles.actions}>
         <Button variant="ghost" size="sm" onClick={() => onRestart(0)}><RotateCcw size={16} aria-hidden="true" /> Reset</Button>
-        <ScreenEditor screen={screen} otherNames={screens.filter((_, i) => i !== step).map(s => s.screenName)}
+        <ScreenEditor final={last} screen={screens[step]} otherNames={screens.filter((_, i) => i !== step).map(s => s.screenName)}
           onRemove={screens.length > 1 ? () => {
             onRestart(Math.min(step, screens.length - 2));
             onUpdate(screens.filter((_, i) => i !== step));
@@ -200,7 +244,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
             onRestart(step);
             onUpdate(screens.map((s, i) => i === step ? edited : s));
           }} />
-        {screens.length < UX_COUNTS.screens && <ScreenEditor otherNames={screens.map(s => s.screenName)}
+        {screens.length < UX_COUNTS.screens && <ScreenEditor final otherNames={screens.map(s => s.screenName)}
           onSave={added => { onRestart(screens.length); onUpdate([...screens, added]); }} />}
       </div>
     </div>
@@ -221,9 +265,9 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
         <div className={styles.device} ref={frame} tabIndex={-1} role="region" aria-label={finished ? "Demo complete" : title}>
           {finished ? <div className={styles.done} role="status">
             <CheckCircle2 size={38} aria-hidden="true" />
-            <h4>{screen.confirmation || "You’ve finished the demo."}</h4>
+            <h4>{flow.booking ? "Booking confirmed" : screen.confirmation || "You’ve finished the demo."}</h4>
             <p>This was a simulation. No changes were made outside the prototype.</p>
-            <Summary entries={previous} />
+            <Summary entries={reference ? [...previous, { id: "reference", label: "Booking reference", value: reference }] : previous} />
             <Button variant="secondary" onClick={() => onRestart(0)}>Try again</Button>
           </div> : <>
             <div className={styles.title}>
@@ -232,6 +276,14 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
             </div>
             <form key={step} autoComplete="off" onSubmit={event => { event.preventDefault(); submit(); }}>
               <Summary entries={previous} />
+              {lostHere && taken && !answers[taken.key] && <div data-conflict="" tabIndex={-1} className={styles.conflict}>
+                <Alert tone="warning" title={taken.label + " was just booked"}>
+                  Choose another available option. We kept the rest of your details.
+                </Alert>
+              </div>}
+              {lookup && rows.length > 0 && !screen.blocks.some(b => b.type === "search") &&
+                <TextField type="search" label={"Filter " + lookup.block.label.toLowerCase()} value={query}
+                  onChange={e => filterRows(e.target.value, filter)} />}
               {screen.blocks.map((block, index) => {
                 const content = renderBlock(block, index);
                 return content && <div key={index}>{content}</div>;
@@ -240,13 +292,17 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
               <div className={styles.footer}>
                 <div role="status" id={hint}>{issue && <p className={styles.issue}><LockKeyhole size={16} aria-hidden="true" />{issue}</p>}</div>
                 <div className={styles.ctas}>
-                  {step > 0 && <Button type="button" variant="ghost" onClick={() => go(step - 1)}><ArrowLeft size={17} aria-hidden="true" /> Back</Button>}
+                  {step > 0 && (!returning || flow.target !== step - 1) && <Button type="button" variant="ghost" onClick={() => go(step - 1)}><ArrowLeft size={17} aria-hidden="true" /> Back</Button>}
                   {incomplete >= 0 ? <Button type="button" onClick={() => go(incomplete)}>Go to step {incomplete + 1}</Button> :
                     <Button type="submit" disabled={Boolean(issue)} aria-describedby={issue ? hint : undefined}>
-                      {failed ? "Retry" : action}{!last && <ArrowRight size={17} aria-hidden="true" />}
+                      {returning && <ArrowLeft size={17} aria-hidden="true" />}{failed ? "Retry" : action}{!last && <ArrowRight size={17} aria-hidden="true" />}
                     </Button>}
                 </div>
               </div>
+              {simulateConflict && <div className={styles.simulation}>
+                <Checkbox label="Simulate someone else booking this slot" checked={loseSlot}
+                  onChange={e => { setFailNext(false); setFailed(false); setLoseSlot(e.target.checked); }} />
+              </div>}
             </form>
           </>}
         </div>
@@ -261,8 +317,10 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
         <div className={styles.recovery}>
           <h4>When something goes wrong</h4>
           <p>{screen.recovery}</p>
-          {!finished && <Checkbox label="Simulate an error on the next action" checked={failNext}
-            onChange={e => { setFailed(false); setFailNext(e.target.checked); }} />}
+          {!finished && <div className={styles.scenarios}>
+            <Checkbox label="Simulate an error on the next action" checked={failNext}
+              onChange={e => { setLoseSlot(false); setFailed(false); setFailNext(e.target.checked); }} />
+          </div>}
         </div>
       </aside>
     </div>
@@ -270,7 +328,9 @@ function Playground({ screens, platform, onUpdate, initial, onRestart }: Props &
 }
 
 export function InteractiveScreens(props: Props) {
+  const bookings = useRef(0);
   const [session, setSession] = useState({ start: 0, version: 0 });
   return <Playground {...props} key={session.version} initial={Math.min(session.start, props.screens.length - 1)}
+    nextReference={() => "DEMO-" + String(++bookings.current).padStart(4, "0")}
     onRestart={start => setSession({ start, version: session.version + 1 })} />;
 }

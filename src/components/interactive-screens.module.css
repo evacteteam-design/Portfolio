@@ -47,7 +47,10 @@
   gap: .35rem .75rem; border-bottom: 1px solid #dbe6ef; padding: 1rem .45rem; line-height: 1.4;
 }
 button.record { cursor: pointer; grid-template-columns: auto minmax(0,1fr) auto; }
-button.record:hover { background: #f3f8fd; }
+button.record:enabled:hover { background: #f3f8fd; }
+button.record:disabled { color: var(--secondary); cursor: not-allowed; background: #f7f9fc; }
+button.record:disabled .tick { background: var(--line); border-color: var(--line); }
+.simulation { border-top: 1px solid var(--line); padding-top: 1rem; font-size: .95rem; line-height: 1.5; }
 button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 var(--av-color-brand); }
 .record strong { display: block; font-weight: 600; }
 .rowLabel > span { color: var(--secondary); display: block; font-size: .95rem; margin-top: .2rem; }
@@ -105,3 +108,7 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
   .device { --pad: .95rem; }
   .notice { margin-bottom: .9rem; font-size: .95rem; }
 }
+.scenarios { display: grid; gap: .85rem; }
+.conflict, .record { scroll-margin-block: calc(var(--nav) + var(--tab-height) + 1rem) 1rem; }
+.conflict:focus { outline: none; }
+.done .summary > div:has(dd:last-child) { overflow-wrap: anywhere; }

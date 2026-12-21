@@ -73,7 +73,8 @@ test("offline answers respect the audience and the scope of the decision", () =>
     return reply ?? offlineReply(input, direction);
   };
   assert.match(request({ idea: "What is an MVP?" })!.answer, /smallest/);
-  assert.match(request({ idea: "How do I calculate conversion rate?" })!.next, /6%/);
+  assert.match(request({ idea: "How do I calculate conversion rate?" })!.answer, /multiply by 100/);
+  assert.match(request({ idea: "How do I calculate conversion rate? 42 of 350 eligible users upgraded." })!.answer, /12%/);
   assert.match(request({ idea: "Webhook retries create duplicate orders." })!.points[1].detail, /twice/);
   assert.match(request({ idea: "Why did our revenue drop by 10%?" })!.answer, /doesn’t explain/);
   const repeat = request({ idea: "Why did sales drop?", followUp: {

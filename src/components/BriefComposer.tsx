@@ -7,7 +7,7 @@ import type { BriefIssue } from "@/lib/brief-presentation";
 import { UX_TEXT_LIMITS, CONTEXT_FIELDS, MAX_PLAN_BYTES, UX_PLATFORMS, type PlanContext, type PlatformPreference } from "@/types/ux-architect";
 import { isBulkPaste, planAccept, readPlanMaterial } from "@/lib/plan-materials";
 import { BriefPreview } from "./BriefPreview";
-import { assessIntake, directions, isDirection, offlineReply, type Direction, type FollowUp, type PlannerReply } from "@/lib/planner-intake";
+import { assessIntake, directions, isDirection, offlineReply, privacyIssue, type Direction, type FollowUp, type PlannerReply } from "@/lib/planner-intake";
 import { workingPlan } from "@/lib/working-plan";
 import { planQuestions, problemExamples } from "@/lib/plan-questions";
 import styles from "./ux-brief.module.css";
@@ -101,9 +101,13 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     setFeedback("");
   }
 
-  function reconsider() {
+  function preserveFollowUp() {
     if (asking && clarification.trim()) setIdea([idea, clarification.trim()].filter(Boolean).join("\n\n"));
     resetReply();
+  }
+
+  function reconsider() {
+    preserveFollowUp();
     if (details.current) {
       details.current.open = true;
       const approach = details.current.querySelector<HTMLElement>("#planner-direction");
@@ -172,6 +176,11 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     setFeedback("");
     setFollowError("");
     const assessment = assessIntake(request);
+    if (assessment.reply?.kind === "private") {
+      const source = sources.find(item => privacyIssue({ idea: "", materials: [item.text] }));
+      if (source) setPreview(source.id);
+      if (privacyIssue({ idea: "", context: request.context }) && details.current) details.current.open = true;
+    }
     if (assessment.reply?.kind === "private" && asking) {
       setFollowError(assessment.reply.answer + " " + assessment.reply.next);
       response.current?.querySelector("textarea")?.focus();
@@ -203,9 +212,9 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
         return;
       }
       const product = assessment.direction === "new" || assessment.direction === "improve";
-      const preference = assessment.direction === "process" ? "Recommend"
-        : product && platform === "Recommend" ? "Web SaaS" : platform;
       const problem = [combined, follow?.answer].filter(Boolean).join("\n\n");
+      const preference = assessment.direction === "process" ? "Recommend"
+        : product && platform === "Recommend" ? (/\bmobile\b/i.test(problem) ? "Mobile app" : "Web SaaS") : platform;
       setOwnPlan(true);
       finish(null);
       onManual(workingPlan(problem, request.context, preference, planName.trim(), change.trim(), assessment.direction));
@@ -261,7 +270,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
                   resetReply();
                 }}><X size={17} /></button>
               </div>
-              {preview === source.id && <textarea rows={6} aria-label={"Text from " + source.name}
+              {preview === source.id && <textarea id={"planner-source-" + source.id} rows={6} aria-label={"Text from " + source.name}
                 value={source.text} data-lenis-prevent="" onChange={event => {
                   const text = event.currentTarget.value;
                   resetReply();
@@ -356,7 +365,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           <SelectField id="planner-direction" label="What would help most?" value={direction}
             onChange={event => {
               const value = event.target.value;
-              if (isDirection(value)) { resetReply(); setDirection(value); }
+              if (isDirection(value)) { preserveFollowUp(); setDirection(value); }
             }}>
             {Object.entries(directions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </SelectField>
@@ -404,6 +413,10 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           </div>
         </fieldset>}
       </details>
+      {direction !== "auto" && <div className={styles.direction}>
+        <span>{directions[direction]}</span>
+        <button type="button" onClick={reconsider}>Change approach</button>
+      </div>}
       {error && (
         <div className={styles.problem} role="alert" tabIndex={-1}>
           <CircleAlert size={20} aria-hidden="true" />
@@ -457,10 +470,13 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
         </> : <p className={styles.next}>{reply.next}</p>}
         <div className={styles.replyActions}>
           <button type="button" className={styles.sampleLink} onClick={() => {
-            resetReply();
-            input.current?.focus();
-          }}>Edit my question</button>
-          {reply.kind !== "private" && reply.kind !== "outside" &&
+            const source = reply.kind === "private" && sources.find(item => privacyIssue({ idea: "", materials: [item.text] }));
+            const field = reply.kind === "private" && CONTEXT_FIELDS.find(key => privacyIssue({ idea: answers[key] ?? "" }));
+            preserveFollowUp();
+            const target = source ? document.getElementById("planner-source-" + source.id) : field ? document.getElementById(field) : null;
+            (target ?? input.current)?.focus();
+          }}>{reply.kind === "private" ? "Review my input" : "Edit my question"}</button>
+          {direction === "auto" && reply.kind !== "private" && reply.kind !== "outside" &&
             <button type="button" className={styles.sampleLink} onClick={reconsider}>Change approach</button>}
         </div>
       </section>

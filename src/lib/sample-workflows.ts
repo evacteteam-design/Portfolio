@@ -140,7 +140,7 @@ export const bookingPlan: UXArchitectureResponse = {
       ] },
       { type: "cta", label: "Review booking", annotation: "Confirm the room with the customer before reserving." },
     ] },
-    { screenName: "Reservation", purpose: "Enter a group reference, then use the simulated error to check that a failed save keeps your details.", recovery: "If the room is taken, keep the reference and offer other available rooms.", confirmation: "Reservation confirmed for July 8 at 2 pm. Booking ST-72.", blocks: [
+    { screenName: "Reservation", purpose: "Enter a group reference, then use the simulated error to check that a failed save keeps your details.", recovery: "If the room is taken, keep the reference and offer other available rooms.", outcome: "booking", confirmation: "Reservation confirmed for July 8 at 2 pm.", blocks: [
       { type: "header", label: "Reserve a studio", annotation: "Repeat the chosen room before committing." },
       { type: "form", label: "Group reference", required: true, control: "text", annotation: "Use an existing group reference without collecting personal details." },
       { type: "cta", label: "Confirm reservation", annotation: "Recheck the room just before saving to prevent a conflict." },

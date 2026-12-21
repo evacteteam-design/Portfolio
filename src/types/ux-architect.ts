@@ -72,7 +72,11 @@ export interface WireframeBlock {
   items?: PrototypeItem[];
 }
 
+export const SCREEN_OUTCOMES = ["standard", "return-to-list", "booking"] as const;
+export type ScreenOutcome = (typeof SCREEN_OUTCOMES)[number];
+
 export interface WireframeScreen {
+  outcome?: ScreenOutcome;
   screenName: string;
   purpose: string;
   recovery: string;
@@ -264,6 +268,7 @@ export function isWireframeScreen(value: unknown): value is WireframeScreen {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.screen) &&
+    (value.outcome === undefined || SCREEN_OUTCOMES.some(action => action === value.outcome)) &&
     (value.confirmation === undefined || isBoundedString(value.confirmation, UX_TEXT_LIMITS.confirmation)) &&
     Array.isArray(value.blocks) &&
     value.blocks.length >= UX_COUNTS.minBlocks &&
