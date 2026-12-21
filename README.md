@@ -15,7 +15,7 @@ Open [the portfolio](http://127.0.0.1:3000) or [play Drift](http://127.0.0.1:300
 
 ## Product Planner
 
-[Open Planner](http://127.0.0.1:3000/planner) to talk through a problem, type a question, paste a support conversation or attach documents. Start with a recommendation and a next step, then open the full plan for scope, journey, wireframes and delivery. Context is optional. The [sample](http://127.0.0.1:3000/planner#sample-brief) compares a refund tracker with a receipt trial. The sample and built-in suggestions work without an API key. The built-in guide covers four common examples and offers a general discovery exercise for other problems.
+[Open Planner](http://127.0.0.1:3000/planner) to talk through a problem, type a question, paste a support conversation or attach documents. The overview shows the recommendation, first priorities and a next step. Switch tabs to review scope, the user journey, screens or a process trial, and delivery checks. Context is optional. The [sample](http://127.0.0.1:3000/planner#sample-brief) compares a refund tracker with a receipt trial. The sample and built-in suggestions work without an API key. The built-in guide covers four common examples and offers a general discovery exercise for other problems.
 
 Voice input uses the browser’s speech service when available. Large pastes appear as editable notes. The browser extracts text from searchable PDFs, DOCX, XLSX, PPTX, plain text, Markdown, CSV, JSON, VTT and SRT files. Review the text before submitting. The reader accepts files up to 20 MiB each and skips images. Keep copies of the originals. Plan exports contain the resulting plan, not a copy of the attachments.
 

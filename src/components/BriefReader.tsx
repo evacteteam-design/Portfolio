@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, Copy, Download, LayoutPanelTop, ListChecks, Users, PanelsTopLeft, ClipboardCheck, FileText } from "lucide-react";
-import { Avatar, Button } from "@akhil-vanga/design-system";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, LayoutPanelTop, ListChecks, Users, PanelsTopLeft, ClipboardCheck, FileText } from "lucide-react";
+import { DropdownMenu } from "@akhil-vanga/design-system";
 import { PlanEditor, type PlanProps } from "./PlanEditor";
 import { ScreenEditor } from "./ScreenEditor";
 import { briefFile, planFilename, toMarkdown } from "@/lib/brief-presentation";
@@ -12,75 +12,52 @@ import styles from "./brief-reader.module.css";
 
 const formatStep = (index: number) => String(index + 1).padStart(2, "0");
 
-function PersonaCard({ persona }: { persona: UserPersona }) {
-  const initials = persona.archetype.replace(/^(the|a|an)\s+/i, "") || persona.archetype;
+function Audience({ persona }: { persona: UserPersona }) {
   return (
-    <article>
-      <div className={styles.person}>
-        <span aria-hidden="true"><Avatar name={initials} /></span>
-        <h3>{persona.archetype}</h3>
-      </div>
+    <details className={styles.person}>
+      <summary>{persona.archetype}<ChevronDown size={18} aria-hidden="true" /></summary>
       <p>{persona.context}</p>
-      <dl>
-        <div><dt>Goal</dt><dd>{persona.primaryGoal}</dd></div>
-        <div><dt>Frustration</dt><dd>{persona.coreFrustration}</dd></div>
-        <div><dt>Behavior</dt><dd>{persona.keyBehavior}</dd></div>
-        <div><dt>Tech comfort</dt><dd>{persona.techComfort}</dd></div>
-      </dl>
-    </article>
+      <ul className={styles.points}>
+        <li><strong>Goal</strong> {persona.primaryGoal}</li>
+        <li><strong>What gets in the way</strong> {persona.coreFrustration}</li>
+        <li><strong>Current habits</strong> {persona.keyBehavior}</li>
+        <li><strong>Familiarity with the tools</strong> {persona.techComfort}</li>
+      </ul>
+    </details>
   );
 }
+
+const journeyColumns = [
+  { key: "userAction", label: "What they do" },
+  { key: "friction", label: "Where they get stuck" },
+  { key: "uxOpportunity", label: "What would help" },
+] as const;
 
 function JourneyMap({ stages }: { stages: JourneyStage[] }) {
   return (
-    <ol className="grid grid-cols-1 @6xl/brief:grid-cols-[repeat(var(--count),minmax(0,1fr))] @6xl/brief:gap-x-4" style={{ "--count": stages.length } as React.CSSProperties}>
-      {stages.map((stage, index) => {
-        const isLast = index === stages.length - 1;
-
-        return (
-          <li
-            key={`${stage.stageName}-${index}`}
-            className="grid min-w-0 grid-cols-[2.25rem_minmax(0,1fr)] gap-x-3 @6xl/brief:row-span-5 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid"
-          >
-            <div className="flex flex-col items-center @6xl/brief:flex-row @6xl/brief:pb-3" aria-hidden="true">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--av-color-brand)] text-xs font-bold text-white">
-                {formatStep(index)}
-              </span>
-              {!isLast && (
-                <span className="my-1 w-px flex-1 bg-[var(--av-color-border)] @6xl/brief:my-0 @6xl/brief:-mr-2 @6xl/brief:ml-2 @6xl/brief:h-px @6xl/brief:w-auto" />
-              )}
-            </div>
-            {/* Stages share subgrid rows on wide layouts so each detail row lines up across the map. */}
-            <div
-              className={`grid min-w-0 grid-cols-1 gap-3 pb-5 wrap-anywhere @2xl/brief:grid-cols-3 @2xl/brief:gap-x-5 @6xl/brief:row-span-4 @6xl/brief:mb-0 @6xl/brief:grid-cols-1 @6xl/brief:grid-rows-subgrid ${isLast ? "" : "mb-4"}`}
-            >
-              <div className="min-w-0 @2xl/brief:col-span-3 @6xl/brief:col-span-1">
-                <h3 className="text-lg font-semibold leading-snug text-[var(--av-color-ink)]">
-                  {stage.stageName}
-                </h3>
-                <p className="mt-2 max-w-full text-[.94rem] leading-snug text-[var(--av-color-brand-hover)]">
-                  {stage.emotionalState}
-                </p>
+    <table className={styles.journey} aria-label="User journey">
+      <thead>
+        <tr>
+          <th scope="col">Step</th>
+          {journeyColumns.map(column => <th key={column.key} scope="col">{column.label}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {stages.map((stage, index) => (
+          <tr key={stage.stageName}>
+            <th scope="row">
+              <div className={styles.stage}>
+                <span aria-hidden="true">{formatStep(index)}</span>
+                <div><strong>{stage.stageName}</strong><p>{stage.emotionalState}</p></div>
               </div>
-              <JourneyDetail label="Action" value={stage.userAction} />
-              <JourneyDetail label="Friction" value={stage.friction} />
-              <JourneyDetail label="Opportunity" value={stage.uxOpportunity} />
-            </div>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-function JourneyDetail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0 border-t border-[var(--av-color-border)] pt-3">
-      <p className="text-base font-semibold text-[var(--av-color-ink)]">
-        {label}
-      </p>
-      <p className="mt-1 text-[.98rem] leading-relaxed text-[var(--av-color-muted)]">{value}</p>
-    </div>
+            </th>
+            {journeyColumns.map(({ key, label }) => (
+              <td key={key}><strong aria-hidden="true">{label}</strong>{stage[key]}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -550,85 +527,135 @@ function WireframeGallery({
   );
 }
 
+// Reserve numbering for sequences. Scope, success measures and checks are independent bullets.
 function Items({ items }: { items: AdviceStep[] }) {
-  return <ol className={styles.steps}>
-    {items.map((item, index) => <li key={item.title}>
-      <span aria-hidden="true">{formatStep(index)}</span>
-      <div><h4>{item.title}</h4><p>{item.detail}</p></div>
+  return <ul className={styles.points}>
+    {items.map(item => <li key={item.title}>
+      <strong>{item.title}</strong>
+      <p>{item.detail}</p>
     </li>)}
-  </ol>;
+  </ul>;
 }
 
 function Points({ items }: { items: string[] }) {
   return <ul className={styles.points}>{items.map(line => <li key={line}>{line}</li>)}</ul>;
 }
 
-function Overview({ data }: { data: UXArchitectureResponse }) {
-  const { decision, quickAnswer, validation } = data;
+type PlanData = { data: UXArchitectureResponse };
+
+function Overview({ data, goTo }: PlanData & { goTo: (section: SectionName) => void }) {
+  const { decision, quickAnswer, scope } = data;
+  const trial = data.platform === "No new software";
   return (
-    <>
-      <div className={styles.overview}>
+    <div className={styles.overview}>
+      <p className={styles.answer}>{quickAnswer.answer}</p>
+      <div className={styles.priorities}>
         <section>
-          <h3>Recommendation</h3>
-          <p className={styles.answer}>{quickAnswer.answer}</p>
-          <dl className={styles.reason}>
-            <div><dt>The problem</dt><dd>{decision.problem}</dd></div>
-            <div><dt>Business goal</dt><dd>{decision.objective}</dd></div>
-          </dl>
+          <h4>{trial ? "In the first trial" : "In the first release"}</h4>
+          <Points items={scope.now.map(item => item.title)} />
+          <button type="button" className={styles.editLink} onClick={() => goTo("Scope")}>
+            Review scope <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </section>
-        <section>
-          <h3>Another way to solve it</h3>
-          <p className={styles.answer}>{decision.alternative}</p>
-          <dl className={styles.reason}>
-            <div><dt>What you’d give up</dt><dd>{decision.tradeoff}</dd></div>
-          </dl>
+        <section className={styles.divided}>
+          <h4>Next step</h4>
+          <p>{quickAnswer.steps[0].detail}</p>
+          <button type="button" className={styles.editLink} onClick={() => goTo(trial ? "Process" : "Delivery")}>
+            {trial ? "See the trial steps" : "See the delivery plan"} <ArrowRight size={16} aria-hidden="true" />
+          </button>
         </section>
       </div>
-      <section className={styles.plan}>
-        <h3>What to test first</h3>
-        <dl>
-          <div><dt>Assumption</dt><dd>{validation.assumption}</dd></div>
-          <div><dt>How to test it</dt><dd>{validation.experiment}</dd></div>
-          <div><dt>What would change the plan</dt><dd>{validation.decision}</dd></div>
-        </dl>
-      </section>
-      <section className={styles.plan}>
-        <h3>Next steps</h3>
-        <Items items={quickAnswer.steps} />
-      </section>
-    </>
+      <dl className={styles.rationale}>
+        <div><dt>Problem</dt><dd>{decision.problem}</dd></div>
+        <div><dt>Goal</dt><dd>{decision.objective}</dd></div>
+        <div><dt>Trade-off</dt><dd>{decision.tradeoff}</dd></div>
+        <div><dt>Another option</dt><dd>{decision.alternative}</dd></div>
+      </dl>
+    </div>
   );
 }
 
-function Scope({ data }: { data: UXArchitectureResponse }) {
+function Scope({ data }: PlanData) {
   return <>
-    <div className={styles.overview}>
-      <section><h3>{data.platform === "No new software" ? "First trial" : "First release"}</h3><Items items={data.scope.now} /></section>
-      <section><h3>What can wait</h3>
-        {data.scope.later.length ? <Items items={data.scope.later} /> : <p>Review the trial before adding more work.</p>}
+    <div className={styles.split}>
+      <section>
+        <h4>{data.platform === "No new software" ? "Include in the trial" : "Include in the first release"}</h4>
+        <Items items={data.scope.now} />
+      </section>
+      <section>
+        <h4>What can wait</h4>
+        {data.scope.later.length ? <Items items={data.scope.later} /> : <p>Nothing has been set aside yet.</p>}
       </section>
     </div>
-    <section className={styles.plan}><h3>Dependencies to check</h3><Points items={data.scope.dependencies} /></section>
+    <section className={styles.divided}>
+      <h4>Confirm before you start</h4>
+      <Points items={data.scope.dependencies} />
+    </section>
   </>;
 }
 
-function Delivery({ data }: { data: UXArchitectureResponse }) {
-  return <div className={styles.overview}>
-    <section>
-      <h3>User stories and acceptance criteria</h3>
-      {data.delivery.stories.map(({ story, criteria }) => <article key={story} className={styles.story}>
-        <h4>{story}</h4>
-        <Points items={criteria} />
-      </article>)}
+function Experience({ data }: PlanData) {
+  return <>
+    <p className={styles.goal}><strong>{data.personas[0].archetype}</strong> {data.personas[0].primaryGoal}</p>
+    <JourneyMap stages={data.journey} />
+    <section className={styles.divided}>
+      <h4>Who to talk to</h4>
+      {data.personas.map(persona => <Audience key={persona.archetype} persona={persona} />)}
     </section>
-    <div>
+  </>;
+}
+
+function Trial({ data }: PlanData) {
+  const { validation, quickAnswer } = data;
+  return (
+    <div className={styles.split}>
       <section>
-        <h3>How to measure success</h3>
-        <Items items={data.delivery.metrics} />
+        <h4>Steps to take</h4>
+        <ol className={styles.steps}>
+          {quickAnswer.steps.map((step, index) => (
+            <li key={step.title}>
+              <span aria-hidden="true">{formatStep(index)}</span>
+              <div><strong>{step.title}</strong><p>{step.detail}</p></div>
+            </li>
+          ))}
+        </ol>
       </section>
-      <section className={styles.plan}><h3>Risks and responses</h3><Points items={data.delivery.risks} /></section>
+      <section>
+        <h4>How to decide whether to proceed</h4>
+        <ul className={styles.points}>
+          <li><strong>Assumption</strong><p>{validation.assumption}</p></li>
+          <li><strong>Test</strong><p>{validation.experiment}</p></li>
+          <li><strong>Decision</strong><p>{validation.decision}</p></li>
+        </ul>
+      </section>
     </div>
-  </div>;
+  );
+}
+
+function Delivery({ data }: PlanData) {
+  const { delivery, platform } = data;
+  return <>
+    {platform !== "No new software" && <details className={styles.testPlan} open>
+      <summary>How to test the idea <ChevronDown size={18} aria-hidden="true" /></summary>
+      <Trial data={data} />
+    </details>}
+    <div className={styles.split}>
+      <section>
+        <h4>What needs to work</h4>
+        {delivery.stories.map(({ story, criteria }) => <article key={story} className={styles.story}>
+          <h5>{story}</h5>
+          <Points items={criteria} />
+        </article>)}
+      </section>
+      <div>
+        <section>
+          <h4>How to measure success</h4>
+          <Items items={delivery.metrics} />
+        </section>
+        <section className={styles.divided}><h4>Risks and how to handle them</h4><Points items={delivery.risks} /></section>
+      </div>
+    </div>
+  </>;
 }
 
 function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
@@ -672,11 +699,19 @@ function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
   const CopyIcon = status === "copied" ? Check : Copy;
   return (
     <div className={styles.exports} role="group" aria-label="Export the full plan">
+      <div className={styles.exportMenu}>
+        <DropdownMenu label={busy ? "Saving…" : status === "copied" ? "Copied" : "Export"} items={[
+          { label: "Copy as Markdown", onSelect: copy },
+          { label: "Download PDF", onSelect: () => { if (!busy) void download("pdf"); } },
+          { label: "Download Markdown", onSelect: () => download("md") },
+          { label: "Download JSON", onSelect: () => download("json") },
+        ]} />
+      </div>
       <button type="button" aria-label="Copy Markdown plan" onClick={copy}>
         <CopyIcon aria-hidden="true" /> <span aria-live="polite">{status === "copied" ? "Copied" : "Copy"}</span>
       </button>
       <button type="button" aria-label="Download Markdown (.md)" onClick={() => download("md")}>
-        <Download aria-hidden="true" /> <span>Markdown</span><span>.md</span>
+        <Download aria-hidden="true" /> Markdown
       </button>
       <button type="button" aria-label="Download PDF" onClick={() => download("pdf")} disabled={busy}>
         <FileText aria-hidden="true" /> {busy ? "Saving…" : "PDF"}
@@ -690,13 +725,15 @@ function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
   );
 }
 
-const sections = [
-  { name: "Overview", Icon: LayoutPanelTop },
-  { name: "Scope", Icon: ListChecks },
-  { name: "Experience", Icon: Users },
-  { name: "Wireframes", Icon: PanelsTopLeft },
-  { name: "Delivery", Icon: ClipboardCheck },
-];
+const planSections = (trial: boolean) => [
+  { name: "Overview", title: "What to try first", Icon: LayoutPanelTop },
+  { name: "Scope", title: "Priorities", Icon: ListChecks },
+  { name: "Experience", title: "The user journey", Icon: Users },
+  { name: trial ? "Process" : "Wireframes", title: "How to run the trial", Icon: PanelsTopLeft },
+  { name: "Delivery", title: "Checks and measures", Icon: ClipboardCheck },
+] as const;
+
+type SectionName = ReturnType<typeof planSections>[number]["name"];
 
 function BriefSections({ data, onChange }: PlanProps) {
   const { platform } = data;
@@ -705,7 +742,13 @@ function BriefSections({ data, onChange }: PlanProps) {
   const strip = useRef<HTMLDivElement>(null);
   const panels = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
-  const primary = data.personas[0];
+  const trial = platform === "No new software";
+  const sections = planSections(trial);
+
+  function focusTab(index: number) {
+    buttons.current[index]?.focus({ preventScroll: true });
+    setActive(index);
+  }
 
   useLayoutEffect(() => {
     // If the strip was pinned while reading a long section, start the new one
@@ -736,13 +779,11 @@ function BriefSections({ data, onChange }: PlanProps) {
               }[event.key];
               if (next === undefined) return;
               event.preventDefault();
-              buttons.current[next]?.focus({ preventScroll: true });
-              setActive(next);
+              focusTab(next);
             }}
           >
             <Icon aria-hidden="true" />
-            {name === "Wireframes" && platform === "No new software" ? "Process"
-              : name === "Wireframes" || name === "Experience" ? <>
+            {name === "Wireframes" || name === "Experience" ? <>
                 <span className={styles.fullLabel}>{name}</span>
                 <span className={styles.shortLabel}>{name === "Wireframes" ? "Screens" : "Journey"}</span>
               </> : name}
@@ -750,36 +791,26 @@ function BriefSections({ data, onChange }: PlanProps) {
         ))}
       </div>
       <div className={styles.panels} ref={panels}>
-        {sections.map(({ name }, index) => (
-          <div key={name} role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`}
-            hidden={active !== index} tabIndex={0} className={styles.panel}>
-            {name !== "Wireframes" && active === index && (
-              <div className={styles.editBar}><PlanEditor section={name} data={data} onChange={onChange} /></div>
-            )}
-            {name === "Overview" && <Overview data={data} />}
-            {name === "Scope" && <Scope data={data} />}
-            {name === "Experience" && <>
-              <p className={styles.scenario}><strong>{primary.archetype}</strong> {primary.primaryGoal}</p>
-              <JourneyMap stages={data.journey} />
-              <section className={styles.plan}>
-                <h3>Who to talk to</h3>
-                <div className={styles.personas} style={{ "--count": data.personas.length } as React.CSSProperties}>
-                  {data.personas.map(persona => <PersonaCard key={persona.archetype} persona={persona} />)}
+        {sections.map(({ name: section, title }, index) => {
+          return (
+            <div key={section} role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`}
+              hidden={active !== index} tabIndex={0} className={styles.panel}>
+              {section !== "Wireframes" && (
+                <div className={styles.sectionTitle}>
+                  <h3>{title}</h3>
+                  {active === index && <PlanEditor section={section} data={data} onChange={onChange} />}
                 </div>
-              </section>
-            </>}
-            {name === "Wireframes" && (platform === "No new software"
-              ? <div className={styles.overview}>
-                  <section><h3>Try the process first</h3><p className={styles.answer}>{data.quickAnswer.answer}</p>
-                    <dl className={styles.reason}><div><dt>When to reconsider</dt><dd>{data.validation.decision}</dd></div></dl>
-                  </section>
-                  <section><h3>Walk through the handoffs</h3><Items items={data.journey.map(stage => ({ title: stage.userAction, detail: stage.uxOpportunity }))} /></section>
-                </div>
-              : <WireframeGallery screens={data.wireframes} platform={platform}
-                  onUpdate={wireframes => onChange({ ...data, wireframes })} />)}
-            {name === "Delivery" && <Delivery data={data} />}
-          </div>
-        ))}
+              )}
+              {section === "Overview" && <Overview data={data} goTo={target => focusTab(sections.findIndex(s => s.name === target))} />}
+              {section === "Scope" && <Scope data={data} />}
+              {section === "Experience" && <Experience data={data} />}
+              {section === "Process" && <Trial data={data} />}
+              {section === "Wireframes" && !trial && <WireframeGallery screens={data.wireframes} platform={platform}
+                onUpdate={wireframes => onChange({ ...data, wireframes })} />}
+              {section === "Delivery" && <Delivery data={data} />}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -791,68 +822,38 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle }:
   sample: boolean;
   onBack: () => void;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const title = useRef<HTMLHeadingElement>(null);
-  function switchView(showPlan: boolean) {
-    setExpanded(showPlan);
-    requestAnimationFrame(() => {
-      title.current?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "instant" });
-    });
-  }
+  const updates = data.platform !== "No new software";
   return (
     <article className={styles.reader} aria-labelledby="brief-title">
       <div className={styles.tools}>
-        <button className={styles.back} type="button" onClick={expanded ? () => switchView(false) : onBack}>
-          <ArrowLeft aria-hidden="true" /> {expanded ? "Back to summary" : sample ? "Close sample" : "Back to problem"}
+        <button className={styles.back} type="button" onClick={onBack}>
+          <ArrowLeft aria-hidden="true" /> {sample ? "Close sample" : "Back to problem"}
         </button>
-        {!sample && !expanded && <button type="button" onClick={onNew}>New plan</button>}
-        {expanded && <ExportToolbar data={data} />}
+        {!sample && <button type="button" onClick={onNew}>New plan</button>}
+        <ExportToolbar data={data} />
       </div>
       <header className={styles.heading}>
-        <h2 ref={title} id="brief-title" tabIndex={-1}>{data.projectTitle}</h2>
-        {expanded && <p>{data.valueProposition}</p>}
+        <div aria-live={sample ? "polite" : "off"}>
+          <h2 id="brief-title" tabIndex={-1}>{data.projectTitle}</h2>
+          <p>{data.valueProposition}</p>
+        </div>
+        {sample && <div className={styles.constraint} role="group" aria-label="Can the bank provide reliable updates?">
+          <span>Bank updates available?</span>
+          <div>
+            {[true, false].map(available => (
+              <button key={String(available)} type="button" aria-pressed={available === updates}
+                onClick={() => { if (available !== updates) onToggle(); }}>
+                {available ? "Yes" : "No"}
+              </button>
+            ))}
+          </div>
+        </div>}
         <div className={styles.meta}>
-          {expanded && <strong>{sample ? "Sample · " : ""}{data.platform}</strong>}
-          {expanded ? <span>{data.researchNote}</span> : data.researchNote}
+          <strong>{data.platform}</strong>
+          <span>{data.researchNote}</span>
         </div>
       </header>
-      {!expanded && (
-        <div className={styles.summary}>
-          <section>
-            <h3>What to try first</h3>
-            <p className={styles.answer}>{data.quickAnswer.answer}</p>
-          </section>
-          <section>
-            <h3>Your next step</h3>
-            <p>{data.quickAnswer.steps[0].detail}</p>
-          </section>
-          <section>
-            <h3>Another option</h3>
-            <p>{data.decision.alternative}</p>
-          </section>
-        </div>
-      )}
-      {sample && <div className={styles.constraint}>
-        <div aria-live="polite">
-          <strong>Can the bank provide reliable updates?</strong>
-          <p>{data.platform === "No new software"
-            ? "No. Try the existing receipt first. The scope and delivery plan have changed."
-            : "Yes. The team can show confirmed updates in the app."}</p>
-        </div>
-        <button type="button" onClick={onToggle}>
-          {data.platform === "No new software" ? "Restore live updates" : "What if it can’t?"}
-        </button>
-      </div>}
-      {expanded ? <BriefSections data={data} onChange={onChange} /> : (
-        <div className={styles.summaryActions}>
-          <Button type="button" size="lg" onClick={() => switchView(true)}>
-            See the full plan <ArrowRight size={18} aria-hidden="true" />
-          </Button>
-          <PlanEditor section="Overview" data={data} onChange={onChange} />
-          <p>Review what to build, what can wait and how to test it. Download the plan as PDF, Markdown or JSON.</p>
-        </div>
-      )}
+      <BriefSections data={data} onChange={onChange} />
     </article>
   );
 }

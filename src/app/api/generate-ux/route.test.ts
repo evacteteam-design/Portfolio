@@ -135,7 +135,7 @@ function brief() {
     },
     projectTitle: "Neighborhood tool library",
     valueProposition: "Borrow tools from nearby neighbors.",
-    researchNote: "AI-generated hypotheses. Check these ideas with real users before building.",
+    researchNote: "AI draft. Check these assumptions with users.",
     validation: {
       assumption: "Neighbors will lend tools to people they have just met.",
       experiment: "Ask a gardener to offer one tool for a weekend loan.",

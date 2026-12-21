@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { briefFile, briefIssue, toMarkdown } from "./brief-presentation";
+import { briefFile, briefIssue, planSections, toMarkdown } from "./brief-presentation";
 import { isBulkPaste, readPlanMaterial } from "./plan-materials";
 import { mergeDictation } from "./speech-dictation";
 import { problemExamples } from "./plan-questions";
@@ -14,7 +14,7 @@ test("the example and generated briefs satisfy the same reader contract", () => 
   assert.ok(isUXArchitectureResponse(sampleBrief));
   const normalized = normalizeUXArchitecture({ ...sampleBrief, researchNote: "Proven by interviews" });
   assert.ok(isUXArchitectureResponse(normalized));
-  assert.match(normalized.researchNote, /AI-generated hypotheses/);
+  assert.equal(normalized.researchNote, "AI draft. Check these assumptions with users.");
   assert.doesNotMatch(normalized.researchNote, /Proven/);
   assert.ok(uxArchitectureSchema.required.includes("validation"));
   for (const platform of UX_PLATFORMS) {
@@ -22,6 +22,20 @@ test("the example and generated briefs satisfy the same reader contract", () => 
     assert.ok(prompt.includes(platform));
     assert.match(prompt, /first persona/);
     assert.match(prompt, /behavior to watch/);
+  }
+});
+
+test("the readable exports lead with the recommendation and match the selected plan", () => {
+  for (const plan of [sampleBrief, receiptTrial]) {
+    const sections = planSections(plan);
+    assert.deepEqual(sections[0].entries[0].lines, [plan.quickAnswer.answer]);
+    const scope = sections.find(section => section.title === "Scope")!;
+    assert.equal(scope.entries[0].lines.length, plan.scope.now.length);
+    assert.equal(scope.entries[1].lines.length, plan.scope.later.length);
+    const trial = plan.platform === "No new software";
+    assert.equal(sections.some(section => section.title === "Process"), trial);
+    assert.equal(sections.some(section => section.title === "Wireframes"), !trial);
+    assert.ok(sections.some(section => section.entries.some(entry => entry.lines.includes(plan.validation.decision))));
   }
 });
 

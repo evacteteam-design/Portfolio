@@ -75,6 +75,13 @@ export function PlanEditor({ data, onChange, section }: PlanProps & { section: s
 
   function fields(plan: UXArchitectureResponse) {
     const { decision, scope, delivery, quickAnswer, validation } = plan;
+    const trialFields = () => <>
+      {items("Next step", quickAnswer.steps, count.adviceSteps, count.adviceSteps)}
+      {field("Assumption", validation.assumption, value => { validation.assumption = value; }, limits.validation.assumption)}
+      {field("How to test it", validation.experiment, value => { validation.experiment = value; }, limits.validation.experiment)}
+      {field("What would change the plan", validation.decision, value => { validation.decision = value; }, limits.validation.decision)}
+    </>;
+    if (section === "Process") return trialFields();
     if (section === "Overview") return <>
       {field("Plan name", plan.projectTitle, value => { plan.projectTitle = value; }, limits.brief.projectTitle)}
       {field("Summary", plan.valueProposition, value => { plan.valueProposition = value; })}
@@ -83,10 +90,7 @@ export function PlanEditor({ data, onChange, section }: PlanProps & { section: s
       {field("Recommendation", quickAnswer.answer, value => { quickAnswer.answer = value; }, limits.quickAnswer.answer)}
       {field("Alternative", decision.alternative, value => { decision.alternative = value; })}
       {field("Trade-off", decision.tradeoff, value => { decision.tradeoff = value; }, limits.decision.tradeoff)}
-      {field("Assumption", validation.assumption, value => { validation.assumption = value; }, limits.validation.assumption)}
-      {field("How to test it", validation.experiment, value => { validation.experiment = value; }, limits.validation.experiment)}
-      {field("What would change the plan", validation.decision, value => { validation.decision = value; }, limits.validation.decision)}
-      {items("Next step", quickAnswer.steps, count.adviceSteps, count.adviceSteps)}
+      {field("Next step", quickAnswer.steps[0].detail, value => { quickAnswer.steps[0].detail = value; }, limits.adviceStep.detail)}
     </>;
     if (section === "Scope") return <>
       {items("Priority", scope.now, 1, count.now, scope.later)}
@@ -94,6 +98,7 @@ export function PlanEditor({ data, onChange, section }: PlanProps & { section: s
       {statements("Dependency", scope.dependencies, count.dependencies)}
     </>;
     if (section === "Delivery") return <>
+      {plan.platform !== "No new software" && trialFields()}
       {group("User story", delivery.stories, 1, count.stories, () => ({ story: "", criteria: ["", ""] }), item => <>
         {field("User story", item.story, value => { item.story = value; })}
         {statements("Acceptance criterion", item.criteria, count.criteria, 2)}
@@ -143,7 +148,7 @@ export function PlanEditor({ data, onChange, section }: PlanProps & { section: s
         onChange(structuredClone(draft));
         dialog.current?.close();
       }}>
-        <p>Changes apply only to this section. Save the plan to keep a version in this browser.</p>
+        <p>Changes appear wherever this information is used. Save the plan to keep a version in this browser.</p>
         {fields(draft)}
         <footer>
           {error && <p role="alert">{error}</p>}

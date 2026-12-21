@@ -7,31 +7,36 @@ export interface PlanSection { title: string; entries: Entry[] }
 export function planSections(data: UXArchitectureResponse): PlanSection[] {
   const list = (items: AdviceStep[]) => items.map(item => ({ heading: item.title, lines: [item.detail] }));
   const entry = (heading: string, ...lines: string[]) => ({ heading, lines });
-  const { decision, scope, delivery, validation } = data;
+  const priority = (item: AdviceStep) => item.title + " · " + item.detail;
+  const { decision, scope, delivery, validation, wireframes, quickAnswer } = data;
+  const trial = data.platform === "No new software";
   return [
     { title: "Overview", entries: [
-      entry("Problem", decision.problem), entry("Business goal", decision.objective),
-      entry("Recommendation", data.quickAnswer.answer), entry("Alternative", decision.alternative),
-      entry("Trade-off", decision.tradeoff),
+      entry("What to try first", quickAnswer.answer),
+      entry("Problem", decision.problem), entry("Goal", decision.objective),
+      entry("Trade-off", decision.tradeoff), entry("Another option", decision.alternative),
     ] },
-    { title: "Next steps", entries: list(data.quickAnswer.steps) },
-    { title: "What to test first", entries: [
-      entry("Assumption", validation.assumption), entry("How to test it", validation.experiment),
-      entry("What would change the plan", validation.decision),
+    { title: "Scope", entries: [
+      entry(trial ? "First trial" : "First release", ...scope.now.map(priority)),
+      entry("What can wait", ...(scope.later.length
+        ? scope.later.map(priority) : ["Nothing has been set aside yet."])),
+      entry("Confirm before you start", ...scope.dependencies),
     ] },
-    { title: data.platform === "No new software" ? "First trial" : "First release", entries: list(scope.now) },
-    { title: "Later", entries: scope.later.length ? list(scope.later) : [entry("No further work proposed", "Review the trial before expanding.")] },
-    { title: "Dependencies", entries: [entry("Check before starting", ...scope.dependencies)] },
-    { title: "Possible users", entries: data.personas.map(p => entry(p.archetype, p.context,
-      "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Tech comfort · " + p.techComfort)) },
-    { title: "Journey · " + data.personas[0].archetype, entries: data.journey.map(stage => entry(stage.stageName,
-      stage.userAction, "Feeling · " + stage.emotionalState, "Friction · " + stage.friction, "Opportunity · " + stage.uxOpportunity)) },
-    { title: data.wireframes.length ? "Wireframes" : "Process", entries: data.wireframes.length ? data.wireframes.map(screen => entry(screen.screenName,
-      screen.purpose, ...screen.blocks.map((block, i) => (i + 1) + ". " + block.label + " (" + block.type + ") — " + block.annotation),
-      "Recovery · " + screen.recovery)) : [entry("No new software", "Use the journey to rehearse the process with the team.")] },
-    { title: "User stories and acceptance criteria", entries: delivery.stories.map(item => entry(item.story, ...item.criteria)) },
-    { title: "Delivery risks", entries: [entry("Risks and responses", ...delivery.risks)] },
+    { title: "Experience", entries: data.journey.map(stage => entry(stage.stageName,
+      stage.userAction, "Feeling · " + stage.emotionalState, "Where they get stuck · " + stage.friction, "What would help · " + stage.uxOpportunity)) },
+    { title: "Who to talk to", entries: data.personas.map(p => entry(p.archetype, p.context,
+      "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Familiarity with the tools · " + p.techComfort)) },
+    ...(trial ? [] : [{ title: "Wireframes", entries: wireframes.map(screen => entry(screen.screenName,
+      screen.purpose, ...screen.blocks.map((block, i) => (i + 1) + ". " + block.label + " (" + block.type + ") · " + block.annotation),
+      "Recovery · " + screen.recovery)) }]),
+    { title: trial ? "Process" : "How to test the idea", entries: [
+      ...list(quickAnswer.steps),
+      entry("Assumption", validation.assumption), entry("Test", validation.experiment),
+      entry("Decision", validation.decision),
+    ] },
+    { title: "Delivery", entries: delivery.stories.map(item => entry(item.story, ...item.criteria)) },
     { title: "How to measure success", entries: list(delivery.metrics) },
+    { title: "Risks", entries: [entry("What to watch for and how to respond", ...delivery.risks)] },
   ];
 }
 

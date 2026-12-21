@@ -92,7 +92,7 @@ export const uxArchitectureSchema = objectSchema({
   quickAnswer: objectSchema({
     answer: text(
       UX_TEXT_LIMITS.quickAnswer.answer,
-      "Lead with the recommended first change and why it helps. Two or three short sentences.",
+      "Name the smallest change to try, then explain why it fits this situation. At most two short sentences.",
     ),
     steps: arraySchema(
       UX_COUNTS.adviceSteps,
@@ -100,7 +100,7 @@ export const uxArchitectureSchema = objectSchema({
       `Exactly ${UX_COUNTS.adviceSteps} practical steps the person can take now, without needing the product.`,
       objectSchema({
         title: text(UX_TEXT_LIMITS.adviceStep.title, "Short, action-first step title."),
-        detail: text(UX_TEXT_LIMITS.adviceStep.detail, "How to do it, specifically."),
+        detail: text(UX_TEXT_LIMITS.adviceStep.detail, "A standalone action. Say what to do and who to involve. The first detail appears by itself on Overview."),
       }),
     ),
   }),
@@ -268,7 +268,7 @@ export function normalizeUXArchitecture(value: unknown): unknown {
       : quickAnswer,
     ...pickText(value, UX_TEXT_LIMITS.brief),
     // This disclosure belongs to the product. The model cannot omit it or claim the work was researched.
-    researchNote: "AI-generated hypotheses. Check these ideas with real users before building.",
+    researchNote: "AI draft. Check these assumptions with users.",
     validation: isRecord(validation) ? pickText(validation, UX_TEXT_LIMITS.validation) : validation,
     personas: normalizeList(value.personas, UX_COUNTS.personas, (persona) =>
       pickText(persona, UX_TEXT_LIMITS.persona),
@@ -319,6 +319,14 @@ Decision
 - If no new software is warranted, choose "No new software", return an empty wireframes array, and make the scope, stories, dependencies, measures and acceptance criteria about the process trial.
 - Give three ordered next steps for the owner. Start with something possible today. Explain how to test the riskiest assumption, the behavior to watch for and what would change the decision.
 - Preserve human oversight. Avoid harmful actions and individualized professional advice. For imminent danger direct people to local emergency services.
+
+Writing for the plan
+- Write for a busy owner who may have no technical background. Each field is a separate line or bullet in the app. Use concrete verbs and everyday words. Spell out unfamiliar terms. Skip preambles and repeated headings.
+- Give the project a short descriptive name. The subtitle states the user outcome. The recommendation explains a choice. Do not repeat the subtitle, problem or first step as the recommendation.
+- Write one point per field. Aim for 6 words or fewer in item titles, 20 words per detail and 35 words for the recommendation. Retain important exceptions. Never cut a sentence short.
+- For scope, make each title meaningful on its own. Give one reason for including it now, or a specific condition for doing it later. Distinguish a prerequisite to verify from a feature to deliver.
+- For the journey describe the user's actions, where they struggle and how to help. For next steps describe the team's actions in order, not another version of the user journey. Make the first step understandable without its title.
+- Phrase each acceptance criterion as a single check a teammate could perform. Include a failure case. Pair each risk with a practical response. Say what to compare for each measure and what would count as improvement.
 
 Plan
 - Prioritize only what is needed to finish the task. Explain each inclusion and deferral. Identify dependencies to confirm with people or engineering. Avoid assuming integrations exist.

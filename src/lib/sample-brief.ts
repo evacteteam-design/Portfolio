@@ -3,31 +3,31 @@ import type { UXArchitectureResponse } from "@/types/ux-architect";
 export const sampleBrief: UXArchitectureResponse = {
   projectTitle: "Tracking a refund",
   platform: "Mobile app",
-  valueProposition: "Let customers check where their money is and when to ask for help.",
-  researchNote: "Illustrative plan. Check these assumptions with customers and support staff.",
+  valueProposition: "Help customers check refund progress and report a delay.",
+  researchNote: "Sample plan. Verify with customers.",
   decision: {
-    problem: "Customers get a return receipt, then hear nothing. They call support to find out whether their refund has even started.",
-    objective: "Reduce avoidable calls while making it easy to reach a person when a payment is overdue.",
-    alternative: "Send an email at each milestone. That reaches people who rarely open the app and could be quicker to try.",
-    tradeoff: "An order page gives customers one current answer even if they lose an email. If the payments team can’t supply reliable updates, start with clearer receipts instead.",
+    problem: "A return receipt confirms the store got the item. Customers still have to call to find out if their money is on the way.",
+    objective: "Reduce routine status calls while keeping support easy to reach for late refunds.",
+    alternative: "Email customers when the refund is sent. This reaches people who rarely open the app.",
+    tradeoff: "The order page stays up to date, but customers have to remember to check it.",
   },
   quickAnswer: {
-    answer: "Add refund progress to the order customers already know. Show the last confirmed update, an expected date when available and a way to report a delay.",
+    answer: "Show refund progress on the original order. Customers can see the bank’s last update and decide whether to wait or ask for help.",
     steps: [
-      { title: "Check the reason for the calls", detail: "Ask support to separate status questions from reports of genuinely late payments." },
+      { title: "Review recent calls", detail: "Ask support to separate routine status questions from reports of late payments." },
       { title: "Trace one refund", detail: "Have the payments team show which events and dates they can confirm." },
       { title: "Try it with one payment method", detail: "Start with card refunds and compare support contacts with similar returns." },
     ],
   },
   scope: {
     now: [
-      { title: "Refund status on the order", detail: "Customers can start with their existing receipt or order history." },
-      { title: "Last update and expected date", detail: "Show the source and time of the latest confirmed event. Explain when an estimate is unavailable." },
-      { title: "Help with a delay", detail: "Pass the order reference and last known status to support so customers don’t have to repeat themselves." },
+      { title: "Refund status on the order", detail: "Link to it from the receipt so customers can find it without searching their order history." },
+      { title: "Last update and expected date", detail: "Show when the bank last confirmed progress. If there’s no estimate, say so." },
+      { title: "A way to report delays", detail: "Send the order number and latest update to support so the customer can skip the recap." },
     ],
     later: [
-      { title: "Push notifications", detail: "Wait until we know how often customers come back just to check for changes." },
-      { title: "Other payment methods", detail: "Add them once the team can explain the timing and exceptions for each one." },
+      { title: "Push notifications", detail: "Consider alerts if customers keep reopening the order to check for changes." },
+      { title: "Other payment methods", detail: "Start with cards. Add other methods when the team can explain their timing and exceptions." },
     ],
     dependencies: [
       "Confirm which refund events, timestamps and arrival estimates the payment provider returns.",
@@ -132,18 +132,18 @@ export const sampleBrief: UXArchitectureResponse = {
 // A side-by-side planning exercise. Change a single constraint and follow its
 // effects through the proposed release, handoff and measures.
 export const receiptTrial: UXArchitectureResponse = {
-  projectTitle: "A clearer refund receipt",
-  valueProposition: "Tell customers what happens next without promising a date the bank hasn’t confirmed.",
+  projectTitle: "Clearer refund emails",
+  valueProposition: "Help customers know when to wait and when to contact support.",
   platform: "No new software",
   researchNote: sampleBrief.researchNote,
   decision: {
     problem: sampleBrief.decision.problem,
     objective: sampleBrief.decision.objective,
-    alternative: "Build a live refund tracker. It would help customers check progress whenever they want, if we had a reliable payment feed.",
-    tradeoff: "A receipt can explain the process today, but it can’t show live progress. Revisit tracking when the payments team can verify each update.",
+    alternative: "Send a second email when the store hands the refund to the bank, if that event can be verified.",
+    tradeoff: "Support can change the receipt today, but it can’t tell customers where their money is later.",
   },
   quickAnswer: {
-    answer: "Test a clearer receipt before building a tracker. With no reliable updates from the bank, a live status could give customers false reassurance.",
+    answer: "Rewrite the return email first. Without reliable bank updates, a tracker could show a refund as complete before the money arrives.",
     steps: [
       { title: "Review recent calls", detail: "Separate customers asking what happens next from people who need help with an overdue payment." },
       { title: "Rewrite the receipt", detail: "Use the existing return email. State what the store has confirmed, who handles the next step and when to contact support." },
