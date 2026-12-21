@@ -1,19 +1,30 @@
 "use client";
 
-import { DEEP_FIELD, MODEL, PIP_ATLAS } from "@/lib/island/assets";
+import { DEEP_FIELD } from "@/lib/island/assets";
+import type { SailMotion } from "@/lib/island/world/channels";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import dynamic from "next/dynamic";
 import { preload } from "react-dom";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type RefObject } from "react";
-import { Footprints, Volume2, VolumeX } from "lucide-react";
+import { Footprints, Volume2, VolumeX, Route, Hand, Anchor } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { BOAT_DECK, HOME, boardingPort, landingPort, boundaryHint, jettyAt, sailStep, type Port } from "@/lib/island/world/channels";
+import { cruiseStep, joinPassage, STRAIT, type Cruise } from "@/lib/island/world/passage";
+import { Button } from "@akhil-vanga/design-system";
+import { landmarkAt } from "@/lib/island/world/landmarks";
+import { Village } from "./Village";
+import { CoastalLife } from "./CoastalLife";
+import { Wayfinding } from "./Wayfinding";
+import { SeaEncounters } from "./SeaEncounters";
+import { SeaLife } from "./SeaLife";
+import { SailingBoat } from "./SailingBoat";
 import { cameraDistanceBeforeWall, COTTAGE_DOOR, groundHeightAt, insideCottage, resolveIslandMovement } from "@/lib/island/world/island-collision";
 import { BEACH_BOTTLE, DOCK_ENTRY, PIP_PERCH, islandHeight, isSand, onDock, onPath, WATER_LEVEL } from "@/lib/island/world/island-layout";
 import { hotspotsFor, nearestHotspot, type Hotspot, type HotspotId, type PanelId } from "@/lib/island/house/house-layout";
 import { panelContent } from "@/lib/island/house/house-content";
 import { advancePier, capturePierShot, pierFrame, walkingFov, type PierFrame, type PierPhase } from "@/lib/island/world/pier-shot";
-import { night } from "@/lib/island/world/night";
+import { night, sunDirection, moonDirection } from "@/lib/island/world/night";
 import { getMusicState, playCue, playPipChirp, playStep, setMusic, subscribeMusic } from "@/lib/island/game/audio";
 import { shortestTurn, stickAmount } from "@/lib/island/game/movement";
 import { cameraLookStep } from "@/lib/island/game/camera-look";
@@ -27,23 +38,28 @@ import type { PlayerView } from "../hud/Minimap";
 import hud from "../hud/world-hud.module.css";
 import { HotspotMarkers } from "../house/HotspotMarkers";
 import { HousePanel } from "../house/HousePanel";
+import { CabinFurniture } from "../house/CabinFurniture";
 import { IslandCottage } from "../house/IslandCottage";
-import { Crabs, Fish, Gulls, PipPerch, Turtles, WaterCreatures } from "./IslandCreatures";
 import { IslandDock } from "./IslandDock";
-import { IslandFlora } from "./IslandFlora";
 import { RenderBudget } from "./RenderBudget";
 import { IslandLandscape } from "./IslandLandscape";
-import { IslandSceneAssets } from "./IslandSceneAssets";
 import { Eyepiece, type ScopeShot } from "../telescope/Eyepiece";
 import { travellerCoverage, type ScopePhase, type ScopeTimeline } from "@/lib/island/skills/eyepiece";
 import { IslandTraveller, type TravellerMove, type TravellerStatus } from "../player/IslandTraveller";
 import styles from "../island.module.css";
 
+type Voyage = {
+  cruising: boolean;
+  pilot: (at: THREE.Vector3, dt: number, steering: boolean) => THREE.Vector3 | null;
+  port: Port;
+  aboard: boolean;
+  motion: RefObject<SailMotion>;
+};
 type MovementInput = { x: number; z: number };
 
-const coarsePointer = () => window.matchMedia("(pointer: coarse)").matches;
+const coarsePointer = () => window.matchMedia("(any-pointer: coarse), (max-width: 600px)").matches;
 function subscribePointer(change: () => void) {
-  const media = window.matchMedia("(pointer: coarse)");
+  const media = window.matchMedia("(any-pointer: coarse), (max-width: 600px)");
   media.addEventListener("change", change);
   return () => media.removeEventListener("change", change);
 }
@@ -83,7 +99,8 @@ function PromptAnchor({ button, hotspot, targetPosition, player }: {
   return null;
 }
 
-function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion }: {
+function FollowCamera({ voyage, paused, player, doorOpen, view, lookSpeed, reducedMotion }: {
+  voyage: Voyage;
   paused: boolean;
   player: RefObject<THREE.Vector3>;
   doorOpen: boolean;
@@ -94,11 +111,13 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
   const { camera, gl } = useThree();
   const orbitCamera = useMemo(() => camera.clone(), [camera]);
   const controls = useRef<OrbitControls | null>(null);
+  const manual = useRef(0);
   const lastPlayer = useRef(new THREE.Vector3(0, 0.08, 14));
+  const looking = useRef(false);
   const open = useRef(doorOpen);
   const follow = useMemo(() => ({
     movement: new THREE.Vector3(), offset: new THREE.Vector3(), turn: new THREE.Spherical(),
-    drift: new THREE.Vector3(), pace: 0, inside: 0, orbit: new THREE.Spherical(12.8, Math.atan2(1, .33), 0), clearance: 16,
+    drift: new THREE.Vector3(), pace: 0, inside: 0, orbit: new THREE.Spherical(8.1, 1.355, 0), clearance: 16,
   }), []);
   const followTarget = useMemo(() => new THREE.Vector3(), []);
   useEffect(() => { open.current = doorOpen; }, [doorOpen]);
@@ -112,7 +131,8 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
     instance.maxDistance = 16;
     instance.target.copy(player.current);
     instance.target.y += 1.35;
-    orbitCamera.position.set(0, .33, 1).setLength(12.8).add(instance.target);
+    const sail = player.current.z === STRAIT[2];
+    orbitCamera.position.set(0, sail ? .272 : .216, 1).setLength(sail ? 10.4 : 8.1).add(instance.target);
     lastPlayer.current.copy(player.current);
     instance.maxPolarAngle = Math.PI * .61;
     controls.current = instance;
@@ -120,11 +140,20 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
     const element = gl.domElement;
     // OrbitControls handles mouse drags, touch and pinch without locking the cursor.
     const focus = () => {
+      manual.current = 5;
       if (instance.enabled) element.closest<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
     };
+    const start = () => { looking.current = true; focus(); };
+    const end = () => { looking.current = false; manual.current = 5; };
+    instance.addEventListener("start", start);
+    instance.addEventListener("end", end);
     element.addEventListener("pointerdown", focus);
+    element.addEventListener("wheel", focus, { passive: true });
     return () => {
+      instance.removeEventListener("start", start);
+      instance.removeEventListener("end", end);
       element.removeEventListener("pointerdown", focus);
+      element.removeEventListener("wheel", focus);
       instance.dispose();
       controls.current = null;
     };
@@ -134,11 +163,13 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
     if (!instance) return;
     instance.enabled = !paused;
     if (paused) return;
-    instance.rotateSpeed = lookSpeed * .64;
+    instance.rotateSpeed = lookSpeed * .48;
+    instance.minDistance = voyage.aboard ? 6.4 : 2.6;
+    instance.maxPolarAngle = voyage.aboard ? 1.56 : Math.PI * .61;
     const indoors = insideCottage(player.current);
     const movement = follow.movement.subVectors(player.current, lastPlayer.current);
-    const dt = Math.min(delta, .05);
-    const jump = movement.lengthSq() > 1 || reducedMotion;
+    const dt = Math.min(delta, .064);
+    const jump = movement.lengthSq() > 3 || reducedMotion;
     // Small damped follow-through, cleared on fast travel. Orbit and collision stay authoritative.
     if (jump || !dt) follow.drift.setScalar(0);
     else {
@@ -150,6 +181,18 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
     orbitCamera.position.add(movement);
     instance.target.copy(player.current);
     instance.target.y += 1.35;
+    if (movement.lengthSq() > 3) {
+      const angle = voyage.aboard ? voyage.motion.current.heading + Math.PI : voyage.port === HOME ? 0 : voyage.port.yaw;
+      follow.orbit.set(voyage.aboard ? 10.4 : 8.1, voyage.aboard ? 1.31 : 1.355, angle);
+      orbitCamera.position.setFromSpherical(follow.orbit).add(instance.target);
+    }
+    manual.current = Math.max(0, manual.current - dt);
+    if (voyage.cruising && !manual.current && !looking.current) {
+      const rel = follow.turn.setFromVector3(follow.offset.subVectors(orbitCamera.position, instance.target));
+      rel.theta += shortestTurn(voyage.motion.current.heading + Math.PI - rel.theta) * (1 - Math.exp(-3.5 * dt));
+      rel.phi = THREE.MathUtils.damp(rel.phi, 1.36, 2.6, dt);
+      orbitCamera.position.setFromSpherical(rel).add(instance.target);
+    }
     instance.update();
     const { orbit, offset } = follow;
     const desired = follow.turn.setFromVector3(offset.subVectors(orbitCamera.position, instance.target));
@@ -173,9 +216,11 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
     }
     followTarget.copy(instance.target).addScaledVector(follow.drift, .45);
     // Put the player just below centre and leave sky above the cottage.
-    followTarget.y += (.52 - .52 * follow.inside) * Math.min(1, camera.position.distanceTo(instance.target) / 8);
+    followTarget.y += voyage.aboard ? 1.52 : (.86 - .86 * follow.inside) * Math.min(1, camera.position.distanceTo(instance.target) / 8);
     if (camera instanceof THREE.PerspectiveCamera) {
-      const fov = walkingFov(camera.aspect) + follow.pace * 3 - follow.inside * 3;
+      const fov = voyage.aboard
+        ? Math.max(53, walkingFov(camera.aspect) + 4) + follow.pace * 1.8
+        : walkingFov(camera.aspect) + follow.pace * 3 - follow.inside * 3;
       if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     }
     camera.lookAt(followTarget);
@@ -194,7 +239,8 @@ function FollowCamera({ paused, player, doorOpen, view, lookSpeed, reducedMotion
   return null;
 }
 
-function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, teleport, touch, onPlayerMove, onTravellerStatus, onAssetStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, pier, pipPetKey }: {
+function WorldScene({ voyage, shot, reducedMotion, doorOpen, player, view, lookSpeed, teleport, touch, onPlayerMove, onTravellerStatus, furniture, paused, nearest, nightOn, lampOn, fireLit, pier, pipPetKey }: {
+  voyage: Voyage;
   shot: ScopeShot;
   reducedMotion: boolean;
   doorOpen: boolean;
@@ -205,7 +251,6 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
   touch: RefObject<MovementInput>;
   onPlayerMove: (position: THREE.Vector3) => void;
   onTravellerStatus: (status: TravellerStatus) => void;
-  onAssetStatus: (file: string, label: string, failed: boolean) => void;
   furniture: boolean;
   paused: boolean;
   nearest: RefObject<string | null>;
@@ -229,8 +274,9 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
   const sun = useRef<THREE.DirectionalLight>(null);
   const lampLight = useRef<THREE.PointLight>(null);
   const hearth = useRef<THREE.PointLight>(null);
-  const day = useMemo(() => ({ fog: new THREE.Color("#a8dcec"), sun: new THREE.Color("#ffe2b4"), sky: new THREE.Color("#cee9ff") }), []);
-  const dusk = useMemo(() => ({ fog: new THREE.Color("#263d65"), sun: new THREE.Color("#9cc9ff"), sky: new THREE.Color("#879def") }), []);
+  const day = useMemo(() => ({ fog: new THREE.Color("#6cbde7"), sun: new THREE.Color("#fff0c7"), sky: new THREE.Color("#e8f6ff") }), []);
+  const dusk = useMemo(() => ({ fog: new THREE.Color("#183656"), sun: new THREE.Color("#9cc9ff"), sky: new THREE.Color("#71baff") }), []);
+  const amber = useMemo(() => ({ fog: new THREE.Color("#ffbe78"), sun: new THREE.Color("#ff993f") }), []);
   const blended = useMemo(() => new THREE.Color(), []);
   const pierLight = useRef<THREE.PointLight>(null);
   const path = useRef<ReturnType<typeof capturePierShot> | null>(null);
@@ -240,7 +286,7 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
   useFrame((_, delta) => {
     if (!stargazing || !(camera instanceof THREE.PerspectiveCamera)) {
       path.current = null;
-      night.value = reducedMotion ? +nightOn : THREE.MathUtils.damp(night.value, +nightOn, 2.5, Math.min(delta, .05));
+      night.value = reducedMotion ? +nightOn : THREE.MathUtils.damp(night.value, +nightOn, .26, Math.min(delta, .1));
       return;
     }
     path.current ??= capturePierShot(camera, player.current);
@@ -259,27 +305,33 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
   }, -1);
   useFrame((_, delta) => {
     const level = night.value;
+    const t = reducedMotion ? 0 : _.clock.elapsedTime;
+    sunDirection.set(-.36 + .15 * level + .09 * Math.sin(t * .025), .34 - .52 * level + .046 * Math.cos(t * .04), -1).normalize();
+    moonDirection.set(.15 + .165 * Math.sin(t * .022), .32 * level - .045 + .04 * Math.sin(t * .036), 1).normalize();
+    const gold = Math.sin(level * Math.PI) ** 3;
     if (pierLight.current) pierLight.current.intensity = 4 * level;
     if (hemisphere.current) {
-      hemisphere.current.intensity = THREE.MathUtils.lerp(1.04, .7, level);
+      hemisphere.current.intensity = THREE.MathUtils.lerp(1.55, .77, level);
       hemisphere.current.color.copy(blended.copy(day.sky).lerp(dusk.sky, level));
     }
     if (sun.current) {
-      sun.current.intensity = THREE.MathUtils.lerp(2.1, .96, level);
-      sun.current.color.copy(blended.copy(day.sun).lerp(dusk.sun, level));
+      sun.current.intensity = THREE.MathUtils.lerp(2.25, .92, level);
+      sun.current.color.copy(blended.copy(day.sun).lerp(dusk.sun, level).lerp(amber.sun, gold));
     }
     if (hearth.current) hearth.current.intensity = 2 + 32 * level;
     if (lampLight.current) lampLight.current.intensity = reducedMotion ? (lampOn ? 18 : 0)
       : THREE.MathUtils.damp(lampLight.current.intensity, lampOn ? 18 : 0, 14, Math.min(delta, .05));
-    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(blended.copy(day.fog).lerp(dusk.fog, level));
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(blended.copy(day.fog).lerp(dusk.fog, level).lerp(amber.fog, gold));
   });
   useLayoutEffect(() => {
+    hemisphere.current?.layers.enable(4);
+    sun.current?.layers.enable(4);
     // Static geometry casts once, then again only when the cutaway or furnishings change.
     if (sun.current) sun.current.shadow.needsUpdate = true;
   }, [inside, furniture, renderer.shadowMap.enabled]);
   const resolve = useCallback(({ current, proposed }: TravellerMove) => ({
-    position: resolveIslandMovement(current, proposed, doorOpen),
-  }), [doorOpen]);
+    position: voyage.aboard ? sailStep(current, proposed) : resolveIslandMovement(current, proposed, doorOpen),
+  }), [doorOpen, voyage.aboard]);
   const transformDirection = useCallback((direction: THREE.Vector3) => {
     const forward = camera.getWorldDirection(new THREE.Vector3());
     forward.y = 0;
@@ -292,10 +344,10 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
     const distance = Math.hypot(position.x - player.current.x, position.z - player.current.z);
     const nextInside = insideCottage(position);
     // Accumulate actual motion so walking into a wall and map jumps stay quiet.
-    footfall.current = distance > .45 || paused || stargazing ? 0 : footfall.current + distance;
+    footfall.current = voyage.aboard || distance > .45 || paused || stargazing ? 0 : footfall.current + distance;
     if (footfall.current >= 1.22) {
       footfall.current -= 1.22;
-      playStep(nextInside || onDock(position) ? "wood" : onPath(position.x, position.z) ? "stone"
+      playStep(nextInside || onDock(position) || jettyAt(position.x, position.z) ? "wood" : onPath(position.x, position.z) ? "stone"
         : isSand(position.x, position.z) ? "sand" : "grass");
     }
     player.current.copy(position);
@@ -322,10 +374,6 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
     return () => { delete target.__islandWorldMetrics; };
   }, [player, renderer, camera, stargazing, fireLit]);
 
-  const assetStatus = useCallback((url: string, failed: boolean) => {
-    onAssetStatus(url, url.split("/").pop() ?? url, failed);
-  }, [onAssetStatus]);
-
   return <>
     <hemisphereLight ref={hemisphere} args={["#cdeaff", "#bc9c91", 1]} />
     <directionalLight ref={sun} position={[-27, 34, 19]} intensity={2} color="#ffe2b4" castShadow
@@ -336,15 +384,12 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
     <pointLight ref={pierLight} position={[-1.25, 1.65, 29.15]} color="#ffb258" intensity={0} distance={5} decay={1.55} />
     <pointLight ref={hearth} position={[-2.7, 3.1, -6.5]} color="#ffbd75" distance={13} decay={1.55} />
     <pointLight ref={lampLight} position={[7.6, 2.1, -12.2]} color="#ffcf8a" intensity={0} distance={7} decay={1.6} />
-    <fog attach="fog" args={["#a8dcec", 95, 175]} />
+    <fog attach="fog" args={["#a8dcec", 25, 206]} />
     <IslandLandscape reducedMotion={reducedMotion} pier={stargazing ? pier.frame : undefined} fireLit={fireLit} />
-    <IslandFlora player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <Crabs player={player} reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <Fish reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <Turtles reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <WaterCreatures reducedMotion={reducedMotion} onStatus={assetStatus} />
-    <PipPerch player={player} reducedMotion={reducedMotion} onStatus={assetStatus} petKey={pipPetKey} />
-    <Gulls reducedMotion={reducedMotion} onStatus={assetStatus} />
+    <Village calm={reducedMotion} pet={pipPetKey} player={player} />
+    <SeaLife calm={reducedMotion} />
+    <Wayfinding />
+    <CoastalLife player={player} motion={voyage.motion} aboard={voyage.aboard} calm={reducedMotion || paused} />
     <IslandDock />
     <group position={[BEACH_BOTTLE.x, islandHeight(BEACH_BOTTLE.x, BEACH_BOTTLE.z) + 0.18, BEACH_BOTTLE.z]} rotation={[0.1, 0.35, -1.12]}>
       <mesh>
@@ -369,15 +414,18 @@ function WorldScene({ shot, reducedMotion, doorOpen, player, view, lookSpeed, te
       </mesh>
     </group>
     {!stargazing && shot.phase === "cottage" && <HotspotMarkers nearest={nearest} reducedMotion={reducedMotion} indoors={inside} />}
-    <IslandTraveller modelUrl={MODEL.characters.traveller} targetHeight={1.8}
+    <IslandTraveller
       visibility={shot.phase === "cottage" ? undefined : () => travellerCoverage(player.current, camera.position, shot.timeline.current.progress)}
-      initialPosition={ARRIVAL_POSITION} walkSpeed={3} runSpeed={5} enabled={!paused && !stargazing}
+      initialPosition={teleport?.position ?? ARRIVAL_POSITION} autopilot={voyage.pilot} sailing={voyage.aboard ? voyage.motion : undefined}
+      walkSpeed={voyage.aboard ? 10 : 3.7} runSpeed={voyage.aboard ? 16 : 6.4} enabled={!paused && !stargazing}
       seat={stargazing ? pier.frame : undefined}
       reducedMotion={reducedMotion} touchInput={touch} transformDirection={transformDirection}
       resolveMovement={resolve} onMove={moved} onStatus={onTravellerStatus} teleport={teleport} />
-    <FollowCamera paused={stargazing || paused} player={player} doorOpen={doorOpen} view={view} lookSpeed={lookSpeed} reducedMotion={reducedMotion} />
+    <SailingBoat {...voyage} paused={paused} player={player} reducedMotion={reducedMotion} />
+    <FollowCamera voyage={voyage} paused={stargazing || paused} player={player} doorOpen={doorOpen} view={view} lookSpeed={lookSpeed} reducedMotion={reducedMotion} />
+    <SeaEncounters player={player} calm={reducedMotion} paused={paused || stargazing} aboard={voyage.aboard} cruising={voyage.cruising} />
     {(furniture || shot.phase !== "cottage") && <Eyepiece shot={shot} />}
-    <IslandSceneAssets reducedMotion={reducedMotion} furniture={furniture} onStatus={onAssetStatus} indoorTarget={inside ? player : undefined} />
+    {furniture && <CabinFurniture />}
     <IslandCottage view={inside ? "play-inside" : "play"} player={player} doorOpen={doorOpen} reducedMotion={reducedMotion} renderInterior={furniture || inside} fireLit={fireLit} />
   </>;
 }
@@ -392,11 +440,10 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
   const pad = useRef<HTMLDivElement>(null);
   const knob = useRef<HTMLSpanElement>(null);
   const pointer = useRef<number | null>(null);
+  const origin = useRef({ x: 0, z: 0, radius: 32 });
   const update = (event: PointerEvent<HTMLDivElement>) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const radius = Math.min(bounds.width, bounds.height) * 0.32;
-    const x = event.clientX - (bounds.left + bounds.width / 2);
-    const z = event.clientY - (bounds.top + bounds.height / 2);
+    const { radius } = origin.current;
+    const x = event.clientX - origin.current.x, z = event.clientY - origin.current.z;
     const length = Math.hypot(x, z);
     const factor = length > radius ? radius / length : 1;
     const amount = stickAmount(length / radius) / Math.max(1, length);
@@ -419,6 +466,13 @@ function TouchJoystick({ input }: { input: RefObject<MovementInput> }) {
   return <div ref={pad} className={styles.joystick} aria-hidden="true"
     onPointerDown={(event) => {
       if (pointer.current !== null) return;
+      event.preventDefault();
+      focusCanvas();
+      const rect = event.currentTarget.getBoundingClientRect();
+      // A thumb rarely lands on the exact centre. Let it settle before steering.
+      const x = rect.left + rect.width * .5, z = rect.top + rect.height * .5;
+      const startInKnob = Math.hypot(event.clientX - x, event.clientY - z) < rect.width * .23;
+      origin.current = { x: startInKnob ? event.clientX : x, z: startInKnob ? event.clientY : z, radius: rect.width * .34 };
       pointer.current = event.pointerId;
       event.currentTarget.setPointerCapture(event.pointerId);
       update(event);
@@ -440,14 +494,20 @@ const ARRIVAL_POSITION: [number, number, number] = [
   groundHeightAt(DOCK_ENTRY.x, DOCK_ENTRY.z),
   DOCK_ENTRY.z,
 ];
+function focusCanvas() {
+  document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
+}
 const ARRIVAL_VIEW: PlayerView = { x: DOCK_ENTRY.x, z: DOCK_ENTRY.z, yaw: 0 };
 
-export default function IslandWorld({ reducedMotion: deviceReducedMotion, visible, onBack }: {
+export default function IslandWorld({ entry, onEntered, reducedMotion: deviceReducedMotion, visible, onBack }: {
+  onEntered: (ready: boolean) => void;
+  entry: "sail" | "tour" | "walk";
   reducedMotion: boolean;
   visible: boolean;
   onBack: () => void;
 }) {
-  const player = useRef(new THREE.Vector3(...ARRIVAL_POSITION));
+  const initial = entry === "walk" ? ARRIVAL_POSITION : STRAIT;
+  const player = useRef(new THREE.Vector3(...initial));
   const promptButton = useRef<HTMLButtonElement>(null);
   const view = useRef<PlayerView>({ ...ARRIVAL_VIEW });
   const touch = useRef<MovementInput>({ x: 0, z: 0 });
@@ -457,10 +517,17 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const [doorOpen, setDoorOpen] = useState(false);
   const [nearDoor, setNearDoor] = useState(false);
   const [indoors, setIndoors] = useState(false);
-  const [spot, setSpot] = useState({ x: ARRIVAL_VIEW.x, z: ARRIVAL_VIEW.z });
+  const [port, setPort] = useState(HOME);
+  const [aboard, setAboard] = useState(entry !== "walk");
+  const motion = useRef<SailMotion>({ heading: Math.PI, speed: 0, heave: 0, roll: 0, pitch: 0 });
+  const [cruising, setCruising] = useState(entry === "tour");
+  const ride = useRef<Cruise | null>(entry === "tour" ? { next: 0 } : null);
+  const [spot, setSpot] = useState({ x: initial[0], z: initial[2] });
   const [furniture, setFurniture] = useState(false);
   const [traveller, setTraveller] = useState<TravellerStatus>({ state: "loading" });
-  const [failures, setFailures] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (traveller.state !== "loading") onEntered(true);
+  }, [traveller.state, onEntered]);
   const [toast, setToast] = useState("");
   const [panelId, setPanelId] = useState<PanelId | null>(null);
   const [dialog, setDialog] = useState<"map" | "settings" | null>(null);
@@ -478,11 +545,10 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const stargazing = pierPhase !== "walking";
   const standButton = useRef<HTMLButtonElement>(null);
   const [hint, setHint] = useState(false);
-  const [teleport, setTeleport] = useState<{ key: number; position: [number, number, number] } | null>(null);
+  const [teleport, setTeleport] = useState<{ key: number; position: [number, number, number] } | null>({ key: 1, position: initial });
   useEffect(() => {
     if (hotspot?.id !== "telescope") return;
     preload(DEEP_FIELD, { as: "image" });
-    preload(PIP_ATLAS, { as: "image" });
     void import("../telescope/TelescopeSky").catch((error: unknown) => {
       console.error("Could not preload the telescope:", error);
     });
@@ -501,10 +567,12 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   const spotKey = useRef("");
   const timers = useRef<number[]>([]);
   const toastTimer = useRef<number | undefined>(undefined);
-  const travelKey = useRef(0);
+  const travelKey = useRef(1);
 
   const settings = save.settings;
-  const nightOn = settings.timeOfDay === "night";
+  // Launch the cover's sailing routes in daylight. Keep automatic sunsets out of the saved preferences.
+  const [cycleNight, setCycleNight] = useState<boolean | null>(entry === "walk" ? null : false);
+  const nightOn = cycleNight ?? (settings.timeOfDay === "night");
   const reducedMotion = settings.motion === "system" ? deviceReducedMotion : settings.motion === "calm";
   const modalOpen = panelId !== null || dialog !== null || skyOpen;
   const wasModalOpen = useRef(false);
@@ -525,11 +593,11 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     hintSeen.current = loaded.hintSeen;
     /* eslint-disable react-hooks/set-state-in-effect */
     setSave(initialSave);
-    setHint(!loaded.hintSeen);
-    if (firstVisit) setDialog("settings");
+    setHint(entry !== "tour" && (!loaded.hintSeen || entry !== "walk"));
+
     setReady(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, []);
+  }, [entry]);
   useEffect(() => {
     if (!ready) return;
     saveRef.current = save;
@@ -564,10 +632,12 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   }, [announce, update]);
 
   const onPlayerMove = useCallback((position: THREE.Vector3) => {
+    const pierHere = boardingPort(position);
+    if (pierHere && pierHere !== port) setPort(pierHere);
     const nextNear = Math.hypot(position.x - COTTAGE_DOOR.x, position.z - COTTAGE_DOOR.z) < 2.4;
     if (nextNear !== near.current) { near.current = nextNear; setNearDoor(nextNear); }
-    const showFurniture = Math.abs(position.x) < (hasFurniture.current ? 14 : 12)
-      && Math.abs(position.z + 8) < (hasFurniture.current ? 16 : 14);
+    const showFurniture = Math.abs(position.x) < (hasFurniture.current ? 22 : 20)
+      && Math.abs(position.z + 8) < (hasFurniture.current ? 39 : 36);
     if (showFurniture !== hasFurniture.current) { hasFurniture.current = showFurniture; setFurniture(showFurniture); }
     const nextInside = insideCottage(position);
     setIndoors((current) => (current === nextInside ? current : nextInside));
@@ -578,22 +648,14 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       setHotspot(next);
     }
     // A coarse position for the "Next" suggestion, refreshed only when you cross into a new 2 m square.
-    const key = `${Math.round(position.x / 2)}:${Math.round(position.z / 2)}`;
+    const key = `${Math.round(position.x / 2)}:${Math.round(position.z / 2)}:${boardingPort(position)?.id}:${landingPort(position)?.id}:${landmarkAt(position)?.id}`;
     if (key !== spotKey.current) { spotKey.current = key; setSpot({ x: position.x, z: position.z }); }
-    if (!hintSeen.current && Math.hypot(position.x - ARRIVAL_VIEW.x, position.z - ARRIVAL_VIEW.z) > 5) {
+    if (!hintSeen.current && Math.hypot(position.x - initial[0], position.z - initial[2]) > 5) {
       hintSeen.current = true;
       setHint(false);
       update((current) => ({ ...current, hintSeen: true }));
     }
-  }, [update]);
-  const onAssetStatus = useCallback((file: string, label: string, failed: boolean) => {
-    setFailures((previous) => {
-      const next = { ...previous };
-      if (failed) next[file] = label;
-      else delete next[file];
-      return next;
-    });
-  }, []);
+  }, [update, initial, port]);
   const toggleDoor = useCallback(() => {
     if (!near.current) { announce("Walk up to the front door first."); return; }
     if (doorOpen && Math.abs(player.current.x) < 1.2 && Math.abs(player.current.z - COTTAGE_DOOR.z) < 0.85) {
@@ -603,8 +665,81 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     playCue("door");
     setDoorOpen((open) => !open);
   }, [announce, doorOpen]);
+  const embark = useCallback((at: Port, sailing: boolean) => {
+    if (fading) return;
+    const arrive = () => {
+      setFading(false);
+      const p = sailing ? at.boat : at.land;
+      touch.current.x = touch.current.z = 0;
+      motion.current.heading = at.yaw;
+      motion.current.speed = 0;
+      setPort(at);
+      setAboard(sailing);
+      setTeleport({ key: ++travelKey.current, position: [p.x, sailing ? BOAT_DECK : groundHeightAt(p.x, p.z), p.z] });
+      playCue("travel");
+      announce(sailing
+        ? touchDevice ? "Steer with the pad. Sail to a lit jetty to land." : "WASD to sail · Shift for speed · E to land at a lit jetty"
+        : at.name);
+    };
+    ride.current = null;
+    setCruising(false);
+    focusCanvas();
+    if (reducedMotion) arrive();
+    else {
+      setFading(true);
+      timers.current.push(window.setTimeout(arrive, 260));
+    }
+  }, [announce, touchDevice, fading, reducedMotion]);
+  const toggleRide = () => {
+    focusCanvas();
+    if (ride.current) {
+      ride.current = null;
+      setCruising(false);
+      announce("You have the helm.");
+      return;
+    }
+    if (fading) return;
+    const next = aboard ? joinPassage(player.current) : null;
+    if (next === null) {
+      const launch = () => {
+        setFading(false);
+        motion.current.heading = Math.PI;
+        setAboard(true);
+        setPort(HOME);
+        setTeleport({ key: ++travelKey.current, position: STRAIT });
+      };
+      if (reducedMotion) launch();
+      else {
+        setFading(true);
+        timers.current.push(window.setTimeout(launch, 260));
+      }
+    }
+    ride.current = { next: next ?? 0 };
+    setCruising(true);
+    announce("Cruising to the cottage. Steer anytime to take over.");
+  };
+  const pilot = (at: THREE.Vector3, dt: number, steering: boolean) => {
+    if (!ride.current || !dt || fading) return null;
+    if (steering) { toggleRide(); return null; }
+    const p = cruiseStep(ride.current, at, dt);
+    if (!p) embark(HOME, false);
+    return p;
+  };
   const interact = useCallback(() => {
-    if (modalOpen || stargazing) return;
+    if (modalOpen || stargazing || fading) return;
+    const dock = aboard ? landingPort(player.current) : boardingPort(player.current);
+    if (dock && !hotspot) {
+      if (traveller.state === "ready") embark(dock, !aboard);
+      return;
+    }
+    if (aboard) return;
+    const card = landmarkAt(player.current);
+    if (card) {
+      playCue("travel");
+      setPanelId(card.panel);
+      discover(card.panel);
+      return;
+    }
     if (petTarget) {
       setPipPetKey((key) => key + 1);
       if (getMusicState() === "on") void playPipChirp().catch(() => announce("Pip's chirp could not play. Check your browser audio settings."));
@@ -635,7 +770,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       return;
     }
     if (nearDoor && (!doorOpen || indoors)) toggleDoor();
-  }, [modalOpen, stargazing, reducedMotion, petTarget, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
+  }, [modalOpen, stargazing, fading, aboard, embark, reducedMotion, petTarget, hotspot, traveller.state, nearDoor, doorOpen, indoors, toggleDoor, discover, announce]);
   const standUp = useCallback(() => setPierPhase("leaving"), []);
   const finishPier = useCallback((phase: "walking" | "watching") => {
     setPierPhase(phase);
@@ -650,11 +785,15 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     setPanelId(null);
     playCue("travel");
     const jump = () => {
+      ride.current = null;
+      setCruising(false);
+      setAboard(false);
+      setPort(place.port ?? HOME);
       if (place.zone === "inside") setDoorOpen(true);
       travelKey.current += 1;
       setTeleport({ key: travelKey.current, position: [place.x, groundHeightAt(place.x, place.z), place.z] });
       setFading(false);
-      announce(`You are at: ${place.label}`);
+      announce(place.label);
     };
     if (reducedMotion) { jump(); return; }
     setFading(true);
@@ -669,7 +808,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       const target = event.target;
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (fading || event.defaultPrevented || event.isComposing || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       const key = event.key.toLowerCase();
       if (stargazing) {
         if (key === "e" || key === "escape") { event.preventDefault(); standUp(); }
@@ -688,35 +827,46 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
     };
     window.addEventListener("keydown", keydown);
     return () => window.removeEventListener("keydown", keydown);
-  }, [interact, openMap, panelId, dialog, skyOpen, stargazing, standUp]);
+  }, [fading, interact, openMap, panelId, dialog, skyOpen, stargazing, standUp]);
   useEffect(() => {
     if (visible && !modalOpen) return;
     touch.current.x = 0;
     touch.current.z = 0;
   }, [visible, modalOpen]);
 
-  const failed = Object.values(failures);
-  const objective = objectiveFor({ indoors, nearDoor, doorOpen, discovered: save.discovered, position: spot });
-  const prompt = petTarget
+  useEffect(() => {
+    if (!visible || modalOpen || stargazing || !ready || reducedMotion) return;
+    const timer = window.setTimeout(() => setCycleNight(!nightOn), nightOn ? 56000 : 68000);
+    return () => window.clearTimeout(timer);
+  }, [nightOn, ready, visible, modalOpen, stargazing, reducedMotion]);
+
+  const offshore = aboard || Math.abs(spot.x) > 21 || spot.z < -19;
+  const landmark = !aboard ? landmarkAt(spot) : undefined;
+  const berth = aboard ? landingPort(spot) : boardingPort(spot);
+  const boatAction = !hotspot && berth && traveller.state === "ready"
+    ? aboard ? `Land at ${berth.name}` : "Board boat" : null;
+  const objective = aboard ? boundaryHint(spot) : offshore ? "Follow the gold paths or use the map to visit a landmark." : objectiveFor({ indoors, nearDoor, doorOpen, discovered: save.discovered, position: spot });
+  const prompt = boatAction || (landmark ? `Visit ${landmark.title}` : petTarget
     ? "Say hello to Pip"
     : hotspot
-    ? hotspot.id === "lamp" ? (lampOn ? "Switch the lamp off" : "Switch the lamp on")
-      : hotspot.id === "firepit" && fireLit ? "Put out the firepit" : hotspot.prompt
-    : nearDoor && (!doorOpen || indoors) ? (doorOpen ? "Close the front door" : "Open the front door") : null;
+      ? hotspot.id === "lamp" ? (lampOn ? "Switch the lamp off" : "Switch the lamp on")
+        : hotspot.id === "firepit" && fireLit ? "Put out the firepit" : hotspot.prompt
+      : nearDoor && (!doorOpen || indoors) ? (doorOpen ? "Close the front door" : "Open the front door") : null);
   return <>
-    {ready && <Canvas data-island-controls="" role="img" aria-label={stargazing ? "Night sky over the pier." : touchDevice ? "Drift. Use the left pad to walk and drag the scene to look around." : "Drift. Walk with WASD or the arrow keys. Drag to look around. Press M for the map."} tabIndex={stargazing ? -1 : 0}
+    {ready && <Canvas data-island-controls="" role="img" aria-label={aboard ? "Sailing. Steer with WASD, arrows or the touch pad. Land at lit piers." : stargazing ? "Night sky over the pier." : touchDevice ? "Drift. Use the left pad to walk and drag the scene to look around." : "Drift. Walk with WASD or the arrow keys. Drag to look around. Press M for the map."} tabIndex={stargazing ? -1 : 0}
       onCreated={({ gl }) => gl.domElement.closest<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true })}
       shadows={settings.quality === "light" ? false : "percentage"}
-      dpr={QUALITY_DPR[settings.quality]} frameloop={visible && scopePhase !== "sky" ? "always" : "never"} camera={{ fov: 50, near: 0.1, far: 220 }}
+      dpr={QUALITY_DPR[settings.quality]} frameloop={visible && scopePhase !== "sky" ? "always" : "never"} camera={{ fov: 50, near: 0.1, far: 400 }}
       gl={{ antialias: true, powerPreference: "high-performance" }}>
       <RenderBudget quality={settings.quality} />
-      <WorldScene shot={{ phase: scopePhase, timeline, finish: setScopePhase }} reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
-        teleport={teleport} touch={touch} onPlayerMove={onPlayerMove} onTravellerStatus={setTraveller} onAssetStatus={onAssetStatus}
-        furniture={furniture} paused={modalOpen} nearest={nearest} nightOn={nightOn} lampOn={lampOn} fireLit={fireLit} pier={{ phase: pierPhase, frame: pier, finish: finishPier }} pipPetKey={pipPetKey} />
+      <WorldScene voyage={{ aboard, port, motion, cruising, pilot }} shot={{ phase: scopePhase, timeline, finish: setScopePhase }} reducedMotion={reducedMotion} doorOpen={doorOpen} player={player} view={view} lookSpeed={LOOK_SPEED[settings.look]}
+        teleport={teleport} touch={touch} onPlayerMove={onPlayerMove} onTravellerStatus={setTraveller}
+        furniture={furniture} paused={modalOpen || fading} nearest={nearest} nightOn={nightOn} lampOn={lampOn} fireLit={fireLit} pier={{ phase: pierPhase, frame: pier, finish: finishPier }} pipPetKey={pipPetKey} />
       {prompt && !modalOpen && !stargazing && !touchDevice && <PromptAnchor
         button={promptButton}
         hotspot={petTarget ? null : hotspot}
-        targetPosition={petTarget ? [PIP_PERCH.x, islandHeight(PIP_PERCH.x, PIP_PERCH.z) + 1.2, PIP_PERCH.z] : undefined}
+        targetPosition={boatAction && berth ? [berth.boat.x * .78 + berth.land.x * .22, 1.38, berth.boat.z * .84 + berth.land.z * .16]
+          : landmark ? [landmark.x, landmark.y + 3.16, landmark.z] : petTarget ? [PIP_PERCH.x, islandHeight(PIP_PERCH.x, PIP_PERCH.z) + 1.2, PIP_PERCH.z] : undefined}
         player={player}
       />}
     </Canvas>}
@@ -730,24 +880,30 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       </div>
     </section>}
     {!stargazing && <div className={modalOpen ? hud.behindDialog : undefined}>
-    <TouchJoystick input={touch} />
-    {!modalOpen && <WorldHud player={view} indoors={indoors} discovered={save.discovered} objective={prompt ? null : objective} toast={toast} showHint={hint && !prompt}
-      nightOn={nightOn} onToggleNight={() => {
-        changeSettings({ timeOfDay: nightOn ? "day" : "night" });
+      <TouchJoystick input={touch} />
+      {!modalOpen && <WorldHud offshore={offshore} player={view} indoors={indoors} discovered={save.discovered} objective={prompt ? null : objective} toast={toast} showHint={hint && !prompt}
+        nightOn={nightOn} onToggleNight={() => {
+          setCycleNight(null);
+          changeSettings({ timeOfDay: nightOn ? "day" : "night" });
+          document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
+        }}
+        touch={touchDevice} onOpenMap={openMap} onOpenSettings={() => setDialog("settings")} assetStatus={traveller.state !== "ready" ? <div className={styles.assetStatus} role={traveller.state === "error" ? "alert" : "status"}>
+          {traveller.state === "loading" && "Loading the traveller..."}
+          {traveller.state === "error" && `The traveller could not load: ${traveller.error.message}`}
+        </div> : null} />}
+      {!modalOpen && !indoors && <div className={hud.voyage}>
+        <Button size="sm" variant={cruising ? "primary" : "secondary"} aria-pressed={cruising} onClick={toggleRide}>
+          {cruising ? <Hand size={16} /> : <Route size={16} />} {cruising ? "Take the helm" : "Auto ride"}
+        </Button>
+        {offshore && !(aboard && berth === HOME) && <Button size="sm" variant="secondary" onClick={() => embark(HOME, false)}><Anchor size={16} /> Cottage pier</Button>}
+      </div>}
+      {prompt && !modalOpen && <button key={touchDevice ? "touch" : "projected"} ref={promptButton} type="button" aria-keyshortcuts="E" className={touchDevice ? styles.touchPrompt : styles.prompt} onClick={() => {
         document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
-      }}
-      touch={touchDevice} onOpenMap={openMap} onOpenSettings={() => setDialog("settings")} assetStatus={traveller.state !== "ready" || failed.length > 0 ? <div className={styles.assetStatus} role={traveller.state === "error" || failed.length > 0 ? "alert" : "status"}>
-      {traveller.state === "loading" && "Loading the traveller..."}
-      {traveller.state === "error" && `The traveller could not load: ${traveller.error.message}`}
-      {failed.length > 0 && ` Could not load: ${failed.join(", ")}.`}
-    </div> : null} />}
-    {prompt && <button ref={promptButton} type="button" aria-keyshortcuts="E" className={touchDevice ? styles.touchPrompt : styles.prompt} onClick={() => {
-      document.querySelector<HTMLElement>("[data-island-controls]")?.focus({ preventScroll: true });
-      interact();
-    }}>
-      {!touchDevice && <kbd aria-hidden="true">E</kbd>}
-      {prompt}
-    </button>}
+        interact();
+      }}>
+        {!touchDevice && <kbd aria-hidden="true">E</kbd>}
+        {prompt}
+      </button>}
     </div>}
     <div className={hud.fade} data-on={fading ? "true" : "false"} aria-hidden="true" />
     {skyOpen && <TelescopeSky timeline={timeline} active={scopePhase === "sky"} found={save.constellations} reducedMotion={reducedMotion}
@@ -757,7 +913,7 @@ export default function IslandWorld({ reducedMotion: deviceReducedMotion, visibl
       }}
       onFound={(id) => update((current) => recordConstellation(current, id))} />}
     {panelId && <HousePanel content={panelContent(panelId)} onClose={() => setPanelId(null)} />}
-    {dialog === "map" && <WorldMapDialog here={mapHere} indoors={indoors} discovered={save.discovered} onTravel={travelTo} onClose={() => setDialog(null)} />}
+    {dialog === "map" && <WorldMapDialog offshore={offshore} here={mapHere} indoors={indoors} discovered={save.discovered} onTravel={travelTo} onClose={() => setDialog(null)} />}
     {dialog === "settings" && <SettingsDialog settings={settings} onChange={changeSettings} music={music} onToggleMusic={toggleMusic}
       discoveredCount={save.discovered.length} onReset={resetProgress} onBackToDock={onBack} touch={touchDevice} onClose={() => setDialog(null)} />}
   </>;

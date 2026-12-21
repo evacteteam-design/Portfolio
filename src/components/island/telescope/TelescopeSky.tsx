@@ -8,22 +8,25 @@ import { PIP_ATLAS, zodiacImage } from "@/lib/island/assets";
 import { GROUP_COUNT, SKILL_COUNT, SKILL_GROUPS } from "@/lib/island/skills/skills";
 import {
   BLACK_HOLE, CREATURES, GROUP_POSITIONS, GROUP_SIZE, RINGED_PLANET, SKILL_STARS, START_VIEW, SUN, WORLD, ZOOM,
-  atlasFlight, chartRadius, clampView, constellationLinks, easeView, eyepieceView, fitTarget, lensRadius, toScreen, zoomAt, type View,
+  atlasFlight, chartRadius, clampView, constellationLinks, easeView, eyepieceView, fitTarget, layerView, lensRadius,
+  throughGlass, toScreen, zoomAt, type Offset, type View,
 } from "@/lib/island/skills/sky";
 import { SkillCard, SkillList } from "./SkillPanels";
 import { drawSpaceBodies } from "./sky-bodies";
 import { prepareSky } from "./sky-shader";
-import { createSkySparks } from "./sky-sparks";
+import { createSkySparks, paintOuterStars } from "./sky-sparks";
 import { animatedZodiac } from "./zodiac-motion";
 import styles from "./telescope.module.css";
 
+export type SkyTimeline = ScopeTimeline & { center?: Offset };
 type Props = {
+  backLabel?: string;
   found: readonly string[];
   onFound: (id: string) => void;
   reducedMotion: boolean;
   onClose: () => void;
   active: boolean;
-  timeline: RefObject<ScopeTimeline>;
+  timeline: RefObject<SkyTimeline>;
 };
 
 function reveal(t: number, from: number, to: number) {
@@ -62,7 +65,7 @@ function traceSkills(ctx: CanvasRenderingContext2D, v: View, w: number, h: numbe
   ctx.restore();
 }
 
-export default function TelescopeSky({ found, onFound, reducedMotion, onClose, active, timeline }: Props) {
+export default function TelescopeSky({ backLabel = "Back to cottage", found, onFound, reducedMotion, onClose, active, timeline }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<SkillStar | null>(null);
   const [aimedRegion, setAimedRegion] = useState<string | null>(null);
@@ -71,6 +74,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
   const dialog = useRef<HTMLDialogElement>(null), stage = useRef<HTMLDivElement>(null);
   const sky = useRef<HTMLCanvasElement>(null), objects = useRef<HTMLCanvasElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
+  const outerStars = useRef<HTMLCanvasElement>(null);
   const field = useRef<SVGCircleElement>(null);
   const magnification = useRef<HTMLSpanElement>(null);
   const zoomIn = useRef<HTMLButtonElement>(null), zoomOut = useRef<HTMLButtonElement>(null);
@@ -86,10 +90,31 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     el.showModal();
     return () => el.close();
   }, []);
-  useEffect(() => { reading.current = !!selected; }, [selected]);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    reading.current = !!selected;
+    if (selected) opener.current = buttons.current.get(selected.key) ?? null;
+    else if (opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current = null;
+    }
+  }, [selected]);
+  useLayoutEffect(() => {
+    // During the opening shot the header is inert, so the native focus
+    // placement runs before the return control becomes available.
+    if (active && dialog.current && dialog.current === document.activeElement) {
+      dialog.current.querySelector<HTMLButtonElement>("header button")?.focus({ preventScroll: true });
+    }
+  }, [active]);
   useLayoutEffect(() => {
     // If WebGL is unavailable, reveal the accessible skills list instead.
-    if (unavailable) timeline.current.ready = true;
+    if (unavailable) {
+      timeline.current.ready = true;
+      // The previous frame may have stopped halfway through the crossfade.
+      for (const name of ["--universe", "--darkness", "--controls", "--markings"]) {
+        dialog.current?.style.removeProperty(name);
+      }
+    }
   }, [unavailable, timeline]);
 
   const zoomBy = useCallback((factor: number) => {
@@ -110,7 +135,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     const target = fitTarget(id, el.clientWidth, el.clientHeight);
     const start = view.current;
     const distance = Math.hypot(target.x - start.x, target.y - start.y);
-    flight.current = { start, elapsed: 0, duration: .45 + Math.min(.82, distance / 4300) };
+    flight.current = { start, elapsed: 0, duration: .48 + Math.min(1.06, distance / 3300) };
     if (CREATURES.some(c => c.name === id)) lastTarget.current.zodiac = id;
     else lastTarget.current.skills = id;
     if (reducedMotion) { goal.current = null; view.current = target; }
@@ -140,16 +165,32 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     let scene: ReturnType<typeof prepareSky>;
     try { scene = prepareSky(gl, () => { dirty.current = true; }); } catch (error) { fail(error); return; }
     const u = scene.uniforms;
-    const atlas = new Image();
-    atlas.onload = () => { dirty.current = true; };
-    atlas.onerror = () => fail("Planet artwork could not load.");
-    atlas.src = PIP_ATLAS;
+    // Decorative art is independent of the renderer. A failed download must
+    // never remove the skill stars or make the visitor restart the telescope.
+    const retries = new Set<number>();
+    function artwork(url: string) {
+      const image = new Image();
+      image.onload = () => { dirty.current = true; };
+      image.onerror = () => {
+        dirty.current = true;
+        const timer = window.setTimeout(() => {
+          retries.delete(timer);
+          image.onerror = () => { dirty.current = true; };
+          image.src = url;
+        }, 500);
+        retries.add(timer);
+      };
+      image.src = url;
+      return image;
+    }
+    const atlas = artwork(PIP_ATLAS);
     const creatures = new Map<string, HTMLImageElement>();
     const animators = new Map<string, ReturnType<typeof animatedZodiac>>();
     const drawSparks = createSkySparks();
     let w = 1, h = 1, dpr = 1;
     const resize = () => {
       w = Math.max(1, el.clientWidth); h = Math.max(1, el.clientHeight);
+      if (outerStars.current) paintOuterStars(outerStars.current);
       if (targetGroup.current) {
         const resized = fitTarget(targetGroup.current, w, h);
         if (goal.current) goal.current = resized;
@@ -170,17 +211,18 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     const compose = (progress: number) => {
       if (progress === 1 && previousProgress === 1) return;
       previousProgress = progress;
-      const settle = reveal(progress, .71, .986);
+      const center = timeline.current.center;
+      const settle = reveal(progress, .66, .99);
       // offsetLeft/Top are in the untransformed dialog. Measuring the scaled
       // canvas here would feed the previous frame back into the camera move.
-      const dx = root.clientWidth / 2 - (el.offsetLeft + w / 2);
-      const dy = root.clientHeight / 2 - (el.offsetTop + h / 2);
+      const dx = (center?.x ?? root.clientWidth / 2) - (el.offsetLeft + w / 2);
+      const dy = (center?.y ?? root.clientHeight / 2) - (el.offsetTop + h / 2);
       const scale = timeline.current.diameter / Math.min(w, h);
       el.style.transform = progress === 1 ? "" :
         `translate3d(${dx * (1 - settle)}px,${dy * (1 - settle)}px,0) scale(${scale * (1 - settle) + settle})`;
-      root.style.setProperty("--universe", String(reveal(progress, .435, .64)));
-      root.style.setProperty("--darkness", String(reveal(progress, .51, .755)));
-      root.style.setProperty("--markings", String(reveal(progress, .72, .91)));
+      root.style.setProperty("--universe", String(center ? reveal(progress, .12, .34) : reveal(progress, .435, .64)));
+      root.style.setProperty("--darkness", String(center ? reveal(progress, .22, .56) : reveal(progress, .51, .755)));
+      root.style.setProperty("--markings", String(reveal(progress, .76, .955)));
       root.style.setProperty("--controls", String(reveal(progress, .81, 1)));
     };
     const pointers = new Map<number, { x: number; y: number }>(), keys = new Set<string>();
@@ -188,11 +230,11 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     const centreEye = () => { eyeGoal.x = eyeGoal.y = 0; };
     const restEye = () => { eyeGoal.x = eye.x; eyeGoal.y = eye.y; };
     const hover = (e: PointerEvent) => {
-      if (reducedMotion || e.pointerType !== "mouse" || e.buttons || pointers.size || reading.current) return;
+      if (reducedMotion || e.pointerType !== "mouse" || e.buttons || pointers.size || reading.current || timeline.current.progress < 1) return;
       if (e.target instanceof Element && e.target.closest("button")) { restEye(); return; }
       const box = el.getBoundingClientRect(), radius = lensRadius(w, h);
       const dx = e.clientX - box.left - w / 2, dy = e.clientY - box.top - h / 2;
-      const travel = Math.min(32, radius * .095), scale = travel / Math.max(1, radius, Math.hypot(dx, dy));
+      const travel = Math.min(9, radius * .031), scale = travel / Math.max(1, radius, Math.hypot(dx, dy));
       eyeGoal.x = dx * scale; eyeGoal.y = dy * scale;
     };
     // Measure drag velocity in CSS pixels per second. Touch, mouse and pen
@@ -265,7 +307,7 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     const keyup = (e: KeyboardEvent) => { keys.delete(e.key); };
     const blur = () => { stop(); keys.clear(); pointers.clear(); centreEye(); delete el.dataset.grabbing; };
     const leave = () => { if (!pointers.size) centreEye(); };
-    el.addEventListener("pointermove", hover); el.addEventListener("pointerleave", leave);
+    root.addEventListener("pointermove", hover); root.addEventListener("pointerleave", leave);
     el.addEventListener("focusin", restEye);
     const lost = () => fail("The graphics context was lost.");
     glEl.addEventListener("webglcontextlost", lost);
@@ -290,9 +332,8 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
       if (progress < 1) {
         keys.clear();
         stop();
-        // The sky is already prepared under the glass. Save the full render
-        // budget for the cottage until the lens itself becomes visible.
-        if (!dirty.current && progress < .425) return;
+        if (now >= textureDeadline) timeline.current.ready = true;
+        if (!dirty.current && progress < (timeline.current.center ? .12 : .425)) return;
       }
       if (reducedMotion && !dirty.current && !keys.size && !goal.current) return;
       if (!reducedMotion) time += dt;
@@ -329,19 +370,36 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
         eye.x += (eyeGoal.x - eye.x) * ease; eye.y += (eyeGoal.y - eye.y) * ease;
         v = eyepieceView(v, eye.x, eye.y);
       }
-      if (progress < 1) v = { ...v, zoom: v.zoom * (.68 + .32 * reveal(progress, .45, .965)) };
-      if (backdrop.current && !reducedMotion) {
-        const x = (-v.x * .009 + eye.x * .46).toFixed(2);
-        const y = (-v.y * .009 + eye.y * .46).toFixed(2);
-        const transform = `translate3d(${x}px,${y}px,0) scale(${(1 + .06 * v.zoom).toFixed(4)})`;
-        if (backdrop.current.style.transform !== transform) backdrop.current.style.transform = transform;
+      if (progress < 1 && !reducedMotion) {
+        v = throughGlass(v, progress, targetGroup.current === chartRegions[0].id && !dest);
       }
-      gl.uniform2f(u.R, glEl.width, glEl.height); gl.uniform2f(u.C, v.x, v.y);
+      const radius = lensRadius(w, h);
+      // Motion is in CSS pixels, independent of pixel ratio and zoom.
+      // Small, slow changes in viewpoint keep the field alive on touchscreens.
+      const drift = reducedMotion ? 0 : Math.min(15, radius * .055);
+      const offset = {
+        x: eye.x * 4.6 + drift * Math.sin(time * .29),
+        y: eye.y * 4.6 + drift * .72 * Math.sin(time * .41),
+      };
+      if (backdrop.current && !reducedMotion) {
+        const x = (-v.x * .011 + offset.x * .48).toFixed(2);
+        const y = (-v.y * .011 + offset.y * .48).toFixed(2);
+        const transform = `translate3d(${x}px,${y}px,0) scale(${(1.02 + .065 * v.zoom).toFixed(4)})`;
+        if (backdrop.current.style.transform !== transform) backdrop.current.style.transform = transform;
+        if (outerStars.current) {
+          const sx = (-v.x * .023 - offset.x * .8).toFixed(2);
+          const sy = (-v.y * .023 - offset.y * .8).toFixed(2);
+          outerStars.current.style.transform = `translate3d(${sx}px,${sy}px,0) scale(${(1 + v.zoom * .11).toFixed(4)})`;
+        }
+      }
+      const ex = offset.x / v.zoom, ey = offset.y / v.zoom;
+      gl.uniform2f(u.R, glEl.width, glEl.height);
+      gl.uniform2f(u.C, v.x + ex, v.y + ey);
+      gl.uniform2f(u.EYE, ex, ey);
       gl.uniform2f(u.BH, BLACK_HOLE.x, BLACK_HOLE.y); gl.uniform1f(u.BR, BLACK_HOLE.r * BLACK_HOLE.depth); gl.uniform2f(u.SUN, SUN.x, SUN.y);
       gl.uniform1f(u.ZB, v.zoom * dpr); gl.uniform1f(u.T, time); gl.uniform1f(u.Q, w < 700 ? 1 : 2);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
-      const radius = lensRadius(w, h);
       const region = chartRegions.find(({ centre }) => Math.hypot(v.x - centre.x, v.y - centre.y) < GROUP_SIZE * .78);
       const sign = CREATURES.find(c => Math.hypot(v.x - c.x, v.y - c.y) < c.width * .52);
       // Don't flash intermediate titles when the lens crosses another sign.
@@ -353,15 +411,25 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
       }
       for (const [i, creature] of CREATURES.entries()) {
         const { depth } = creature;
-        const p = toScreen(v, w, h, creature.x, creature.y, depth), size = creature.width * v.zoom * .78;
+        const p = toScreen(layerView(v, depth, offset), w, h, creature.x, creature.y, depth), size = creature.width * v.zoom * .78;
         if (Math.hypot(p.x - w / 2, p.y - h / 2) > radius + size) continue;
         let image = creatures.get(creature.name);
         if (!image) {
-          image = new Image(); image.onload = () => { dirty.current = true; };
-          image.onerror = () => fail(`The ${creature.name} artwork could not load.`);
-          image.src = zodiacImage(creature.name); creatures.set(creature.name, image);
+          image = artwork(zodiacImage(creature.name));
+          creatures.set(creature.name, image);
         }
-        if (!image.naturalWidth) continue;
+        if (!image.naturalWidth) {
+          if (image.complete && currentRegion === creature.name) {
+            ctx.save();
+            ctx.font = `${Math.min(100, size * .3)}px "Segoe UI Symbol", serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = "#fff3d8";
+            ctx.fillText(creature.glyph, p.x, p.y);
+            ctx.restore();
+          }
+          continue;
+        }
         const distance = Math.hypot(v.x - creature.x, v.y - creature.y) / creature.width;
         const focus = Math.max(0, 1 - distance * 1.6);
         if (focus > 0) {
@@ -384,8 +452,8 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
         }
       }
       ctx.globalAlpha = 1;
-      if (atlas.naturalWidth) drawSpaceBodies(ctx, atlas, w, h, v, time);
-      drawSparks(ctx, v, w, h, time, reducedMotion);
+      if (atlas.naturalWidth) drawSpaceBodies(ctx, atlas, w, h, v, time, offset);
+      drawSparks(ctx, v, w, h, time, reducedMotion, offset);
       if (region && region.id === currentRegion) {
         const ink = reducedMotion ? 1 : Math.min(reveal(progress, .755, .995), (time - traceStarted) / .87);
         traceSkills(ctx, v, w, h, region, ink);
@@ -415,9 +483,10 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame); observer.disconnect(); scene.dispose();
+      retries.forEach(timer => window.clearTimeout(timer));
       for (const image of [atlas, ...creatures.values()]) image.onload = image.onerror = null;
       glEl.removeEventListener("webglcontextlost", lost); el.removeEventListener("pointerdown", down); el.removeEventListener("wheel", wheel);
-      el.removeEventListener("pointermove", hover); el.removeEventListener("pointerleave", leave); el.removeEventListener("focusin", restEye);
+      root.removeEventListener("pointermove", hover); root.removeEventListener("pointerleave", leave); el.removeEventListener("focusin", restEye);
       window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
       window.removeEventListener("keydown", keydown); window.removeEventListener("keyup", keyup); window.removeEventListener("blur", blur);
     };
@@ -432,9 +501,10 @@ export default function TelescopeSky({ found, onFound, reducedMotion, onClose, a
     onCancel={e => { if (e.target === e.currentTarget) { e.preventDefault(); onClose(); } }}>
     <div className={styles.skyFrame} aria-hidden="true">
       <div ref={backdrop} className={styles.backdrop} />
+      <canvas ref={outerStars} className={styles.outerStars} />
     </div>
     <header inert={!active} className={styles.header} aria-label="Telescope controls">
-      <button type="button" className={styles.back} onClick={onClose}><ArrowLeft aria-hidden="true" />Back to cottage</button>
+      <button type="button" className={styles.back} onClick={onClose}><ArrowLeft aria-hidden="true" />{backLabel}</button>
       {!unavailable && <div className={styles.subject} key={aimedRegion ?? "space"}>
         <strong>{viewedSign ? `${viewedSign.glyph}  ${viewedSign.title}` : viewedSkill?.name ?? "Deep space"}</strong>
         {viewedSign ? <small>The {viewedSign.counterpart}</small>

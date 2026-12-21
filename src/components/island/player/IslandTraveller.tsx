@@ -1,20 +1,14 @@
 "use client";
 
+import type { SailMotion } from "@/lib/island/world/channels";
 import type { PierFrame } from "@/lib/island/world/pier-shot";
 import { glideAxis, shortestTurn } from "@/lib/island/game/movement";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useMemo, useState, type RefObject } from "react";
 import * as THREE from "three";
-import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { sculptTraveller } from "./puppet";
 
-type Locomotion = "idle" | "walk" | "run" | "stairs";
-type Gesture = "sit" | "wave";
-type ActionResult = "completed" | "interrupted" | "skipped";
-
-export type TravellerStatus =
-  | { state: "loading" }
-  | { state: "ready" }
-  | { state: "error"; error: Error };
+export type TravellerStatus = { state: "loading" } | { state: "ready" } | { state: "error"; error: Error };
 
 export interface TravellerMove {
   /** Positions and direction are in the traveller group's parent coordinates. */
@@ -26,35 +20,23 @@ export interface TravellerMove {
 }
 
 export interface IslandTravellerProps {
-  /** A publicly served URL; the source GLB is deliberately not imported or copied. */
-  modelUrl: string;
   enabled?: boolean;
-  /** Screen-door fade for close camera shots, sampled without re-rendering React. */
+  /** Fade for close camera shots, sampled without re-rendering React. */
   visibility?: () => number;
   /** Sample a reversible walk-to-seat pose without moving the collision body. */
   seat?: RefObject<PierFrame>;
   reducedMotion?: boolean;
   initialPosition?: [number, number, number];
-  /** Rotation of the model's forward direction relative to +Z, in radians. */
-  modelYawOffset?: number;
-  targetHeight?: number;
+  autopilot?: (at: THREE.Vector3, dt: number, steering: boolean) => THREE.Vector3 | null;
+  sailing?: RefObject<SailMotion>;
   touchInput?: RefObject<{ x: number; z: number }>;
   transformDirection?: (direction: THREE.Vector3) => THREE.Vector3;
   walkSpeed?: number;
   runSpeed?: number;
-  /**
-   * Resolve a proposed step against the world. Return the accepted parent-space
-   * position and optionally choose the locomotion clip, e.g. "stairs". The
-   * stairs clip plays once and holds its end until locomotion changes.
-   * Without this callback there is no collision, gravity, or ground snapping.
-   */
   resolveMovement?: (move: TravellerMove) => {
     position: THREE.Vector3;
     locomotion?: "walk" | "run" | "stairs";
   };
-  /** Supply a new key to request a gesture again. Clearing the action or walking releases the pose. */
-  action?: { name: Gesture; key: string | number; yaw?: number } | null;
-  onActionEnd?: (name: Gesture, result: ActionResult) => void;
   onStatus?: (status: TravellerStatus) => void;
   /** Move the traveller to a new spot (fast travel). Supply a new key for each jump. */
   teleport?: { key: number; position: [number, number, number] } | null;
@@ -62,215 +44,60 @@ export interface IslandTravellerProps {
   onMove?: (position: THREE.Vector3) => void;
 }
 
-const CLIPS: Record<Locomotion | Gesture, string> = {
-  idle: "idle.001",
-  walk: "walk.001",
-  run: "run.001",
-  stairs: "run_upstairs.001",
-  sit: "sit.001",
-  wave: "wave_goodbye_01.001",
-};
-
 const KEYS = new Set([
-  "KeyW", "KeyA", "KeyS", "KeyD",
-  "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight",
-  "ShiftLeft", "ShiftRight",
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "ArrowUp",
+  "ArrowLeft",
+  "ArrowDown",
+  "ArrowRight",
+  "ShiftLeft",
+  "ShiftRight",
 ]);
 
 function interactive(target: EventTarget | null): boolean {
-  return target instanceof Element && !!target.closest(
-    "input, textarea, select, button, a, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='button'], [role='slider']",
+  return (
+    target instanceof Element &&
+    !!target.closest(
+      "input, textarea, select, button, a, [contenteditable]:not([contenteditable='false']), [role='textbox'], [role='button'], [role='slider']",
+    )
   );
 }
 
-function disposeGLTF(gltf: GLTF) {
-  const geometries = new Set<THREE.BufferGeometry>();
-  const materials = new Set<THREE.Material>();
-  const textures = new Set<THREE.Texture>();
-  const skeletons = new Set<THREE.Skeleton>();
-  const images = new Set<{ close: () => void }>();
-  gltf.scenes.forEach((scene) => scene.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      geometries.add(mesh.geometry);
-      (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((material) => materials.add(material));
-    }
-    if ((object as THREE.SkinnedMesh).isSkinnedMesh) skeletons.add((object as THREE.SkinnedMesh).skeleton);
-  }));
-  materials.forEach((material) => {
-    Object.values(material).forEach((value) => {
-      if (value && (value as THREE.Texture).isTexture) textures.add(value as THREE.Texture);
-    });
-    material.dispose();
-  });
-  textures.forEach((texture) => {
-    const image = texture.source?.data as { close?: () => void } | undefined;
-    if (image && typeof image.close === "function") images.add(image as { close: () => void });
-    texture.dispose();
-  });
-  images.forEach((image) => image.close());
-  geometries.forEach((geometry) => geometry.dispose());
-  skeletons.forEach((skeleton) => skeleton.dispose());
-}
-
-function validateGLTF(gltf: GLTF, failedUrls: string[]) {
-  if (failedUrls.length) throw new Error("A traveller model resource or texture failed to load.");
-  let skinned = false;
-  let textured = false;
-  gltf.scene.traverse((object) => {
-    if ((object as THREE.SkinnedMesh).isSkinnedMesh) skinned = true;
-    const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    if (materials.some((material) => (material as THREE.MeshStandardMaterial).map)) textured = true;
-  });
-  if (!skinned) throw new Error("The traveller model has no skinned mesh.");
-  if (!textured) throw new Error("The traveller model is missing its base-color texture.");
-  const missing = Object.values(CLIPS).filter((name) =>
-    !gltf.animations.some((clip) => clip.name === name && clip.duration > 0 && clip.tracks.length > 0),
-  );
-  if (missing.length) throw new Error(`The traveller model is missing animation clips: ${missing.join(", ")}.`);
-}
-
-interface LoadedModel {
-  url: string;
-  gltf: GLTF;
-  mixer: THREE.AnimationMixer;
-  head?: THREE.Object3D;
-  actions: Record<Locomotion | Gesture, THREE.AnimationAction>;
-  scale: number;
-}
-
-/**
- * Renders inside an R3F Canvas. Keyboard movement uses parent-space X/Z axes
- * (W/up is -Z); the caller owns camera, touch UI, collision and accessibility UI.
- */
-export function IslandTraveller(props: IslandTravellerProps) {
-  return <TravellerInstance key={props.modelUrl} {...props} />;
-}
-
-function TravellerInstance({
-  modelUrl,
+export function IslandTraveller({
   enabled = true,
-  visibility,
-  seat,
-  reducedMotion = false,
   initialPosition = [0, 0, 0],
-  modelYawOffset = 0,
-  targetHeight,
-  touchInput,
-  transformDirection,
-  walkSpeed = 1.4,
-  runSpeed = 2.8,
-  resolveMovement,
-  action,
-  onActionEnd,
-  onStatus,
   teleport,
   onMove,
+  onStatus,
+  autopilot,
+  sailing,
+  transformDirection,
+  touchInput,
+  walkSpeed = 3,
+  runSpeed = 5,
+  visibility,
+  seat,
+  reducedMotion,
+  resolveMovement,
 }: IslandTravellerProps) {
-  const root = useRef<THREE.Group>(null);
-  const [coverage] = useState(() => new THREE.Uniform(1));
-  const shadow = useRef<THREE.ShaderMaterial>(null);
-  const seatYaw = useRef<number | null>(null);
-  const [headPose] = useState(() => new THREE.Quaternion());
-  const stride = useRef({ speed: 0, yaw: Math.PI, lean: 0, vx: 0, vz: 0 });
-  const facing = useRef<THREE.Group>(null);
-  const [loaded, setLoaded] = useState<LoadedModel | null>(null);
-  const callbacks = useRef({ onStatus, onActionEnd, onMove });
+  const art = useMemo(() => sculptTraveller(), []);
   const keys = useRef(new Set<string>());
-  const currentAnimation = useRef<Locomotion | Gesture | null>(null);
-  const gesture = useRef<Gesture | null>(null);
-  const gestureFinished = useRef(false);
-  const consumedAction = useRef<string | number | null>(null);
-  const consumedTeleport = useRef<number | null>(null);
-  const [startPosition] = useState(initialPosition);
-
+  const [start] = useState(initialPosition);
+  const root = useRef<THREE.Group>(null),
+    facing = useRef<THREE.Group>(null),
+    head = useRef<THREE.Mesh>(null),
+    body = useRef<THREE.Group>(null);
+  const legs = useRef<(THREE.Group | null)[]>([]),
+    arms = useRef<(THREE.Mesh | null)[]>([]);
+  const stride = useRef({ vx: 0, vz: 0, yaw: Math.PI, step: 0, bend: 0, lean: 0, idle: 0, jump: -1 });
+  const delta = useMemo(() => new THREE.Vector3(), []);
   useEffect(() => {
-    callbacks.current = { onStatus, onActionEnd, onMove };
-  }, [onStatus, onActionEnd, onMove]);
-
-  useEffect(() => {
-    let cancelled = false;
-    let owned: LoadedModel | undefined;
-    const failures: string[] = [];
-    const manager = new THREE.LoadingManager();
-    manager.onError = (url) => { failures.push(url); };
-    callbacks.current.onStatus?.({ state: "loading" });
-    currentAnimation.current = null;
-    gesture.current = null;
-    gestureFinished.current = false;
-    consumedAction.current = null;
-    new GLTFLoader(manager).load(modelUrl, (gltf) => {
-      if (cancelled) {
-        disposeGLTF(gltf);
-        return;
-      }
-      try {
-        validateGLTF(gltf, failures);
-        const bounds = new THREE.Box3().setFromObject(gltf.scene);
-        const size = bounds.getSize(new THREE.Vector3());
-        if (bounds.isEmpty() || !Number.isFinite(size.y) || size.y <= 0) throw new Error("The traveller model has invalid bounds.");
-        const center = bounds.getCenter(new THREE.Vector3());
-        if (targetHeight !== undefined) gltf.scene.position.set(-center.x, -bounds.min.y, -center.z);
-        gltf.scene.traverse(child => {
-          if (!(child instanceof THREE.Mesh)) return;
-          child.receiveShadow = true;
-          // A soft rim separates the traveller's silhouette from the darker foliage.
-          for (const material of [child.material].flat()) {
-            if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-            material.onBeforeCompile = shader => {
-              // A single threshold per pixel keeps the hair, skin and clothes
-              // occluding each other throughout the dissolve.
-              shader.uniforms.coverage = coverage;
-              shader.fragmentShader = "uniform float coverage;\n" + shader.fragmentShader.replace("#include <opaque_fragment>", `
-                if (coverage < 1. && fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .005837)))) >= coverage) discard;
-                float rim = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.);
-                outgoingLight += vec3(.16, .29, .43) * rim * smoothstep(-.5, .75, normal.y);
-                #include <opaque_fragment>`);
-            };
-          }
-        });
-        const mixer = new THREE.AnimationMixer(gltf.scene);
-        const actions = {} as Record<Locomotion | Gesture, THREE.AnimationAction>;
-        for (const name of Object.keys(CLIPS) as (Locomotion | Gesture)[]) {
-          const clip = gltf.animations.find((item) => item.name === CLIPS[name])!;
-          actions[name] = mixer.clipAction(clip);
-          if (name === "sit" || name === "wave" || name === "stairs") {
-            actions[name].setLoop(THREE.LoopOnce, 1);
-            actions[name].clampWhenFinished = true;
-          }
-        }
-        mixer.addEventListener("finished", (event) => {
-          const active = gesture.current;
-          if (!active || event.action !== actions[active]) return;
-          gestureFinished.current = true;
-          callbacks.current.onActionEnd?.(active, "completed");
-          if (active === "wave") gesture.current = null;
-        });
-        const head = gltf.scene.getObjectByName("mixamorigHead");
-        owned = { url: modelUrl, gltf, mixer, head, actions, scale: targetHeight === undefined ? 1 : targetHeight / size.y };
-        setLoaded(owned);
-        callbacks.current.onStatus?.({ state: "ready" });
-      } catch (error) {
-        disposeGLTF(gltf);
-        callbacks.current.onStatus?.({ state: "error", error: error instanceof Error ? error : new Error(String(error)) });
-      }
-    }, undefined, (error) => {
-      if (!cancelled) {
-        callbacks.current.onStatus?.({ state: "error", error: error instanceof Error ? error : new Error(String(error)) });
-      }
-    });
-    return () => {
-      cancelled = true;
-      if (owned) {
-        owned.mixer.stopAllAction();
-        owned.mixer.uncacheRoot(owned.gltf.scene);
-        disposeGLTF(owned.gltf);
-      }
-    };
-  }, [modelUrl, targetHeight, coverage]);
-
+    onStatus?.({ state: "ready" });
+    return () => Object.values(art).forEach((p) => p.dispose());
+  }, [art, onStatus]);
   useEffect(() => {
     const held = keys.current;
     const velocity = stride.current;
@@ -278,13 +105,20 @@ function TravellerInstance({
       held.clear();
       velocity.vx = velocity.vz = 0;
     };
-    if (!enabled || !loaded || loaded.url !== modelUrl) {
+    if (!enabled) {
       reset();
       return;
     }
     const down = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey
-        || !(event.target instanceof Element && event.target.closest("[data-island-controls]")) || interactive(document.activeElement)) {
+      if (
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        !(event.target instanceof Element && event.target.closest("[data-island-controls]")) ||
+        interactive(document.activeElement)
+      ) {
         reset();
         return;
       }
@@ -292,9 +126,15 @@ function TravellerInstance({
       held.add(event.code);
       if (!event.code.startsWith("Shift")) event.preventDefault();
     };
-    const up = (event: KeyboardEvent) => { held.delete(event.code); };
-    const focus = (event: FocusEvent) => { if (interactive(event.target)) reset(); };
-    const visibility = () => { if (document.hidden) reset(); };
+    const up = (event: KeyboardEvent) => {
+      held.delete(event.code);
+    };
+    const focus = (event: FocusEvent) => {
+      if (interactive(event.target)) reset();
+    };
+    const visibility = () => {
+      if (document.hidden) reset();
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", reset);
@@ -308,172 +148,156 @@ function TravellerInstance({
       document.removeEventListener("focusin", focus);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [enabled, loaded, modelUrl]);
+  }, [enabled]);
 
   useFrame((_, elapsed) => {
-    if (!root.current || !facing.current || !loaded || loaded.url !== modelUrl) return;
-    coverage.value = visibility?.() ?? 1;
-    if (shadow.current) shadow.current.uniforms.coverage.value = coverage.value;
-    root.current.visible = coverage.value > 0;
-    const dt = Math.min(Math.max(elapsed, 0), 0.05);
-    if (teleport && teleport.key !== consumedTeleport.current) {
-      consumedTeleport.current = teleport.key;
-      stride.current.vx = stride.current.vz = stride.current.speed = stride.current.lean = 0;
-      root.current.position.set(...teleport.position);
-      callbacks.current.onMove?.(root.current.position.clone());
-    }
-    // Remove the previous frame's additive look before sampling the baked clip.
-    if (seatYaw.current !== null) loaded.head?.quaternion.copy(headPose);
-    if (seat) {
-      const { position, step, sit, progress } = seat.current;
-      const { idle, walk, sit: seated } = loaded.actions;
-      if (seatYaw.current === null) {
-        seatYaw.current = facing.current.rotation.y;
-        stride.current.speed = stride.current.lean = stride.current.vx = stride.current.vz = 0;
-        loaded.mixer.stopAllAction();
-        idle.reset().play();
-        walk.reset().play().paused = true;
-        seated.reset().play().paused = true;
-      }
-      const body = facing.current;
-      body.position.subVectors(position, root.current.position);
-      const direction = Math.atan2(body.position.x, body.position.z);
-      const approach = seatYaw.current + shortestTurn(direction + modelYawOffset - seatYaw.current)
-        * THREE.MathUtils.smoothstep(progress, 0, .09);
-      body.rotation.set(0, approach + shortestTurn(modelYawOffset - approach)
-        * THREE.MathUtils.smootherstep(progress, .1, .21), 0, "YXZ");
-      // The GLB's sit clip starts already seated. Blend into it after the
-      // last footfall. The first part is upright, the rest leans forward.
-      const moving = THREE.MathUtils.smoothstep(step, 0, .18) * (1 - THREE.MathUtils.smoothstep(step, .72, 1));
-      idle.setEffectiveWeight((1 - moving) * (1 - sit));
-      walk.setEffectiveWeight(moving * (1 - sit));
-      walk.time = body.position.length() / 2.2;
-      seated.setEffectiveWeight(sit);
-      seated.time = .15 + 1.45 * THREE.MathUtils.smootherstep(progress, .23, .92);
-      if (shadow.current) shadow.current.uniforms.coverage.value = 1 - step;
-      loaded.mixer.update(reducedMotion ? 0 : dt);
-      if (loaded.head) {
-        headPose.copy(loaded.head.quaternion);
-        const look = THREE.MathUtils.smootherstep(progress, .47, .85);
-        // This rig faces local +X with +Y up. Lead the camera toward the crescent.
-        loaded.head.rotateY(.16 * look);
-        loaded.head.rotateZ(.32 * look);
-      }
-      return;
-    }
-    if (seatYaw.current !== null) {
-      facing.current.position.setScalar(0);
-      facing.current.rotation.y = stride.current.yaw = seatYaw.current;
-      seatYaw.current = null;
-      loaded.actions.walk.stop();
-      loaded.actions.sit.stop();
-      loaded.actions.idle.setEffectiveWeight(1);
-      currentAnimation.current = "idle";
-    }
+    if (!root.current || !facing.current || !body.current || !head.current) return;
+    const current = root.current.position,
+      puppet = facing.current,
+      m = stride.current;
+    const dt = Math.min(0.064, elapsed);
     const held = keys.current;
-    const x = Number(held.has("KeyD") || held.has("ArrowRight")) - Number(held.has("KeyA") || held.has("ArrowLeft"));
-    const z = Number(held.has("KeyS") || held.has("ArrowDown")) - Number(held.has("KeyW") || held.has("ArrowUp"));
-    const direction = new THREE.Vector3(x + (touchInput?.current?.x ?? 0), 0, z + (touchInput?.current?.z ?? 0));
-    const pressure = Math.min(1, direction.length());
-    if (pressure > 0) {
-      direction.normalize();
-      if (transformDirection) direction.copy(transformDirection(direction)).normalize();
+    if (teleport && teleport.key !== m.jump) {
+      m.jump = teleport.key;
+      m.vx = m.vz = m.bend = m.lean = 0;
+      current.set(...teleport.position);
+      puppet.rotation.y = m.yaw = sailing?.current.heading ?? Math.PI;
+      onMove?.(current);
     }
-    const stick = !x && !z;
-    const sprint = stick ? THREE.MathUtils.smoothstep(pressure, .76, 1) : Number(held.has("ShiftLeft") || held.has("ShiftRight"));
-    const goalSpeed = pressure * THREE.MathUtils.lerp(walkSpeed, runSpeed, sprint);
-    const motion = stride.current;
-    const rate = pressure ? 16 : 22;
-    const dx = glideAxis(motion.vx, direction.x * goalSpeed, dt, rate);
-    const dz = glideAxis(motion.vz, direction.z * goalSpeed, dt, rate);
-    motion.vx = enabled ? (reducedMotion ? direction.x * goalSpeed : dx.velocity) : 0;
-    motion.vz = enabled ? (reducedMotion ? direction.z * goalSpeed : dz.velocity) : 0;
-    motion.speed = Math.hypot(motion.vx, motion.vz);
-    const running = motion.speed > walkSpeed + (runSpeed - walkSpeed) * (currentAnimation.current === "run" ? .26 : .48);
-    if (reducedMotion) direction.multiplyScalar(goalSpeed * dt);
-    else direction.set(dx.distance, 0, dz.distance);
-    let locomotion: Locomotion = "idle";
-
-    if (!action && consumedAction.current !== null) {
-      if (gesture.current && !gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "interrupted");
-      gesture.current = null;
-      consumedAction.current = null;
-      gestureFinished.current = false;
-    } else if (action && action.key !== consumedAction.current) {
-      consumedAction.current = action.key;
-      if (gesture.current && !gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "interrupted");
-      gesture.current = null;
-      gestureFinished.current = false;
-      if (action.yaw !== undefined) stride.current.yaw = facing.current.rotation.y = action.yaw + modelYawOffset;
-      if (reducedMotion && action.name !== "sit") callbacks.current.onActionEnd?.(action.name, "skipped");
-      else {
-        if (currentAnimation.current === action.name) {
-          loaded.actions[action.name].stop();
-          currentAnimation.current = null;
-        }
-        gesture.current = action.name;
-      }
-    }
-
-    if (reducedMotion && gesture.current && gesture.current !== "sit") {
-      if (!gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "skipped");
-      gesture.current = null;
-      gestureFinished.current = false;
-    }
-
-    if (enabled && (pressure || motion.speed > .06) && direction.lengthSq() > 0) {
-      if (gesture.current && !gestureFinished.current) callbacks.current.onActionEnd?.(gesture.current, "interrupted");
-      gesture.current = null;
-      gestureFinished.current = false;
-      const current = root.current.position.clone();
-      const proposed = current.clone().add(direction);
-      direction.normalize();
-      const result = resolveMovement?.({ current: current.clone(), proposed: proposed.clone(), direction: direction.clone(), delta: dt, running });
-      const next = result?.position ?? proposed;
-      if (Number.isFinite(next.x) && Number.isFinite(next.y) && Number.isFinite(next.z)) {
-        root.current.position.copy(next);
-        if (next.distanceToSquared(current) > 1e-12) {
-          locomotion = result?.locomotion ?? (running ? "run" : "walk");
-          if (pressure) motion.yaw = Math.atan2(next.x - current.x, next.z - current.z) + modelYawOffset;
-          callbacks.current.onMove?.(next.clone());
+    art.mat.opacity = visibility?.() ?? 1;
+    root.current.visible = art.mat.opacity > 0.01;
+    let speed = 0;
+    const sit = seat?.current.sit ?? (sailing ? 1 : 0);
+    if (seat) {
+      puppet.position.subVectors(seat.current.position, current);
+      const toward = Math.atan2(puppet.position.x, puppet.position.z);
+      const approach =
+        m.yaw + shortestTurn(toward - m.yaw) * THREE.MathUtils.smootherstep(seat.current.progress, 0, 0.09);
+      puppet.rotation.y =
+        approach + shortestTurn(-approach) * THREE.MathUtils.smootherstep(seat.current.progress, 0.09, 0.21);
+      speed = Math.sin(seat.current.step * Math.PI) * 2.6;
+    } else if (enabled) {
+      puppet.position.setScalar(0);
+      const x =
+        Number(held.has("KeyD") || held.has("ArrowRight")) - Number(held.has("KeyA") || held.has("ArrowLeft"));
+      const z = Number(held.has("KeyS") || held.has("ArrowDown")) - Number(held.has("KeyW") || held.has("ArrowUp"));
+      delta.set(x + (touchInput?.current.x ?? 0), 0, z + (touchInput?.current.z ?? 0));
+      const strength = Math.min(1, delta.length());
+      const guided = sailing && autopilot?.(current, dt, strength > 0.01);
+      if (guided) {
+        m.yaw = Math.atan2(guided.x - current.x, guided.z - current.z);
+        speed = guided.distanceTo(current) / Math.max(0.001, dt);
+        m.vx = Math.sin(m.yaw) * speed;
+        m.vz = Math.cos(m.yaw) * speed;
+        current.copy(guided);
+        onMove?.(current);
+      } else {
+        if (strength && transformDirection) delta.copy(transformDirection(delta)).normalize();
+        const sprint =
+          x || z
+            ? Number(held.has("ShiftLeft") || held.has("ShiftRight"))
+            : THREE.MathUtils.smoothstep(strength, 0.75, 1);
+        const target = strength * THREE.MathUtils.lerp(walkSpeed, runSpeed, sprint);
+        const reversing = delta.x * m.vx + delta.z * m.vz < 0;
+        const rate = sailing ? (strength ? 6.3 : 5.2) : !strength || reversing ? 31 : 19;
+        const axis = (v: number, d: number) =>
+          reducedMotion ? { velocity: d * target, distance: d * target * dt } : glideAxis(v, d * target, dt, rate);
+        const dx = axis(m.vx, delta.x),
+          dz = axis(m.vz, delta.z);
+        m.vx = dx.velocity;
+        m.vz = dz.velocity;
+        delta.set(dx.distance, 0, dz.distance);
+        if (delta.lengthSq() > 1e-8) {
+          const proposed = current.clone().add(delta);
+          const next =
+            resolveMovement?.({ current, proposed, direction: delta.normalize(), delta: dt, running: sprint > 0.5 })
+              ?.position ?? proposed;
+          if (next.x === current.x) m.vx = 0;
+          if (next.z === current.z) m.vz = 0;
+          speed = Math.hypot(next.x - current.x, next.z - current.z) / Math.max(0.001, dt);
+          if (speed > 0.01) {
+            if (strength && speed > 0.12) m.yaw = Math.atan2(next.x - current.x, next.z - current.z);
+            current.copy(next);
+            onMove?.(current);
+          }
         }
       }
-    }
-
-    if (locomotion === "idle") motion.vx = motion.vz = motion.speed = 0;
-    const yawError = motion.yaw - facing.current.rotation.y;
-    const turn = shortestTurn(yawError);
-    facing.current.rotation.y += reducedMotion ? turn : turn * (1 - Math.exp(-17 * dt));
-    motion.lean = reducedMotion || gesture.current ? 0 :
-      THREE.MathUtils.damp(motion.lean, THREE.MathUtils.clamp(-turn * motion.speed * .045, -.14, .14), 10, dt);
-    facing.current.rotation.set(0, facing.current.rotation.y, motion.lean, "YXZ");
-    const target = gesture.current ?? (reducedMotion ? "idle" : locomotion);
-    if (currentAnimation.current !== target) {
-      const previous = currentAnimation.current && loaded.actions[currentAnimation.current];
-      const next = loaded.actions[target];
-      next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
-      if (previous) {
-        if (reducedMotion) previous.stop();
-        else previous.crossFadeTo(next, 0.2, false);
+      const turn = shortestTurn(m.yaw - puppet.rotation.y);
+      puppet.rotation.y += reducedMotion ? turn : turn * (1 - Math.exp(-(sailing ? 6 : 18) * dt));
+      m.lean = THREE.MathUtils.damp(
+        m.lean,
+        reducedMotion ? 0 : THREE.MathUtils.clamp(-turn * speed * 0.023, -0.126, 0.126),
+        11,
+        dt,
+      );
+      if (sailing) {
+        sailing.current.heading = puppet.rotation.y;
+        sailing.current.speed = speed;
       }
-      currentAnimation.current = target;
     }
-    if (target === "walk" || target === "run") {
-      loaded.actions[target].timeScale = THREE.MathUtils.clamp(motion.speed / Math.max(.01, target === "walk" ? walkSpeed : runSpeed), .32, 1.35);
+    // Follow the same displacement as the hull without changing the navigation plane.
+    if (sailing) puppet.position.y = sailing.current.heave;
+    if (!enabled && !seat) return;
+    const t = (m.idle += reducedMotion ? 0 : dt);
+    const strideAngle = (m.step += speed * dt * 2.88);
+    const intensity = (m.bend = THREE.MathUtils.damp(m.bend, Math.min(1, speed * 0.225), 15, dt));
+    const step = reducedMotion ? 0 : intensity * (1 - sit);
+    puppet.rotation.order = "YXZ";
+    puppet.rotation.z = sailing?.current.roll ?? m.lean * (1 - sit);
+    puppet.rotation.x = sailing?.current.pitch ?? 0;
+    body.current.position.y =
+      0.634 +
+      step * 0.057 * Math.abs(Math.sin(strideAngle)) +
+      0.009 * Math.sin(2.48 * t) -
+      (sailing ? 0.466 : 0.292) * sit;
+    head.current.rotation.x = -0.35 * (seat?.current.sky ?? 0) + 0.027 * Math.sin(t * 1.8);
+    head.current.rotation.y = 0.082 * Math.sin(0.72 * t) * (1 - intensity);
+    for (let j = 0; j < 2; j++) {
+      const phase = strideAngle + j * Math.PI,
+        swing = Math.sin(phase) * step;
+      const knee = Math.max(0, Math.cos(phase)) * step;
+      const leg = legs.current[j]!,
+        arm = arms.current[j]!;
+      leg.rotation.x = -swing * 0.72 - knee * 0.31 - 1.43 * sit;
+      leg.children[1].rotation.x = knee * 0.78 + sit * 1.21;
+      arm.rotation.x = 0.66 * swing - 0.96 * sit - 0.068;
     }
-    loaded.mixer.update(reducedMotion ? 0 : dt);
   });
-
   return (
-    <group ref={root} position={startPosition}>
-      {loaded && !action && <mesh rotation-x={-Math.PI / 2} position={[.09, .115, -.04]}>
-        <planeGeometry args={[1.85, 1.28]} />
-        <shaderMaterial ref={shadow} transparent depthWrite={false} uniforms={{ coverage }}
-          vertexShader="varying vec2 tc; void main(){tc=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}"
-          fragmentShader="uniform float coverage; varying vec2 tc; void main(){vec2 p=tc*2.-1.; float r=dot(p,p); gl_FragColor=vec4(.035,.046,.09,coverage*(.46*exp(-4.*r)+.27*exp(-15.*r)));}" />
-      </mesh>}
-      <group ref={facing}>
-        {loaded?.url === modelUrl && <group scale={loaded.scale}><primitive object={loaded.gltf.scene} dispose={null} /></group>}
+    <group ref={root} position={start}>
+      {!sailing && !seat && (
+        <mesh rotation-x={-Math.PI / 2} position={[0, 0.036, 0]}>
+          <circleGeometry args={[0.36, 24]} />
+          <meshBasicMaterial color="#332016" transparent opacity={0.26} depthWrite={false} />
+        </mesh>
+      )}
+      <group ref={facing} rotation-y={Math.PI}>
+        <group ref={body}>
+          <mesh geometry={art.torso} material={art.mat} />
+          <mesh ref={head} position={[0, 0.781, 0]} geometry={art.head} material={art.mat} />
+          {[-1, 1].map((s, j) => (
+            <group key={s}>
+              <mesh
+                ref={(el) => {
+                  arms.current[j] = el;
+                }}
+                position={[s * 0.293, 0.352, 0]}
+                rotation-z={s * 0.14}
+                geometry={art.arm}
+                material={art.mat}
+              />
+              <group
+                ref={(el) => {
+                  legs.current[j] = el;
+                }}
+                position={[s * 0.139, 0, 0]}
+              >
+                <mesh geometry={art.leg} material={art.mat} />
+                <mesh position={[0, -0.302, 0]} geometry={art.shin} material={art.mat} />
+              </group>
+            </group>
+          ))}
+        </group>
       </group>
     </group>
   );

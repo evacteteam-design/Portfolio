@@ -3,7 +3,7 @@ import { usePathname } from "next/navigation";
 
 export function Footer() {
   const pathname = usePathname();
-  if (pathname === "/drift") return null;
+  if (pathname === "/drift" || pathname.startsWith("/drift/")) return null;
 
   return (
     <footer className="border-t border-[var(--border)] px-4 py-6 sm:px-6 sm:py-8 md:px-14" style={{ background: 'linear-gradient(to bottom, var(--surface), var(--white))' }}>

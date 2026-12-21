@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   BLACK_HOLE, CREATURES, FIELD_GRID, GROUP_POSITIONS, GROUP_SIZE, RINGED_PLANET, SKILL_STARS, WORLD,
   atlasFlight, chartRadius, clampView, constellationLinks, easeView, fitTarget, eyepieceView, lensRadius, toScreen, toWorld, viewOnGroup, zoomAt,
+  layerView, throughGlass,
 } from "./sky";
 import { SKILL_GROUPS } from "./skills";
 import { zodiacMotion } from "@/components/island/telescope/zodiac-motion";
@@ -135,6 +136,36 @@ test("the chart's field of view follows the eyepiece as it aims and magnifies", 
     assert.ok(Math.abs(edge.x - GROUP_POSITIONS.research.x - chartRadius(view, w, h)) < 1e-8);
     const closer = zoomAt(view, 2, w / 2, h / 2, w, h);
     assert.equal(chartRadius(closer, w, h), chartRadius(view, w, h) / 2);
+  }
+});
+
+test("the ringed planet approach lands exactly on the skill group and a custom aim exits in place", () => {
+  const aim = fitTarget("research", 1200, 740);
+  const approach = throughGlass(aim, .25, true);
+  assert.ok(Math.hypot(approach.x - RINGED_PLANET.x, approach.y - RINGED_PLANET.y) < RINGED_PLANET.r);
+  assert.deepEqual(throughGlass(aim, 1, true), aim);
+  const custom = fitTarget("aries", 390, 680);
+  for (let i = 0; i <= 100; i++) {
+    const p = i / 100;
+    const shot = throughGlass(custom, p, false);
+    assert.equal(shot.x, custom.x);
+    assert.equal(shot.y, custom.y);
+    assert.ok(shot.zoom > 0 && shot.zoom <= custom.zoom);
+  }
+});
+
+test("parallax keeps skill hit targets fixed while the near and far planes travel in opposite directions", () => {
+  const shift = { x: 38, y: -17 };
+  for (const zoom of [.3, .9, 2.4]) {
+    const v = { x: 100, y: 20, zoom };
+    for (const depth of [.18, .55, 1, 1.65, 3.3]) {
+      const shifted = layerView(v, depth, shift);
+      const delta = toScreen(shifted, 800, 600, v.x, v.y, depth);
+      assert.ok(Math.abs(delta.x - 400 - (1 - depth) * shift.x) < 1e-6);
+      assert.ok(Math.abs(delta.y - 300 - (1 - depth) * shift.y) < 1e-6);
+      if (depth === 1) assert.deepEqual(shifted, v);
+      assert.deepEqual(layerView(v, depth, { x: 0, y: 0 }), v);
+    }
   }
 });
 

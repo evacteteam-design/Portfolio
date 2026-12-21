@@ -22,7 +22,7 @@ export function objectiveFor(state: GuideState): string {
   }
   if (!state.indoors) {
     if (state.nearDoor) return state.doorOpen ? "Step inside the cottage." : "Open the front door.";
-    return state.discovered.includes("bottle") ? "Follow the stepping stones to the cottage." : "Find my bottle beside the dock, or follow the stepping stones to the cottage.";
+    return state.discovered.includes("bottle") ? "Follow the gold path to the cottage." : "Find my bottle beside the dock, or follow the gold path to the cottage.";
   }
   let closest = inside[0];
   let best = Infinity;

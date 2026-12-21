@@ -51,7 +51,7 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
   const musicOn = music === "on";
   const settingsNote = <p className={styles.settingsNote}>Reopen settings anytime from the game menu.</p>;
   const preferences = <>
-    <p className={styles.settingsInstruction}>Adjust how the island looks, sounds, and feels.</p>
+    <p className={styles.settingsInstruction}>Adjust how Drift looks, sounds, and feels.</p>
     <div className={styles.settingsLayout}>
     <section className={styles.settingGroup} aria-labelledby="settings-comfort">
       <h3 id="settings-comfort" className={styles.settingHeading}><SlidersHorizontal aria-hidden="true" />Sound &amp; display</h3>
@@ -86,13 +86,13 @@ export function SettingsDialog({ settings, onChange, music, onToggleMusic, disco
       </Row>
     </section>
 
-      <Button type="button" variant="secondary" onClick={onBackToDock}><Sailboat aria-hidden="true" size={16} />Return to the dock</Button>
+      <Button type="button" variant="secondary" onClick={onBackToDock}><Sailboat aria-hidden="true" size={16} />Back to the Drift title screen</Button>
     </div>
     </div>
     {settingsNote}
   </>;
   const controls = <>
-    <p className={styles.settingsInstruction}>A quick guide to exploring the island.</p>
+    <p className={styles.settingsInstruction}>Auto ride follows the dotted route around the island. Steer at any time to take over.</p>
     <section className={styles.settingGroup} aria-labelledby="settings-inputs">
       <h3 id="settings-inputs" className={styles.settingHeading}><Gamepad2 aria-hidden="true" />{touch ? "Touch controls" : "Keyboard & mouse"}</h3>
       <ControlsList touch={touch} />

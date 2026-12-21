@@ -24,7 +24,8 @@ function TimedHint({ children, className, suppressed }: { children: ReactNode; c
  * Everything drawn over the 3D world, kept to the minimum: a transparent minimap, one small progress
  * button, settings, the next step, camera guidance and discovery feedback.
  */
-export function WorldHud({ player, indoors, discovered, objective, toast, showHint, touch, assetStatus, onOpenMap, onOpenSettings, nightOn, onToggleNight }: {
+export function WorldHud({ offshore, player, indoors, discovered, objective, toast, showHint, touch, assetStatus, onOpenMap, onOpenSettings, nightOn, onToggleNight }: {
+  offshore: boolean;
   player: RefObject<PlayerView>;
   indoors: boolean;
   discovered: readonly HotspotId[];
@@ -53,16 +54,16 @@ export function WorldHud({ player, indoors, discovered, objective, toast, showHi
         </button>
         <button type="button" className={styles.round} onClick={onOpenSettings} aria-label="Settings (Esc)" title="Settings (Esc)"><Settings aria-hidden="true" /></button>
       </div>
-      <Minimap player={player} indoors={indoors} discovered={discovered} onOpen={onOpenMap} />
+      <Minimap offshore={offshore} player={player} indoors={indoors} discovered={discovered} onOpen={onOpenMap} />
     </div>
     <div className={styles.messages}>
       {assetStatus}
       {!assetStatus && objective && <TimedHint key={objective} className={styles.objective} suppressed={!!toast}>{objective}</TimedHint>}
       <p className={styles.feedback} role="status">{toast}</p>
       {!assetStatus && (!touch || showHint) && <TimedHint key={touch ? "touch" : "mouse"} className={styles.tip} suppressed={!!toast}>
-        {touch ? "Left pad to walk · drag the scene to look" : <>
+        {touch ? "Left pad to move · drag the scene to look" : <>
           Drag the scene to look around.
-        {showHint && <> Use <kbd>WASD</kbd> or arrows to walk.</>}
+        {showHint && <> Use <kbd>WASD</kbd> or arrows to move.</>}
         </>}
       </TimedHint>}
     </div>

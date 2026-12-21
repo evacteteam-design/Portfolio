@@ -2,7 +2,7 @@
 
 import { Button, Modal } from "@akhil-vanga/design-system";
 import { ArrowRight } from "lucide-react";
-import { TWILIGHT_COVER } from "@/lib/island/assets";
+import { ARRIVAL_ART } from "@/lib/island/assets";
 import styles from "./pip-entry.module.css";
 
 type Props = {
@@ -21,12 +21,12 @@ export function PipEntryDialog({ open, onClose, onEnter }: Props) {
   }}>
     <Modal open={open} onClose={onClose} title="Drift" actions={<>
       <Button type="button" variant="secondary" onClick={onClose}>Stay here</Button>
-      <Button type="button" onClick={onEnter}>Visit the island <ArrowRight size={16} aria-hidden="true" /></Button>
+      <Button type="button" onClick={onEnter}>Explore Drift <ArrowRight size={16} aria-hidden="true" /></Button>
     </>}>
-      {open && <div aria-hidden="true" className={styles.preview} style={{ backgroundImage: `url("${TWILIGHT_COVER}")` }} />}
+      {open && <div aria-hidden="true" className={styles.preview} style={{ backgroundImage: `url("${ARRIVAL_ART.haven}")` }} />}
       <div className={styles.copy}>
-        <p>Explore my case studies in the cottage, find my design skills in the stars, or take a quiet moment on the pier.</p>
-        <p className={styles.note}>Music begins when you set sail. You can mute it anytime.</p>
+        <p>How would you help a pilot compare two trips? Try two design decisions from my work, see why I chose each layout, then explore the island at your own pace.</p>
+        <p className={styles.note}>The sail takes about 34 seconds. You can skip straight to the island.</p>
       </div>
     </Modal>
   </div>;

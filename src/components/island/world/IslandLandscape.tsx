@@ -2,21 +2,18 @@
 
 import * as THREE from "three";
 import type { PierFrame } from "@/lib/island/world/pier-shot";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useMemo, useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
-import { SKY_PANORAMA } from "@/lib/island/assets";
-import { FlagstonePath } from "./FlagstonePath";
-import { nextPierSkyEvent, night, shootingStar } from "@/lib/island/world/night";
+import { nextPierSkyEvent, night, shootingStar, sunDirection, moonDirection } from "@/lib/island/world/night";
 import { IslandLights } from "./IslandLights";
 import { IslandGround } from "./IslandGround";
-import { Meadow } from "./Meadow";
 import { IslandWater } from "./IslandWater";
 
 // Day sky fades to a deep starry night as the shared night level rises.
 const SKY_FRAGMENT = /* glsl */ `
-  uniform float uNight, uTime, uMeteor, uPaint;
-  uniform sampler2D uHorizon;
-  uniform vec3 uHead, uTail;
+  uniform float uNight, uTime, uMeteor;
+
+  uniform vec3 uHead, uTail, uSun, uMoon;
   uniform float uGaze, uAurora, uSatellite, uComet, uShower;
   uniform vec3 uPass;
   varying vec3 v;
@@ -77,32 +74,24 @@ const SKY_FRAGMENT = /* glsl */ `
   void main() {
     vec3 dir = normalize(v);
     float h = dir.y;
-    vec3 day = mix(vec3(.31,.68,.88), vec3(.036,.24,.72), smoothstep(0., .31, h));
-    vec3 dusk = mix(vec3(.065,.095,.225), vec3(.002,.006,.037), smoothstep(0., .49, h));
-    dusk += vec3(.044,.008,.018) * exp(-abs(h - .045) * 14.);
-    vec3 c = mix(day, dusk, uNight);
     float above = smoothstep(.0, .12, h);
-    // Soft layered cumulus, lit warm on top and shaded blue-grey underneath.
-    vec2 uv = dir.xz / max(.05, h + .35) + vec2(.009, .003) * uTime;
-    float cloud = smoothstep(.50, .70, fbm(vec3(uv * 1.3, 1.7)));
-    float lit = fbm(vec3(uv * 1.3 + vec2(.12, .2), 1.7));
-    vec3 cloudColour = mix(vec3(.78,.85,.95), vec3(1., .98, .94), smoothstep(.3, .75, lit));
-    cloudColour = mix(cloudColour, vec3(.078,.061,.143), uNight);
-    c = mix(c, cloudColour, cloud * above * mix(.95, .25, uNight));
-    if (uNight > .001) {
-      // Mirror at the sides. Fade to procedural stars at the poles.
-      float azimuth = asin(clamp(dir.x / max(.001,length(dir.xz)),-1.,1.)) * .31831 + .5 + .003 * sin(uTime * .037);
-      vec3 art = texture2D(uHorizon, vec2(azimuth, max(0., h + .038) * 1.37)).rgb;
-      c = mix(c, art, uPaint * uNight * (1. - smoothstep(.45,.73,h)));
-    }
+    vec3 noon=mix(vec3(.57,.9,1.),vec3(.024,.34,.94),smoothstep(-.045,.46,h));
+    vec3 amber=mix(vec3(1.,.46,.093),vec3(.062,.37,.69),smoothstep(.0,.42,h));
+    float sunset=length(dir-uSun);
+    vec3 day=mix(noon,amber,smoothstep(.05,.48,uNight));
+    day += vec3(1.,.53,.15) * (.64*exp(-sunset*6.)+1.75*exp(-sunset*27.));
+    day += vec3(2.,1.85,1.35)*(1.-smoothstep(.032,.034,sunset));
+    vec3 dusk = mix(vec3(.016,.103,.191),vec3(.001,.012,.044),smoothstep(0.,.37,h));
+    dusk += vec3(.009,.045,.075)*noon.r;
+    vec3 c = mix(day, dusk, smoothstep(.45,.97,uNight));
     if (uNight > .001 && above > 0.) {
       float dust = fbm(dir * 7. + vec3(2., 4., 1.));
       // A tilted, marbled belt of stardust runs across the pier sky.
       float lane = dot(dir, normalize(vec3(.5,.86,-.28))) + .14 * (dust - .5);
       float band = exp(-8. * abs(lane));
       float veil = pow(max(0., dust * 1.6 - .31), 2.) * band;
-      c += uNight * above * veil * .32 * mix(vec3(.048,.16,.27), vec3(.25,.07,.19), smoothstep(-.17,.16,lane));
-      vec3 moon = normalize(vec3(.155,.242,1.));
+      c += uNight * above * veil * .32 * mix(vec3(.048,.16,.27), vec3(.08,.25,.32), smoothstep(-.17,.16,lane));
+      vec3 moon = uMoon;
       float d = length(dir - moon);
       float crescent = (1. - smoothstep(.035,.0365,d)) * smoothstep(.031,.033,length(dir - moon - vec3(-.013,.012,0.)));
       c += uNight * (vec3(1.,.86,.54) * crescent * 2. + vec3(.19,.26,.39)
@@ -111,7 +100,7 @@ const SKY_FRAGMENT = /* glsl */ `
       vec3 starlight = stars(dir, 69., .20) * vec3(1.,.86,.68)
         + stars(dir, 151., .21) * vec3(.72,.86,1.) * .84
         + stars(dir, 246., .19) * vec3(.82,.86,1.) * (.36 + .64 * band);
-      c += uNight * above * (1. - .76 * cloud) * .67 * (twinkle * starlight
+      c += uNight * above * .67 * (twinkle * starlight
         + band * dust * vec3(.03,.042,.097) + meteor(dir) * vec3(1.7,1.58,1.38));
       if (uGaze > 0.) {
         float ribbon = .30 + .065 * sin(dir.x * 6. + uTime * .13) + .028 * sin(dir.x * 15. - uTime * .18);
@@ -125,7 +114,7 @@ const SKY_FRAGMENT = /* glsl */ `
       }
     }
     gl_FragColor = vec4(c, 1.0);
-    #include <tonemapping_fragment>
+
     #include <colorspace_fragment>
   }
 `;
@@ -134,22 +123,13 @@ export function IslandLandscape({ reducedMotion, pier, fireLit = true }: { reduc
   const dome = useRef<THREE.Mesh>(null);
   const material = useRef<THREE.ShaderMaterial>(null);
   const skyUniforms = useMemo(() => ({
-    uHorizon: { value: null }, uPaint: { value: 0 },
+    uSun: { value:sunDirection }, uMoon: { value:moonDirection },
     uNight: night, uTime: { value: 0 }, uMeteor: { value: 0 },
     uHead: { value: new THREE.Vector3() }, uTail: { value: new THREE.Vector3() },
     uComet: { value: 0 }, uShower: { value: 0 },
     uGaze: { value: 0 }, uAurora: { value: 0 }, uSatellite: { value: 0 }, uPass: { value: new THREE.Vector3() },
   }), []);
-  const panorama = useRef<THREE.Texture | null>(null);
-  useEffect(() => {
-    let active = true;
-    const texture = new THREE.TextureLoader().load(SKY_PANORAMA, () => {
-      if (active) panorama.current = texture;
-    });
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.wrapS = THREE.MirroredRepeatWrapping;
-    return () => { active = false; panorama.current = null; texture.dispose(); };
-  }, []);
+
   const forward = useMemo(() => new THREE.Vector3(), []);
   const streak = useRef({ age: -2, index: 0, bearing: 0, elevation: .35 });
   const event = useRef<ReturnType<typeof nextPierSkyEvent> | null>(null);
@@ -161,8 +141,8 @@ export function IslandLandscape({ reducedMotion, pier, fireLit = true }: { reduc
     // R3F copies uniform wrappers when mounting the material. Update the live GPU inputs.
     const uniforms = material.current?.uniforms;
     if (!uniforms) return;
-    uniforms.uHorizon.value = panorama.current;
-    uniforms.uPaint.value = panorama.current ? 1 : 0;
+    uniforms.uSun.value = sunDirection;
+    uniforms.uMoon.value = moonDirection;
     uniforms.uNight.value = night.value;
     const sky = pier?.current.sky ?? 0;
     const stargazing = sky > 0;
@@ -217,7 +197,7 @@ export function IslandLandscape({ reducedMotion, pier, fireLit = true }: { reduc
   });
   return <>
     <mesh ref={dome} renderOrder={1}>
-      <sphereGeometry args={[170, 32, 16]} />
+      <sphereGeometry args={[320, 32, 16]} />
       <shaderMaterial ref={material} side={THREE.BackSide} depthWrite={false} fog={false}
         vertexShader={"varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}"}
         uniforms={skyUniforms} fragmentShader={SKY_FRAGMENT}
@@ -225,8 +205,6 @@ export function IslandLandscape({ reducedMotion, pier, fireLit = true }: { reduc
     </mesh>
     <IslandGround />
     <IslandLights reducedMotion={reducedMotion} fireLit={fireLit} />
-    <FlagstonePath />
-    <Meadow reducedMotion={reducedMotion} />
     <IslandWater reducedMotion={reducedMotion} />
   </>;
 }

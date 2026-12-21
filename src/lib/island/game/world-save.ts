@@ -28,7 +28,7 @@ export const STORAGE_KEY = "island-house:v1";
 
 export const DISCOVERABLE: HotspotId[] = HOTSPOTS.map((hotspot) => hotspot.id);
 
-export const DEFAULT_SETTINGS: WorldSettings = { quality: "balanced", motion: "system", look: "normal", timeOfDay: "night" };
+export const DEFAULT_SETTINGS: WorldSettings = { quality: "balanced", motion: "system", look: "normal", timeOfDay: "day" };
 
 export const DEFAULT_SAVE: WorldSave = { version: 2, discovered: [], constellations: [], settingsIntroSeen: false, hintSeen: false, settings: DEFAULT_SETTINGS };
 

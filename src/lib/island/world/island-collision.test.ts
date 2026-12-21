@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { cameraDistanceBeforeWall, COTTAGE_SIDES, DOCK, resolveIslandMovement, treeBlocksInterior, wallBlocksView, WALK_LEVEL } from "./island-collision";
+import { seabed } from "./channels";
 import { DECK_SEATING, PIER_APPROACH, PIER_ROCK, islandHeight } from "./island-layout";
 import { hotspotsFor, nearestHotspot } from "../house/house-layout";
 
@@ -53,11 +54,11 @@ test("the telescope seating leaves walking clearance without lining up exactly",
 });
 
 test("movement stays on the island without ever jumping the traveller", () => {
-  let position = new THREE.Vector3(20, islandHeight(20, 0), 0);
-  for (let step = 0; step < 120; step++) position = resolveIslandMovement(position, position.clone().add(new THREE.Vector3(0.3, 0, 0)), true);
-  assert.ok(islandHeight(position.x, position.z) > WALK_LEVEL, `stopped on land at x=${position.x}`);
-  assert.ok(position.x > 25 && position.x < 45, `walked to the shore, x=${position.x}`);
-  assert.ok(islandHeight(position.x + 1, position.z) < WALK_LEVEL, "the next step is water");
+  let position = new THREE.Vector3(20, seabed(20, 0), 0);
+  for (let step = 0; step < 300; step++) position = resolveIslandMovement(position, position.clone().add(new THREE.Vector3(0.3, 0, 0)), true);
+  assert.ok(seabed(position.x, position.z) > WALK_LEVEL, `stopped on land at x=${position.x}`);
+  assert.ok(position.x > 50 && position.x < 80, `walked to the shore, x=${position.x}`);
+  assert.ok(seabed(position.x + 1, position.z) < WALK_LEVEL, "the next step is water");
   const inside = resolveIslandMovement(new THREE.Vector3(0, 0.08, -2.75), new THREE.Vector3(0, 0.08, -2.9), true);
   assert.equal(inside.y, 0.2);
 });

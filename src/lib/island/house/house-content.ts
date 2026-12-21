@@ -31,7 +31,7 @@ function caseStudyItem(slug: string, body: string): PanelItem {
   };
 }
 
-export function panelContent(id: PanelId): PanelContent {
+export function panelContent(id: PanelId, project?: string): PanelContent {
   switch (id) {
     case "bottle":
       return {
@@ -39,20 +39,21 @@ export function panelContent(id: PanelId): PanelContent {
         intro: "I built Drift to try a small experiment. Could you find your way through my work by following your curiosity?",
         items: [
           topic("after-hours"),
-          { heading: "Try the walk back", body: "Leave the map closed on your way to the cottage. What catches your eye first? The stepping stones, the light in the windows, or the stars above the objects? Each is a little invitation to keep exploring." },
+          { heading: "Try the walk back", body: "Leave the map closed on your way to the cottage. What catches your eye first? The gold path, the light in the windows, or the stars above the objects? Each is a little invitation to keep exploring." },
         ],
         links: [],
         note: "See you on the path. — Akhil",
       };
-    case "bookshelf":
-      return {
-        title: "Two design case studies",
-        items: [
+    case "bookshelf": {
+      const items = [
           caseStudyItem("ccs-trade-center", "Does this trip fit my schedule? Pilots had to leave the board to check the details. I designed expandable rows and a schedule view so they could compare trips without losing their place."),
           caseStudyItem("axiom-ci", "Why was this invoice flagged? My proposed workflow puts the charge beside the relevant contract clause. The reviewer can check the evidence before accepting an AI suggestion."),
-        ],
-        links: [],
-      };
+      ];
+      const selected = items.find(item => item.link?.href === `/work/${project}`);
+      return selected
+        ? { title: "From my portfolio", items: [selected], links: [] }
+        : { title: "Two design case studies", items, links: [] };
+    }
     case "laptop":
       return {
         title: "Plan a prototype with UX Architect",

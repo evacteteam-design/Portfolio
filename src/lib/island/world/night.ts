@@ -2,6 +2,9 @@ import { MathUtils, Vector3 } from "three";
 
 /** How dark the island is: 0 is full daylight, 1 is night. Shared by the sky and water shaders. */
 export const night = { value: 0 };
+// The visible sun, direction of the key light and water reflections share one ephemeris.
+export const sunDirection = new Vector3(-.32, .24, -1).normalize();
+export const moonDirection = new Vector3(.155, .242, 1).normalize();
 const EVENTS = ["aurora", "shower", "satellite", "comet"] as const;
 export type PierSkyEvent = typeof EVENTS[number];
 

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOTSPOTS, nearestHotspot } from "../house/house-layout";
 import { canStandAt, cottageObstacles, insideCottage, onDock, PLAYER_RADIUS } from "../world/island-collision";
-import { BEACH_BOTTLE, DOCK_ENTRY, islandHeight, isSand, PIP_PERCH } from "../world/island-layout";
+import { BEACH_BOTTLE, DOCK_ENTRY, isSand, PIP_PERCH } from "../world/island-layout";
+import { seabed } from "../world/channels";
 import { objectiveFor } from "./world-guide";
 import { COTTAGE_VIEW, HOTSPOT_LABELS, ISLAND_VIEW, PLACES, mapFraction, petTargetAt, shorePoints } from "./world-places";
 import { DEFAULT_SAVE, DISCOVERABLE, parseSave, recordConstellation, recordDiscovery, serializeSave } from "./world-save";
@@ -41,7 +42,7 @@ test("map outlines follow the real ground and map views contain their places", (
   for (const level of [-1.1, -0.4, 0.05]) {
     for (const pair of shorePoints(level, 36).split(" ")) {
       const [x, z] = pair.split(",").map(Number);
-      assert.ok(Math.abs(islandHeight(x, z) - level) < 0.12, `outline at ${x}, ${z} is near ${level}`);
+      assert.ok(Math.abs(seabed(x, z) - level) < 0.12, `outline at ${x}, ${z} is near ${level}`);
     }
   }
   for (const place of PLACES) {
@@ -70,13 +71,13 @@ test("a save survives a round trip, drops unknown or damaged data and never thro
   assert.equal(messy.settings.quality, "balanced");
   assert.equal(messy.settings.motion, "calm");
   assert.equal(DISCOVERABLE.length, HOTSPOTS.length);
-  assert.equal(parseSave(JSON.stringify({ settings: {} })).settings.timeOfDay, "night");
+  assert.equal(parseSave(JSON.stringify({ settings: {} })).settings.timeOfDay, "day");
   assert.equal(parseSave(serializeSave({ ...saved, settings: { ...saved.settings, timeOfDay: "day" } })).settings.timeOfDay, "day");
 });
 
 test("the objective gives one clear next step", () => {
   const base = { indoors: false, nearDoor: false, doorOpen: false, discovered: [] as never[], position: { x: 0, z: 10 } };
-  assert.match(objectiveFor(base), /stepping stones/);
+  assert.match(objectiveFor(base), /gold path/);
   assert.match(objectiveFor({ ...base, nearDoor: true }), /Open the front door/);
   assert.match(objectiveFor({ ...base, nearDoor: true, doorOpen: true, discovered: [...DISCOVERABLE] }), /found everything/);
   assert.match(objectiveFor({ ...base, nearDoor: true, doorOpen: true }), /inside/);

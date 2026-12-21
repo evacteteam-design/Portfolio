@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
+import { setMusic } from "@/lib/island/game/audio";
 import { PipEntryDialog } from "./PipEntryDialog";
 
 function navLabel(label: string, href: string) {
@@ -73,7 +74,7 @@ export function Navbar() {
     setPipDialog(true);
   };
 
-  if (pathname.startsWith("/work/") || pathname === "/drift") return null;
+  if (pathname.startsWith("/work/") || pathname === "/drift" || pathname.startsWith("/drift/")) return null;
 
   return (
     <nav
@@ -154,6 +155,7 @@ export function Navbar() {
         onClose={() => setPipDialog(false)}
         onEnter={() => {
           setPipDialog(false);
+          void setMusic(true).catch(() => {});
           router.push("/drift");
         }}
       />

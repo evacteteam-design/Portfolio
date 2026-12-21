@@ -5,21 +5,21 @@ import styles from "./world-hud.module.css";
 export interface ControlRow { keys: string[]; action: string }
 
 export const KEYBOARD_CONTROLS: ControlRow[] = [
-  { keys: ["W", "A", "S", "D"], action: "Walk (arrow keys work too)" },
-  { keys: ["Shift"], action: "Hold to run" },
+  { keys: ["W", "A", "S", "D"], action: "Walk or steer the boat" },
+  { keys: ["Shift"], action: "Run or sail faster" },
   { keys: ["Drag"], action: "Look around with the mouse" },
   { keys: ["Scroll"], action: "Zoom in and out" },
-  { keys: ["E"], action: "Use what is glowing" },
+  { keys: ["E"], action: "Interact, board or land at a jetty" },
   { keys: ["E", "Esc"], action: "Stand up when stargazing on the pier" },
   { keys: ["M"], action: "Open the map" },
   { keys: ["Esc"], action: "Open settings" },
 ];
 
 export const TOUCH_CONTROLS: ControlRow[] = [
-  { keys: ["Left pad"], action: "Push gently to walk or all the way to run" },
+  { keys: ["Left pad"], action: "Walk or steer. Push farther to speed up." },
   { keys: ["Drag"], action: "Look around" },
   { keys: ["Pinch"], action: "Zoom in and out" },
-  { keys: ["Tap the button"], action: "Use what is glowing" },
+  { keys: ["Tap the button"], action: "Interact, board or land at a jetty" },
   { keys: ["Stand up"], action: "Leave stargazing and return to the pier" },
   { keys: ["Map"], action: "Fast travel and checklist" },
 ];

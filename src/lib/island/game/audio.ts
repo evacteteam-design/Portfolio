@@ -20,6 +20,8 @@ let score: Promise<AudioBuffer> | null = null;
 let track: AudioBufferSourceNode | null = null;
 let grain: AudioBuffer | null = null;
 let lastStep = -1;
+let splash: AudioBuffer | null = null;
+let nextSplash = 0;
 let reverb: ConvolverNode | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let step = 0;
@@ -153,12 +155,14 @@ export function releaseAudio() {
   void setMusic(false);
   if (context) {
     context.onstatechange = null;
-    void context.close().catch(() => {});
+    void context.close().catch(() => { });
   }
   context = null;
   master = null;
   reverb = null;
   grain = null;
+  splash = null;
+  nextSplash = 0;
   score = null;
   lastStep = -1;
 }
@@ -223,6 +227,37 @@ export function playCue(name: "discover" | "focus" | "star" | "travel" | "door" 
   notes.forEach((hz, i) => tone(hz, .036 / (1 + i * .45), .013, 1.15, i * .104));
 }
 
+/** Soft, overlapping washes along the hull. Wind up with actual speed, then die away. */
+export function playBowWash(speed: number) {
+  if (!context || !master || state !== "on" || document.hidden || speed < .45) return;
+  const ctx = context;
+  const now = ctx.currentTime;
+  if (now < nextSplash) return;
+  const strength = Math.min(1, speed / 13);
+  nextSplash = now + .86 - .39 * strength + Math.random() * .26;
+  if (!splash) {
+    splash = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * 3), ctx.sampleRate);
+    const samples = splash.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+  const wave = ctx.createBufferSource();
+  const filter = ctx.createBiquadFilter();
+  const gain = ctx.createGain();
+  const pan = ctx.createStereoPanner();
+  wave.buffer = splash;
+  pan.pan.value = (Math.random() - .5) * 1.25;
+  filter.type = "lowpass";
+  filter.Q.value = .3;
+  filter.frequency.setValueAtTime(320, now);
+  filter.frequency.exponentialRampToValueAtTime(840 + strength * 1450, now + .29);
+  filter.frequency.exponentialRampToValueAtTime(260, now + 1.4);
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(.027 + .064 * strength, now + .31);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + 1.65);
+  wave.connect(filter).connect(gain).connect(pan).connect(master);
+  wave.start(now, Math.random(), 1.7);
+}
+
 /** Short, filtered grains with a different heel resonance for each surface. */
 export function playStep(surface: "grass" | "stone" | "sand" | "wood") {
   if (!context || !master || state !== "on" || document.hidden) return;
@@ -283,4 +318,33 @@ export async function playPipChirp() {
     envelope.disconnect();
     throw error;
   }
+}
+
+/** Short, spatially panned surface sounds. All share the user's music mute bus. */
+export function seaCue(kind: "whistle" | "timber" | "splash", pan = 0) {
+  if (!context || !master || state !== "on" || document.hidden) return;
+  const ctx = context, now = ctx.currentTime, gain = ctx.createGain(), stereo = ctx.createStereoPanner();
+  stereo.pan.value = pan;
+  const len = kind === "timber" ? 1.82 : kind === "splash" ? .71 : .47;
+  if (kind === "splash" && splash) {
+    const water = ctx.createBufferSource(), filter = ctx.createBiquadFilter();
+    water.buffer = splash; filter.type = "bandpass"; filter.Q.value = .49;
+    filter.frequency.setValueAtTime(1900, now);
+    filter.frequency.exponentialRampToValueAtTime(294, now + len);
+    water.connect(filter).connect(gain);
+    water.start(now, .11, len);
+  } else {
+    const tone = ctx.createOscillator();
+    const low = kind === "timber";
+    tone.type = low ? "triangle" : "sine";
+    tone.frequency.setValueAtTime(low ? 132 : 1000, now);
+    tone.frequency.exponentialRampToValueAtTime(low ? 64 : 1874, now + len * .39);
+    tone.frequency.exponentialRampToValueAtTime(low ? 42 : 1180, now + len);
+    tone.connect(gain);
+    tone.start(now); tone.stop(now + len);
+  }
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(kind === "whistle" ? .014 : .106, now + .054);
+  gain.gain.exponentialRampToValueAtTime(.0001, now + len);
+  gain.connect(stereo).connect(master);
 }

@@ -1,5 +1,7 @@
-﻿import * as THREE from "three";
-import { DECK_SEATING, DOCK, PIER_ROCK, deckHeight, islandHeight, onDock } from "./island-layout";
+import * as THREE from "three";
+import { DECK_SEATING, DOCK, PIER_ROCK, deckHeight, onDock } from "./island-layout";
+import { buildings, DECK, jettyAt, seabed } from "./channels";
+import { orchard } from "./grove";
 import { FOOTPRINTS } from "../house/house-layout";
 
 export { DOCK, deckHeight, onDock };
@@ -46,12 +48,16 @@ export function insideCottage(position: Pick<THREE.Vector3, "x" | "z">) {
 export const WALK_LEVEL = -0.4;
 
 export function canStandAt(x: number, z: number) {
-  return onDock({ x, z }, -0.25) || islandHeight(x, z) > WALK_LEVEL;
+  // Test the trunk, leaving the space below the canopy open.
+  if (orchard.some(t => (x - t.x) ** 2 + (z - t.z) ** 2 < (t.h * .063 + PLAYER_RADIUS) ** 2)) return false;
+  if (buildings.some(b => Math.hypot(x - b.x, z - b.z) < b.radius + PLAYER_RADIUS)) return false;
+  return onDock({ x, z }, -0.25) || !!jettyAt(x, z, -.2) || seabed(x, z) > WALK_LEVEL;
 }
 
 export function groundHeightAt(x: number, z: number) {
   if (insideCottage({ x, z })) return 0.2;
-  return onDock({ x, z }, -0.25) ? deckHeight(z) : islandHeight(x, z);
+  if (jettyAt(x, z)) return Math.max(DECK, seabed(x, z));
+  return onDock({ x, z }, -0.25) ? deckHeight(z) : seabed(x, z);
 }
 
 // A blocked axis is simply not applied, so walls, the island edge and the pier sides make the
@@ -79,6 +85,14 @@ export function cameraDistanceBeforeWall(target: THREE.Vector3, desired: THREE.V
       new THREE.Vector3(obstacle.maxX + 0.12, obstacle.height, obstacle.maxZ + 0.12),
     );
     if (ray.intersectBox(bounds, hit)) distance = Math.min(distance, Math.max(0.1, hit.distanceTo(target) - 0.16));
+  }
+  for (const building of buildings) {
+    const dx = building.x - target.x, dz = building.z - target.z;
+    const projection = dx * direction.x + dz * direction.z;
+    if (projection <= 0 || projection > distance + building.radius) continue;
+    const q = direction.x ** 2 + direction.z ** 2;
+    const det = projection ** 2 - q * (dx ** 2 + dz ** 2 - (building.radius + .16) ** 2);
+    if (det > 0 && q > .001) distance = Math.min(distance, Math.max(.25, (projection - Math.sqrt(det)) / q));
   }
   return distance;
 }

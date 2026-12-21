@@ -101,6 +101,27 @@ export const toScreen = (v: View, w: number, h: number, x: number, y: number, de
 /** A temporary optical shift in CSS pixels, independent of magnification and never accumulated into aim. */
 export const eyepieceView = (aim: View, eyeX: number, eyeY: number) =>
   clampView({ ...aim, x: aim.x + eyeX / aim.zoom, y: aim.y + eyeY / aim.zoom });
+
+/** A sideways dolly converges on the skill plane. Distant gas and nearby
+ * dust move in opposite directions without moving the clickable stars. */
+export type Offset = { x: number; y: number };
+export function layerView(v: View, depth: number, offset: Offset): View {
+  const k = (1 - 1 / depth) / v.zoom;
+  return { x: v.x + offset.x * k, y: v.y + offset.y * k, zoom: v.zoom };
+}
+
+/** Start above the rings and arc past the planet. Retrace this approach only
+ * if the viewer stayed at the initial constellation. Otherwise exit in place. */
+export function throughGlass(v: View, progress: number, initial: boolean): View {
+  if (progress >= 1) return v;
+  const t = Math.min(1, Math.max(0, (progress - .29) / .7));
+  const f = t * t * (3 - 2 * t);
+  if (f === 1) return v;
+  const arc = 4 * f * (1 - f);
+  const x = initial ? (RINGED_PLANET.x + 76 - v.x) * (1 - f) : 0;
+  const y = initial ? (RINGED_PLANET.y - 38 - v.y) * (1 - f) - 92 * arc : 0;
+  return { x: v.x + x, y: v.y + y, zoom: v.zoom * (.77 + .23 * f - .18 * arc) };
+}
 export const toWorld = (v: View, w: number, h: number, x: number, y: number) => ({
   x: v.x + (x - w / 2) / v.zoom, y: v.y + (y - h / 2) / v.zoom,
 });

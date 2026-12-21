@@ -5,8 +5,9 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cottageSeating } from "@/lib/island/house/seating";
-import { roofMaterial, wallMaterial } from "./house-paint";
+import { wallMaterial } from "./house-paint";
 import { night } from "@/lib/island/world/night";
+import { clayStock } from "../world/clay";
 import { cabinRoof } from "./cabin-roof";
 import { WindowLight } from "./WindowLight";
 import { DeckSeating } from "./DeckSeating";
@@ -170,10 +171,12 @@ function cottageGeometry() {
     bulbs: combineParts(bulbs), cord: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cord), 64, .013, 4),
     doorLeaf, doorPulls, deck: combineBoxes(deck), linen: combineParts(linen), floorLines: combineBoxes(floorLines), ...cabinRoof(),
   };
-  return { sections, ...fixed, dispose() {
-    for (const s of sections) { s.wall.dispose(); s.trim.dispose(); s.frames?.dispose(); s.glass?.dispose(); }
-    Object.values(fixed).forEach(item => item.dispose());
-  } };
+  return {
+    sections, ...fixed, dispose() {
+      for (const s of sections) { s.wall.dispose(); s.trim.dispose(); s.frames?.dispose(); s.glass?.dispose(); }
+      Object.values(fixed).forEach(item => item.dispose());
+    }
+  };
 }
 
 function Rug({ position, radius, color }: { position: [number, number, number]; radius: number; color: string }) {
@@ -319,10 +322,10 @@ function FurnitureShadows() {
 function InteriorDetails() {
   return <>
     <FurnitureShadows />
-    <Rug position={[-5.6, 0.025, -1.6]} radius={1.9} color="#83b5c3" />
-    <Rug position={[5.2, 0.026, 2.45]} radius={1.85} color="#a6c9bf" />
+    <Rug position={[-5.6, 0.025, -1.6]} radius={1.9} color="#da653a" />
+    <Rug position={[5.2, 0.026, 2.45]} radius={1.85} color="#2b9d91" />
     <mesh position={[0, 0.026, 2.55]} rotation={[-Math.PI / 2, 0, 0]}>
-      <planeGeometry args={[1.7, 4.6]} /><meshStandardMaterial color="#b4caca" roughness={1} />
+      <planeGeometry args={[1.7, 4.6]} /><meshStandardMaterial color="#127682" roughness={1} />
     </mesh>
     {[-0.62, 0.62].map((x) => <mesh key={x} position={[x, 0.032, 2.55]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[0.1, 4.3]} /><meshStandardMaterial color="#f4e4cd" roughness={1} />
@@ -364,6 +367,7 @@ function BackWallDetails() {
   </>;
 }
 
+const warm = new THREE.Color("#ffab4a");
 export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = true, player, fireLit = true }: {
   view: CottageView;
   doorOpen: boolean;
@@ -373,7 +377,7 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
   player?: RefObject<THREE.Vector3>;
 }) {
   const geometry = useMemo(() => cottageGeometry(), []);
-  const materials = useMemo(() => ({ roof: roofMaterial(), wall: wallMaterial() }), []);
+  const materials = useMemo(() => ({ roof: clayStock().material, glow: new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), wall: wallMaterial() }), []);
   const bulbs = useRef<THREE.MeshStandardMaterial>(null);
   const glassPane = useRef<THREE.MeshStandardMaterial>(null);
   const linen = useRef<THREE.MeshLambertMaterial>(null);
@@ -403,6 +407,7 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
         );
       }
     }
+    materials.glow.color.set("#68afcc").lerp(warm, night.value).multiplyScalar(1 + night.value * 1.48);
     if (bulbs.current) bulbs.current.emissiveIntensity = night.value * 3.8;
     if (glassPane.current) {
       glassPane.current.emissiveIntensity = night.value * 1.12;
@@ -424,7 +429,7 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
       return <group key={side} ref={node => { sections.current[side] = node; }}>
         <mesh receiveShadow castShadow geometry={wall} material={materials.wall} />
         <mesh receiveShadow castShadow geometry={trim}><meshStandardMaterial color={front ? "#d5aa86" : side === "divider" ? "#d5aa78" : "#e6b778"} roughness={0.8} /></mesh>
-        {frames && <mesh receiveShadow castShadow geometry={frames}><meshStandardMaterial color="#526f72" roughness={0.7} /></mesh>}
+        {frames && <mesh receiveShadow castShadow geometry={frames}><meshStandardMaterial color="#92471e" roughness={0.7} /></mesh>}
         {glass && <mesh geometry={glass} renderOrder={front ? 3.1 : 0}><meshStandardMaterial ref={front ? glassPane : undefined} color="#aad7e8" emissive="#ff9e43"
           emissiveIntensity={0} roughness={.24} transparent opacity={.28} depthWrite={false} /></mesh>}
         {(front || side === "back") && [-8.72, 8.72].map(x =>
@@ -434,13 +439,15 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
         {renderInterior && side === "left" && <WallMap />}
         {renderInterior && side === "back" && <BackWallDetails />}
         {front && <>
+          <mesh geometry={geometry.facade} material={materials.roof} />
           <mesh geometry={geometry.cord}><meshStandardMaterial color="#594339" /></mesh>
           <mesh geometry={geometry.bulbs}><meshStandardMaterial ref={bulbs} color="#fff2b6" emissive="#ffba52" /></mesh>
           {view !== "play-inside" && FRONT_WINDOWS.map(opening =>
             <WindowLight key={opening.min} opening={opening} furnished={renderInterior} />)}
           <mesh geometry={geometry.linen}><meshLambertMaterial ref={linen} emissive="#ffb250" emissiveIntensity={0} color="#fff4e2" side={THREE.DoubleSide} /></mesh>
           <group ref={door} position={[-0.9, 0, 5.5]}>
-            <mesh receiveShadow geometry={geometry.doorLeaf}><meshStandardMaterial color="#ff765b" roughness={0.65} /></mesh>
+            <mesh geometry={geometry.doorFinish} material={materials.roof} />
+            <mesh receiveShadow geometry={geometry.doorLeaf}><meshStandardMaterial color="#a6542b" roughness={0.65} /></mesh>
             <mesh position={[0.445, 1.37, 0]}>
               <boxGeometry args={[0.33, 1.90, 0.035]} />
               <meshStandardMaterial color="#a6cdd0" transparent opacity={0.55} depthWrite={false} roughness={0.25} />
@@ -454,9 +461,8 @@ export function IslandCottage({ view, doorOpen, reducedMotion, renderInterior = 
       <mesh receiveShadow castShadow geometry={geometry.deck}><meshStandardMaterial color="#bf9777" roughness={0.9} /></mesh>
       <DeckSeating lit={fireLit} reducedMotion={reducedMotion} />
       {!roofHidden && <>
-        <mesh receiveShadow castShadow geometry={geometry.upperWalls} material={materials.wall} />
-        <mesh receiveShadow castShadow geometry={geometry.roof} material={materials.roof} />
-        <mesh geometry={geometry.soffit}><meshStandardMaterial color="#c59d76" roughness={0.9} /></mesh>
+        <mesh receiveShadow castShadow geometry={geometry.roof} material={materials.roof} onUpdate={obj => obj.layers.enable(4)} />
+        <mesh geometry={geometry.attic} material={materials.glow} />
       </>}
     </>}
   </group>;

@@ -10,7 +10,7 @@ void main() { gl_Position = vec4(a, 0., 1.); }`;
 export const SKY_FRAGMENT = `#version 300 es
 precision highp float;
 out vec4 outColor;
-uniform vec2 R,C,BH,SUN;
+uniform vec2 R,C,BH,SUN,EYE;
 uniform float ZB,T,Q,BR;
 uniform sampler2D field;
 uniform float exposure;
@@ -70,6 +70,9 @@ vec3 giant(vec2 screen, vec3 sky) {
 }
 void main(){
  vec2 s=(gl_FragCoord.xy-.5*R)/ZB;s.y=-s.y;
+ // The camera and the image plane move together at unit depth. This is
+ // the shader equivalent of layerView for the atlas and the foreground.
+ s-=EYE;
  vec2 d=s-(BH-C)*${BLACK_HOLE.depth};float r2=dot(d,d);float lr=BR*1.7;
  vec2 sl=s-d*(lr*lr)/max(r2,BR*BR*.55);
  float PX=1./ZB;
@@ -78,19 +81,21 @@ void main(){
  vec2 fuv = vec2(.62,.67) + (C*.18 + sl)/vec2(1740.,1160.);
  vec3 fieldRGB = texture(field,fuv).rgb;
  float edge = smoothstep(.0,.15,min(min(fuv.x,1.-fuv.x),min(fuv.y,1.-fuv.y)));
- vec2 gas = (C*.41 + sl)*.0034;
- float billow = fbm3(gas + vec2(0.,T*.0011));
+ vec2 gas = (C*.46 + sl)*.0034;
+ float billow = fbm3(gas + vec2(.003,-.005)*T);
  float ridge = fbm(gas*2.4 + vec2(billow,-billow)*2.);
  float wisp = pow(1.-abs(ridge*2.-1.),5.)*smoothstep(.45,.8,billow);
  vec2 pb = C*.07+sl;
  float band = exp(-pow(abs(dot(pb,vec2(.52,.85)))/460.,2.));
  vec3 col = vec3(.003,.008,.022)+vec3(.03,.05,.12)*billow*band;
- col += (.16 + .84*edge) * exposure * pow(fieldRGB,vec3(1.48))*1.36;
+ col += (.23 + .77*edge) * exposure * pow(fieldRGB,vec3(1.43))*1.44;
  col *= 1.-.57*smoothstep(.55,.82,ridge);
  col += mix(vec3(.03,.13,.19),vec3(.23,.086,.09),billow) * wisp*.48;
  if (Q>1.5) {
-   float veil = fbm3((C*.69+sl)*.008 + 11.*billow);
-   col += vec3(.04,.105,.18)*smoothstep(.44,.74,veil)*wisp;
+   float veil = fbm3((C*.82+sl)*.006 + vec2(T*.008, -.4*T*.01) + 2.1*billow);
+   float knots = smoothstep(.48,.86,veil);
+   col *= 1.-.36*knots;
+   col += vec3(.07,.19,.27)*knots*(wisp+.13);
  }
  vec3 st=stars(C*.16+sl,64.,.30,1.0,PX,0.)*.8+stars(C*.34+sl+11.,110.,.24,1.25,PX,0.)+stars(C*.62+sl+37.,170.,.16,1.6,PX,1.)*1.2;
  st+=stars(C*.11+sl+83.,38.,.32,.62,PX,0.)*.6;
@@ -142,7 +147,16 @@ void main(){
  col=mix(col*vec3(.88,.98,1.1),col*vec3(1.08,1.,.92),smoothstep(.15,.75,lum));
  col=mix(vec3(lum),col,1.15);
  vec2 uv=(gl_FragCoord.xy-.5*R)/min(R.x,R.y);
- col*=1.-.58*smoothstep(.28,.5,length(uv));
+ float radial=length(uv);
+ col*=1.-.56*smoothstep(.30,.5,radial);
+ // Two thin reflections from the curved glass shift against the barrel.
+ vec2 tilt=vec2(EYE.x,-EYE.y)*ZB/min(R.x,R.y);
+ vec2 ray=uv/max(radial,.001);
+ float arc=dot(ray,normalize(vec2(-.62,.78)+tilt));
+ float rim=length(uv+.085*tilt);
+ float light=exp(-abs(rim-.456)*136.)+.18*exp(-abs(rim-.422)*110.);
+ col+=vec3(.38,.73,1.)*light*.32*smoothstep(.42,.99,arc);
+ col+=vec3(1.,.77,.5)*light*.17*smoothstep(.7,1.,-arc);
  col+=(h(gl_FragCoord.xy+T)-.5)/200.;
  outColor=vec4(col,1.);}`;
 
@@ -167,7 +181,7 @@ export function prepareSky(gl: WebGL2RenderingContext, invalidate: () => void) {
     const position = gl.getAttribLocation(program, "a");
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms = Object.fromEntries(["R", "C", "BH", "SUN", "ZB", "T", "Q", "BR", "exposure"].map(key => [key, gl.getUniformLocation(program, key)]));
+    const uniforms = Object.fromEntries(["R", "C", "BH", "SUN", "EYE", "ZB", "T", "Q", "BR", "exposure"].map(key => [key, gl.getUniformLocation(program, key)]));
     const texture = gl.createTexture();
     if (!texture) throw new Error("Cannot allocate the sky texture.");
     gl.bindTexture(gl.TEXTURE_2D, texture);

@@ -25,7 +25,7 @@ export type WaterSwimmerSpot = { cx: number; cz: number; rx: number; rz: number;
 export const DOCK = { minX: -1.4, maxX: 1.4, minZ: 20.3, maxZ: 29.8, deckY: 0.4 };
 export const MOORED_BOAT = { x: -4.6, z: 27, yaw: .25 };
 // Start visitors on the pier, close to shore, with a clear view back toward the island.
-export const DOCK_ENTRY = { x: 0, z: 22.4 };
+export const DOCK_ENTRY = { x: 0, z: 25.4 };
 export const PIER_ROCK = { x: .38, z: DOCK.maxZ - .75, radius: .48, height: .36 };
 export const PIER_APPROACH = { x: PIER_ROCK.x, z: PIER_ROCK.z - 1.4 };
 // Pip waits at the edge of the stepping-stone path, a few steps from where the traveller arrives.

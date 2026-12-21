@@ -1,4 +1,4 @@
-import { lensRadius, toScreen, type View } from "@/lib/island/skills/sky";
+import { layerView, lensRadius, toScreen, type Offset, type View } from "@/lib/island/skills/sky";
 
 function hash(x: number, y: number) {
   const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
@@ -16,20 +16,48 @@ function sparkle(tint: string) {
   return sprite;
 }
 
+/** Paint once per viewport. This closer plane slides across the slow, distant
+ * nebula outside the eyepiece without running a second full-screen shader. */
+export function paintOuterStars(canvas: HTMLCanvasElement) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const ratio = Math.min(devicePixelRatio, 1.5, Math.sqrt(2_200_000 / (w * h)));
+  const width = Math.round(w * ratio), height = Math.round(h * ratio);
+  if (!width || !height || (canvas.width === width && canvas.height === height)) return;
+  canvas.width = width;
+  canvas.height = height;
+  const g = canvas.getContext("2d");
+  if (!g) return;
+  g.scale(ratio, ratio);
+  const blue = sparkle("#aad9ff"), warm = sparkle("#ffdda1");
+  for (let i = 1; i <= w * h / 3300; i++) {
+    const x = hash(i, 3) * w, y = hash(i, 7) * h, light = hash(i, 8) ** 5;
+    const size = 3 + light * 12;
+    g.globalAlpha = .28 + light * .58;
+    g.drawImage(i % 5 ? blue : warm, x - size / 2, y - size / 2, size, size);
+  }
+}
+
 const nearLayers = [
-  { depth: 2.2, spacing: 110, density: .65, size: 3, seed: 67 },
-  { depth: 3.3, spacing: 150, density: .45, size: 4.2, seed: 89 },
+  { depth: 1.65, spacing: 74, density: .68, size: 1.95, seed: 47 },
+  { depth: 2.2, spacing: 97, density: .65, size: 3, seed: 67 },
+  { depth: 3.3, spacing: 92, density: .52, size: 4.2, seed: 89 },
 ];
 
 export function createSkySparks() {
   const glows = [sparkle("#a9d8ff"), sparkle("#e1c4f4")];
   let next = 1.8, sequence = 0;
-  let previous: View | null = null;
+  const history = new Map<number, View>();
+  let lastTime = 0;
   let meteor: { born: number; x: number; y: number; dx: number; dy: number; hue: number } | null = null;
-  return (g: CanvasRenderingContext2D, v: View, w: number, h: number, t: number, calm: boolean) => {
+  return (g: CanvasRenderingContext2D, view: View, w: number, h: number, t: number, calm: boolean, offset: Offset) => {
     const r = lensRadius(w, h);
+    const exposure = Math.min(1, .011 / Math.max(.001, t - lastTime));
+    lastTime = t;
     g.save(); g.globalCompositeOperation = "lighter";
     for (const layer of nearLayers) {
+      const v = layerView(view, layer.depth, offset);
+      const previous = history.get(layer.seed);
+      history.set(layer.seed, v);
       const step = v.zoom * layer.depth, reach = (r + 28) / step, s = layer.spacing;
       const lastX = Math.ceil((v.x + reach) / s), lastY = Math.ceil((v.y + reach) / s);
       for (let iy = Math.floor((v.y - reach) / s); iy < lastY; iy++) for (let ix = Math.floor((v.x - reach) / s); ix < lastX; ix++) {
@@ -46,7 +74,7 @@ export function createSkySparks() {
         const sprite = glows[variation > .8 ? 1 : 0];
         const vx = previous ? (v.x - previous.x) * step + x * (previous.zoom / v.zoom - 1) : 0;
         const vy = previous ? (v.y - previous.y) * step + y * (previous.zoom / v.zoom - 1) : 0;
-        const streak = calm ? 0 : Math.min(38, Math.hypot(vx,vy) * .53);
+        const streak = calm ? 0 : Math.min(42, Math.hypot(vx,vy) * exposure);
         if (streak > 2) {
           g.save();
           g.translate(w / 2 + x, h / 2 + y);
@@ -58,7 +86,7 @@ export function createSkySparks() {
       }
     }
 
-    previous = v;
+    const v = layerView(view, 1.4, offset);
     if (!calm && t >= next) {
       const dir = sequence % 2 === 0 ? 1 : -1;
       // Start inside the visible lens and leave the streak in sky coordinates if the observer pans.

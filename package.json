@@ -13,6 +13,8 @@
     "build": "next build --webpack",
     "prestart": "npm run build:design-system",
     "start": "next start",
+    "test": "node --import ./scripts/register-tests.mjs --test \"src/**/*.test.ts\" \"packages/design-system/src/*.test.ts*\"",
+    "test:drift": "node --import ./scripts/register-tests.mjs --test \"src/lib/island/**/*.test.ts\"",
     "lint": "eslint"
   },
   "dependencies": {

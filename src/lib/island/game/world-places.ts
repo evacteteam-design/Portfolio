@@ -1,7 +1,9 @@
-import { BEACH_BOTTLE, DECK_SEATING, DOCK, HOUSE_BOUNDS, islandHeight, pathCentre, PIER_APPROACH, PIP_PERCH } from "../world/island-layout";
+import { BEACH_BOTTLE, DECK_SEATING, DOCK, HOUSE_BOUNDS, pathCentre, PIER_APPROACH, PIP_PERCH } from "../world/island-layout";
+import { landmarks } from "../world/landmarks";
+import { PORTS, seabed, type Port } from "../world/channels";
 import { HOTSPOTS, type HotspotId } from "../house/house-layout";
 
-export type PlaceZone = "outside" | "inside";
+export type PlaceZone = "outside" | "inside" | "sea";
 
 /** Somewhere the traveller can fast travel to. `x`/`z` is a walkable spot a little in front of it. */
 export interface Place {
@@ -14,7 +16,12 @@ export interface Place {
   z: number;
   /** The object this place is next to, when it is a discovery. */
   hotspot?: HotspotId;
+  port?: Port;
 }
+
+export const HARBOURS: Place[] = [...landmarks.map(p => ({ id: p.id, label: p.title, detail: p.detail, zone: "sea" as const, x: p.x, z: p.z + 1.8, hotspot: p.panel })), ...PORTS.map(port => ({
+  id: port.id, label: port.name, detail: port.detail, zone: "sea" as const, ...port.land, port,
+}))];
 
 export const PLACES: Place[] = [
   { id: "dock", label: "The dock", detail: "Where the boat landed", zone: "outside", x: 0, z: 22.4 },
@@ -50,7 +57,7 @@ export const HOTSPOT_LABELS: Record<HotspotId, { name: string; detail: string }>
 
 export interface MapView { minX: number; maxX: number; minZ: number; maxZ: number }
 
-/** The whole island, the pier and a little sea around them. */
+/** A detail view of the garden and pier. */
 export const ISLAND_VIEW: MapView = { minX: -38, maxX: 38, minZ: -36, maxZ: 36 };
 /** Just the cottage floor plan. */
 export const COTTAGE_VIEW: MapView = { minX: -9.8, maxX: 9.8, minZ: -14.2, maxZ: -1.8 };
@@ -65,15 +72,15 @@ export function shorePoints(level: number, count = 72): string {
   const points: string[] = [];
   for (let i = 0; i < count; i++) {
     const angle = i / count * Math.PI * 2;
-    const at = (r: number) => islandHeight(Math.cos(angle) * r, Math.sin(angle) * r);
-    let outer = 60;
+    const at = (r: number) => seabed(Math.cos(angle) * r, Math.sin(angle) * r - 23);
+    let outer = 84;
     while (outer > 0 && at(outer) < level) outer -= 0.5;
     let inner = outer, far = outer + 0.5;
     for (let step = 0; step < 8; step++) {
       const mid = (inner + far) / 2;
       if (at(mid) >= level) inner = mid; else far = mid;
     }
-    points.push(`${(Math.cos(angle) * inner).toFixed(2)},${(Math.sin(angle) * inner).toFixed(2)}`);
+    points.push(`${(Math.cos(angle) * inner).toFixed(2)},${(Math.sin(angle) * inner - 23).toFixed(2)}`);
   }
   return points.join(" ");
 }

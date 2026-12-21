@@ -6,13 +6,12 @@
 .entry :global(.av-dialog__body) { overflow-y: auto; overscroll-behavior: contain; padding: 0; min-height: 0; }
 .entry :global(.av-dialog__footer) { flex-wrap: wrap; gap: .6rem; }
 .entry :global(.av-button) { min-height: 44px; }
-/* The full cover leaves space on the left for the launch title. Frame the
-   moon, cottage and traveller together in the smaller invitation. */
+
 .preview {
   aspect-ratio: 3 / 2;
   background-color: var(--drift-color-preview);
-  background-size: 148% auto;
-  background-position: right 15%;
+  background-size: cover;
+  background-position: center;
   background-repeat: no-repeat;
 }
 .copy { display: grid; gap: .65rem; padding: 1.15rem 1.25rem 1.35rem; font-size: var(--type-size-dialog-copy); line-height: 1.6; }
