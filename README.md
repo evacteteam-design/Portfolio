@@ -1,6 +1,6 @@
 # Akhil Vanga’s portfolio
 
-A Next.js portfolio with two product case studies, a React component library, UX Architect and Drift.
+A Next.js portfolio with two product case studies, a React component library, Product Planner and Drift.
 
 ## Run locally
 
@@ -11,11 +11,19 @@ npm ci
 npm run dev
 ```
 
-Open [the portfolio](http://127.0.0.1:3000) or [play Drift](http://127.0.0.1:3000/drift). The dev and build commands compile the design system workspace first. Drift runs without API keys. See `.env.example` for services used by UX Architect. Keep local credentials in `.env.local`.
+Open [the portfolio](http://127.0.0.1:3000) or [play Drift](http://127.0.0.1:3000/drift). The dev and build commands compile the design system workspace first. Drift runs without API keys. See `.env.example` for services used by Product Planner. Keep local credentials in `.env.local`.
+
+## Product Planner
+
+[Open Planner](http://127.0.0.1:3000/ux-architect) to talk through a problem, type a question, paste a support conversation or attach documents. Start with a recommendation and a next step, then open the full plan for scope, journey, wireframes and delivery. Context is optional. The [sample](http://127.0.0.1:3000/ux-architect#sample-brief) compares a refund tracker with a receipt trial. The sample and built-in suggestions work without an API key. The built-in guide covers four common examples and offers a general discovery exercise for other problems.
+
+Voice input uses the browser’s speech service when available. Large pastes appear as editable notes. The browser extracts text from searchable PDFs, DOCX, XLSX, PPTX, plain text, Markdown, CSV, JSON, VTT and SRT files. Review the text before submitting. The reader accepts files up to 20 MiB each and skips images. Keep copies of the originals. Plan exports contain the resulting plan, not a copy of the attachments.
+
+There is no character limit in the composer. The total JSON payload for one AI request is limited to 256 KiB. Larger requests stay in the editor for review. AI drafts use one structured request through `/api/generate-ux`. The existing service settings, verification and usage limits still apply. Changing priorities, editing wireframes, saving a version and exporting PDF, Markdown or JSON all run in the browser. Saved versions live in that browser profile on the current origin. Use **My plans** to reopen a version or import an exported Planner JSON file.
 
 ## Drift
 
-Drift opens at sea. Follow the dolphins, watch the kraken pull a ghost ship under, then sail straight to the pier. The crossing takes about 34 seconds. Choose **Skip to island** at any point to start the interactive design tour. Follow Akhil along the paths to the departures board, cottage and lighthouse. Try two design decisions from United Airlines and Axiom CI, then try a sample from UX Architect. The return walk leads to sunset and the aurora at the pier. Select **Sunset & stargazing** at the pier to stay under the stars as long as you like. Both design questions wait for you. Pick an option to compare it with Akhil’s decision, then choose **Continue**, or **Skip** a question. After stargazing, the island stays lit at night. While exploring, use **Day** or **Night** beside the sound control to change the light without leaving the trail. Your choice carries over to the cottage and sea. Music starts on entry or after the first interaction if the browser blocks autoplay. Use the speaker button to mute. Reduced motion starts the tour paused and skips camera moves.
+Drift opens at sea. Follow the dolphins, watch the kraken pull a ghost ship under, then sail straight to the pier. The crossing takes about 34 seconds. Choose **Skip to island** at any point to start the interactive design tour. Follow Akhil along the paths to the departures board, cottage and lighthouse. Try two design decisions from United Airlines and Axiom CI, then try a sample from Product Planner. The return walk leads to sunset and the aurora at the pier. Select **Sunset & stargazing** at the pier to stay under the stars as long as you like. Both design questions wait for you. Pick an option to compare it with Akhil’s decision, then choose **Continue**, or **Skip** a question. After stargazing, the island stays lit at night. While exploring, use **Day** or **Night** beside the sound control to change the light without leaving the trail. Your choice carries over to the cottage and sea. Music starts on entry or after the first interaction if the browser blocks autoplay. Use the speaker button to mute. Reduced motion starts the tour paused and skips camera moves.
 
 Choose **Explore** at any time or **Keep exploring** at the end to walk around the island. Use WASD, arrow keys, the touch pad, or click the ground. Pick a landmark or use **Places** to follow the paths. Moving manually cancels the guided walk. Press E or use the nearby action to visit a stop.
 

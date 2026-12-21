@@ -34,7 +34,7 @@ export const PLACES: Place[] = [
   { id: "bookshelf", label: "Bookshelf", detail: "Case studies", zone: "inside", x: -7, z: -9.9, hotspot: "bookshelf" },
   { id: "map", label: "Wall map", detail: "Work history", zone: "inside", x: -7.6, z: -7.1, hotspot: "map" },
   { id: "chest", label: "Sea chest", detail: "Lessons from pilots, agents and operators", zone: "inside", x: -6.6, z: -5.3, hotspot: "chest" },
-  { id: "laptop", label: "Desk laptop", detail: "UX Architect", zone: "inside", x: -0.5, z: -11.2, hotspot: "laptop" },
+  { id: "laptop", label: "Desk laptop", detail: "Planner", zone: "inside", x: -0.5, z: -11.2, hotspot: "laptop" },
   { id: "workbench", label: "Workbench", detail: "Design systems", zone: "inside", x: 1.2, z: -9.8, hotspot: "workbench" },
   { id: "journal", label: "Bedside journal", detail: "My story and education", zone: "inside", x: 4.9, z: -10.5, hotspot: "journal" },
   { id: "lamp", label: "Bedside lamp", detail: "Light the bedside table", zone: "inside", x: 6.4, z: -12.5, hotspot: "lamp" },

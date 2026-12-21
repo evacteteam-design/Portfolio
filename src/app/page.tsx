@@ -14,7 +14,7 @@ const jsonLd = {
       "@id": `${SITE_URL}/#person`,
       name: "Akhil Vanga",
       url: SITE_URL,
-      jobTitle: "Senior UX & AI-First Product Designer",
+      jobTitle: "Senior Product Designer",
       description: SITE_DESCRIPTION,
       image: `${SITE_URL}/images/my-image.jpeg`,
       homeLocation: {

@@ -177,7 +177,7 @@ export function PlaceDialog({
               [
                 "United · Comparing trips",
                 "Axiom CI · Invoice review",
-                "UX Architect · Working demo",
+                "Planner · Working demo",
               ] as const
             ).map((label, i) => (
               <button className={css.destination} key={label} onClick={() => jump((i + 1) as Shot)}>

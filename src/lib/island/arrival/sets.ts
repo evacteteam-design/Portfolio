@@ -114,14 +114,14 @@ export function monitor(c: C, t: number, sample: number) {
   box(c, "#0f2d50", 0, 0, 654, 56);
   c.fillStyle = "white";
   c.font = "bold 27px sans-serif";
-  c.fillText("UX Architect", 23, 37);
+  c.fillText("Planner", 23, 37);
   c.fillStyle = "#183b5c";
   c.font = "bold 22px sans-serif";
-  const inputs = ["Find a dog walker nearby", "Finish a project on time"];
+  const inputs = ["Track a refund", "Approve a request"];
   c.fillText(inputs[sample].slice(0, Math.floor(t * 22)), 24, 101);
   const steps = sample
-    ? ["Pick a task", "Set a timer", "See progress"]
-    : ["Find a walk", "Meet a walker", "Book a time"];
+    ? ["Open queue", "Check cost", "Approve"]
+    : ["Find order", "See status", "Get help"];
   for (let i = 0; i < 3; i++) {
     const x = 21 + i * 210;
     c.save();
@@ -143,7 +143,7 @@ export function monitor(c: C, t: number, sample: number) {
       c.stroke();
       c.fillStyle = "#244064";
       c.font = "bold 17px sans-serif";
-      c.fillText(sample ? "25m" : "4.9 ★", x + 73, 222);
+      c.fillText(sample ? "Due" : "Sent", x + 73, 222);
     } else {
       for (let j = 0; j < 5; j++) box(c, "#7ab4eb", x + 16 + j * 31, 242 - j * 11, 24, 12 + j * 11, 3);
     }

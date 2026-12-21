@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Akhil Vanga - Enterprise UX, powered by AI";
+export const alt = "Akhil Vanga, Senior Product Designer. I design software for complex decisions.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -19,11 +19,11 @@ export default function OpenGraphImage() {
       }}>
         <div style={{ display: "flex", fontSize: 32 }}>Akhil Vanga</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={{ fontSize: 76, fontWeight: 700 }}>Enterprise UX.</div>
-          <div style={{ fontSize: 76, fontWeight: 700, color: "#79c5ff" }}>Powered by AI.</div>
+          <div style={{ fontSize: 76, fontWeight: 700 }}>I design software for</div>
+          <div style={{ fontSize: 76, fontWeight: 700, color: "#79c5ff" }}>complex decisions.</div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 24 }}>
-          <span>Senior UX &amp; AI-First Product Designer</span>
+          <span>Senior Product Designer</span>
           <span>akhilvanga.com</span>
         </div>
       </div>

@@ -16,7 +16,9 @@ import {
 import {
   isRecord,
   isUXArchitectureResponse,
-  type UXPlatform,
+  isPlanContext,
+  isPlanMaterials,
+  MAX_PLAN_BYTES as MAX_BODY_BYTES,
 } from "@/types/ux-architect";
 
 export const runtime = "nodejs";
@@ -38,8 +40,6 @@ const BILLING_ERROR_CODES = new Set([
   "organization_usage_limit_exceeded",
 ]);
 
-const MAX_BODY_BYTES = 12_000;
-const MAX_IDEA_LENGTH = 500;
 const MAX_TURNSTILE_TOKEN_LENGTH = 2_048;
 const JSON_CONTENT_TYPE = /^application\/json\s*(?:;|$)/i;
 const LOCAL_HOSTNAMES = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -267,17 +267,17 @@ export async function POST(request: NextRequest) {
     typeof body !== "object" ||
     body === null ||
     !("idea" in body) ||
-    !("platform" in body) ||
     typeof body.idea !== "string" ||
-    body.idea.trim().length < 10 ||
-    body.idea.trim().length > MAX_IDEA_LENGTH ||
-    !isUXPlatform(body.platform) ||
+    ("materials" in body && !isPlanMaterials(body.materials)) ||
+    (!body.idea.trim() && !("materials" in body && isPlanMaterials(body.materials) && body.materials.length > 0)) ||
+    ("platform" in body && body.platform !== "Recommend" && !isUXPlatform(body.platform)) ||
+    ("context" in body && !isPlanContext(body.context)) ||
     ("turnstileToken" in body &&
       (typeof body.turnstileToken !== "string" ||
         body.turnstileToken.length > MAX_TURNSTILE_TOKEN_LENGTH))
   ) {
     return NextResponse.json(
-      { error: "Describe your idea or problem in 10–500 characters and choose a supported platform." },
+      { error: "Describe the problem or add readable notes. Check the format of any supporting material." },
       { status: 400 },
     );
   }
@@ -285,7 +285,7 @@ export async function POST(request: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY?.trim();
   if (!apiKey) {
     return NextResponse.json(
-      { error: "AI generation isn't configured yet. You can still explore the sample brief." },
+      { error: "AI generation isn't configured yet. You can still explore the sample plan." },
       { status: 503 },
     );
   }
@@ -309,7 +309,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "This network has reached its request limit for 24 hours. Try again later or explore the sample brief.",
+          "This network has reached its request limit for 24 hours. Try again later or explore the sample plan.",
       },
       { status: 429, headers: { "Retry-After": String(visitor.retryAfterSeconds) } },
     );
@@ -347,7 +347,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          "Today's free AI generations have all been used. Please come back tomorrow, or explore the sample brief.",
+          "Today's free AI generations have all been used. Please come back tomorrow, or explore the sample plan.",
       },
       { status: 503, headers: { "Retry-After": String(budget.retryAfterSeconds) } },
     );
@@ -364,8 +364,12 @@ export async function POST(request: NextRequest) {
       },
       body: JSON.stringify({
         model,
-        instructions: buildUXSystemPrompt(body.platform as UXPlatform),
-        input: buildUXUserPrompt(body.idea.trim()),
+        instructions: buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend"),
+        input: buildUXUserPrompt(
+          body.idea.trim(),
+          "context" in body && isPlanContext(body.context) ? body.context : {},
+          "materials" in body && isPlanMaterials(body.materials) ? body.materials : [],
+        ),
         max_output_tokens: MAX_OUTPUT_TOKENS,
         reasoning: { effort: "medium" },
         // Each brief is returned once and never retrieved later, so don't keep it as application state.
@@ -438,7 +442,7 @@ export async function POST(request: NextRequest) {
         error:
           setupProblem ??
           (unavailable
-            ? "AI generation is temporarily unavailable. You can still explore the sample brief."
+            ? "AI generation is temporarily unavailable. You can still explore the sample plan."
             : busy
               ? "The AI service is busy right now. Please try again in a minute."
               : "The AI service couldn't generate a brief right now. Please try again."),

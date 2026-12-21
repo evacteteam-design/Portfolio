@@ -49,15 +49,12 @@ const START_TIMEOUT_MS = 6_000;
 const PERMISSION_PROMPT_TIMEOUT_MS = 30_000;
 // A stop normally ends within a second; past this, assume the browser won't confirm it.
 const STOP_TIMEOUT_MS = 3_000;
-// Give the speaker a longer thinking pause before treating the thought as complete.
-const DICTATION_PAUSE_MS = 5_000;
 
 interface SpeechDictationOptions {
-  maxLength: number;
   onText: (text: string) => void;
 }
 
-export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions) {
+export function useSpeechDictation({ onText }: SpeechDictationOptions) {
   // False during SSR and hydration, so the server markup never includes a control that might not work.
   const supported = useSyncExternalStore(
     subscribeToNothing,
@@ -66,11 +63,10 @@ export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions
   );
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
-  const [limitReached, setLimitReached] = useState(false);
   const recognitionRef = useRef<Recognition | null>(null);
   const endRef = useRef<(() => void) | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const pauseTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
   const onTextRef = useRef(onText);
 
   useEffect(() => {
@@ -79,15 +75,12 @@ export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions
 
   const clearTimers = useCallback(() => {
     clearTimeout(timerRef.current);
-    clearTimeout(pauseTimerRef.current);
     timerRef.current = undefined;
-    pauseTimerRef.current = undefined;
   }, []);
 
   /** Stops immediately and ignores anything still in flight. */
   const cancel = useCallback(() => {
     clearTimers();
-    setLimitReached(false);
     setError("");
     const recognition = recognitionRef.current;
     if (!recognition) return;
@@ -157,16 +150,7 @@ export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions
         if (!isActive()) return;
         started = true;
         const spoken = Array.from(event.results, (result) => result[0]?.transcript ?? "").join(" ");
-        const merged = mergeDictation(base, spoken, maxLength);
-        onTextRef.current(merged.text);
-        if (merged.truncated) {
-          setLimitReached(true);
-          end();
-          return;
-        }
-        // Interim results stream in while someone talks, so this only fires once they go quiet.
-        clearTimeout(pauseTimerRef.current);
-        if (!stopping && spoken.trim()) pauseTimerRef.current = setTimeout(end, DICTATION_PAUSE_MS);
+        onTextRef.current(mergeDictation(base, spoken).text);
       };
       recognition.onerror = (event) => {
         if (!isActive()) return;
@@ -177,7 +161,6 @@ export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions
 
       clearTimers();
       setError("");
-      setLimitReached(false);
       recognitionRef.current = recognition;
       endRef.current = end;
       try {
@@ -201,8 +184,8 @@ export function useSpeechDictation({ maxLength, onText }: SpeechDictationOptions
         })
         .catch(() => {});
     },
-    [cancel, clearTimers, maxLength],
+    [cancel, clearTimers],
   );
 
-  return { supported, listening, error, limitReached, start, stop, cancel };
+  return { supported, listening, error, start, stop, cancel };
 }

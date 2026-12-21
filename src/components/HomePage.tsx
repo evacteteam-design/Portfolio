@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
-import { caseStudies } from "@/content/caseStudies";
+import { featuredProjects } from "@/content/projects";
 
 const skills = [
   { category: "Design", items: ["Figma", "Prototyping", "Design Systems", "Wireframing", "User Flows", "Interaction Design"] },
@@ -142,7 +142,7 @@ export default function HomePage() {
           </Reveal>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {caseStudies.map((project, i) => (
+            {featuredProjects.map((project, i) => (
               <ProjectCard key={project.slug} project={project} index={i} />
             ))}
 

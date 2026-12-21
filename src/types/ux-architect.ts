@@ -6,6 +6,14 @@ export const UX_PLATFORMS = [
 
 export type UXPlatform = (typeof UX_PLATFORMS)[number];
 
+export type PlatformPreference = UXPlatform | "Recommend";
+export type PlanPlatform = UXPlatform | "No new software";
+
+export const CONTEXT_FIELDS = ["audience", "today", "success"] as const;
+// A byte budget for a single provider request, never a text field limit.
+export const MAX_PLAN_BYTES = 256 * 1024;
+export type PlanContext = Partial<Record<(typeof CONTEXT_FIELDS)[number], string>>;
+
 export interface UserPersona {
   archetype: string;
   context: string;
@@ -51,6 +59,7 @@ export interface WireframeBlock {
 export interface WireframeScreen {
   screenName: string;
   purpose: string;
+  recovery: string;
   blocks: WireframeBlock[];
 }
 
@@ -59,7 +68,7 @@ export interface AdviceStep {
   detail: string;
 }
 
-/** A direct reply to what the person asked, before the UX brief that designs a solution. */
+/** A recommendation with practical next steps for the product owner. */
 export interface QuickAnswer {
   answer: string;
   steps: [AdviceStep, AdviceStep, AdviceStep];
@@ -71,23 +80,45 @@ export interface ValidationPlan {
   decision: string;
 }
 
+export interface ProductDecision {
+  problem: string;
+  objective: string;
+  alternative: string;
+  tradeoff: string;
+}
+
+export interface ProductScope {
+  now: AdviceStep[];
+  later: AdviceStep[];
+  dependencies: string[];
+}
+
+export interface DeliveryPlan {
+  stories: { story: string; criteria: string[] }[];
+  risks: string[];
+  metrics: AdviceStep[];
+}
+
 export interface UXArchitectureResponse {
+  platform: PlanPlatform;
+  decision: ProductDecision;
+  scope: ProductScope;
+  delivery: DeliveryPlan;
   quickAnswer: QuickAnswer;
   validation: ValidationPlan;
   projectTitle: string;
   valueProposition: string;
   researchNote: string;
-  personas: [UserPersona, UserPersona, UserPersona];
-  journey: [JourneyStage, JourneyStage, JourneyStage, JourneyStage, JourneyStage];
-  wireframes: [WireframeScreen, WireframeScreen, WireframeScreen];
+  personas: UserPersona[];
+  journey: JourneyStage[];
+  wireframes: WireframeScreen[];
 }
 
 // Shared by the generation prompt, server normalization, and validation so all three agree.
 export const UX_TEXT_LIMITS: {
-  brief: Record<
-    Exclude<keyof UXArchitectureResponse, "quickAnswer" | "validation" | "personas" | "journey" | "wireframes">,
-    number
-  >;
+  brief: Record<"projectTitle" | "valueProposition" | "researchNote", number>;
+  decision: Record<keyof ProductDecision, number>;
+  statement: number;
   quickAnswer: Record<Exclude<keyof QuickAnswer, "steps">, number>;
   validation: Record<keyof ValidationPlan, number>;
   adviceStep: Record<keyof AdviceStep, number>;
@@ -96,6 +127,8 @@ export const UX_TEXT_LIMITS: {
   screen: Record<Exclude<keyof WireframeScreen, "blocks">, number>;
   block: Record<Exclude<keyof WireframeBlock, "type">, number>;
 } = {
+  decision: { problem: 500, objective: 200, alternative: 240, tradeoff: 260 },
+  statement: 240,
   brief: { projectTitle: 100, valueProposition: 240, researchNote: 240 },
   quickAnswer: { answer: 420 },
   validation: { assumption: 160, experiment: 220, decision: 220 },
@@ -115,12 +148,14 @@ export const UX_TEXT_LIMITS: {
     friction: 200,
     uxOpportunity: 200,
   },
-  screen: { screenName: 80, purpose: 200 },
+  screen: { screenName: 80, purpose: 200, recovery: 220 },
   block: { label: 80, annotation: 160 },
 };
 
 export const UX_COUNTS = {
   adviceSteps: 3,
+  // Upper bounds for variable-length sections.
+  now: 4, later: 3, dependencies: 3, stories: 3, criteria: 4, metrics: 3, risks: 3,
   personas: 3,
   journeyStages: 5,
   screens: 3,
@@ -185,7 +220,7 @@ function isWireframeBlock(value: unknown): value is WireframeBlock {
   );
 }
 
-function isWireframeScreen(value: unknown): value is WireframeScreen {
+export function isWireframeScreen(value: unknown): value is WireframeScreen {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.screen) &&
@@ -196,25 +231,64 @@ function isWireframeScreen(value: unknown): value is WireframeScreen {
   );
 }
 
+export function isPlanContext(value: unknown): value is PlanContext {
+  return isRecord(value) && Object.entries(value).every(([key, answer]) =>
+    CONTEXT_FIELDS.some(field => key === field) && isBoundedString(answer, MAX_PLAN_BYTES)
+  );
+}
+
+export function isPlanMaterials(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(item => isBoundedString(item, MAX_PLAN_BYTES));
+}
+
+function validStatements(value: unknown, min: number, max: number) {
+  return Array.isArray(value) && value.length >= min && value.length <= max &&
+    value.every(item => isBoundedString(item, UX_TEXT_LIMITS.statement)) && distinct(value);
+}
+
+function validItems(value: unknown, min: number, max: number): value is AdviceStep[] {
+  return Array.isArray(value) && value.length >= min && value.length <= max &&
+    value.every(isAdviceStep) && distinct(value.map(item => item.title));
+}
+
+function validScope(value: unknown) {
+  return isRecord(value) && validItems(value.now, 1, UX_COUNTS.now) &&
+    validItems(value.later, 0, UX_COUNTS.later) &&
+    validStatements(value.dependencies, 1, UX_COUNTS.dependencies) &&
+    distinct([...value.now, ...value.later].map(item => item.title));
+}
+
+function validDelivery(value: unknown) {
+  return isRecord(value) && validItems(value.metrics, 1, UX_COUNTS.metrics) &&
+    validStatements(value.risks, 1, UX_COUNTS.risks) &&
+    Array.isArray(value.stories) && value.stories.length >= 1 && value.stories.length <= UX_COUNTS.stories &&
+    value.stories.every(item => isRecord(item) && isBoundedString(item.story, UX_TEXT_LIMITS.statement)
+      && validStatements(item.criteria, 2, UX_COUNTS.criteria)) &&
+    distinct(value.stories.map(item => item.story));
+}
+
 export function isUXArchitectureResponse(
   value: unknown,
 ): value is UXArchitectureResponse {
   return (
     isRecord(value) &&
+    (value.platform === "No new software" || UX_PLATFORMS.some(p => p === value.platform)) &&
+    isRecord(value.decision) && hasTextFields(value.decision, UX_TEXT_LIMITS.decision) &&
+    validScope(value.scope) && validDelivery(value.delivery) &&
     isQuickAnswer(value.quickAnswer) &&
     isRecord(value.validation) &&
     hasTextFields(value.validation, UX_TEXT_LIMITS.validation) &&
     hasTextFields(value, UX_TEXT_LIMITS.brief) &&
     Array.isArray(value.personas) &&
-    value.personas.length === UX_COUNTS.personas &&
+    value.personas.length >= 1 && value.personas.length <= UX_COUNTS.personas &&
     value.personas.every(isPersona) &&
     distinct(value.personas.map(persona => persona.archetype)) &&
     Array.isArray(value.journey) &&
-    value.journey.length === UX_COUNTS.journeyStages &&
+    value.journey.length >= 2 && value.journey.length <= UX_COUNTS.journeyStages &&
     value.journey.every(isJourneyStage) &&
     distinct(value.journey.map(stage => stage.stageName)) &&
     Array.isArray(value.wireframes) &&
-    value.wireframes.length === UX_COUNTS.screens &&
+    (value.platform === "No new software" ? value.wireframes.length === 0 : value.wireframes.length >= 1 && value.wireframes.length <= UX_COUNTS.screens) &&
     value.wireframes.every(isWireframeScreen) &&
     distinct(value.wireframes.map(screen => screen.screenName))
   );

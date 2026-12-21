@@ -79,7 +79,7 @@ export function TurnstileChallenge({
       <div ref={containerRef} className="min-h-[65px]" />
       {scriptFailed ? (
         <p role="alert" className="text-sm text-[var(--av-color-danger)]">
-          Verification couldn’t load. Check your connection or try the sample brief.
+          Verification couldn’t load. Check your connection or choose Work without AI.
         </p>
       ) : expired && (
         <p role="status" className="text-sm text-[var(--av-color-muted)]">

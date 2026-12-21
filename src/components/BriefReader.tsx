@@ -1,9 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Copy, Download, LayoutPanelTop, Route, Users, PanelsTopLeft } from "lucide-react";
-import { Avatar } from "@akhil-vanga/design-system";
-import { briefFile, toMarkdown } from "@/lib/brief-presentation";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, LayoutPanelTop, ListChecks, Users, PanelsTopLeft, ClipboardCheck, FileText } from "lucide-react";
+import { Avatar, Button } from "@akhil-vanga/design-system";
+import { PlanEditor, type PlanProps } from "./PlanEditor";
+import { ScreenEditor } from "./ScreenEditor";
+import { briefFile, planFilename, toMarkdown } from "@/lib/brief-presentation";
+import { UX_COUNTS } from "@/types/ux-architect";
 import type {
-  JourneyStage, UXArchitectureResponse, UXPlatform, UserPersona, WireframeBlock, WireframeBlockType, WireframeScreen,
+  AdviceStep, JourneyStage, UXArchitectureResponse, UXPlatform, UserPersona, WireframeBlock, WireframeBlockType, WireframeScreen,
 } from "@/types/ux-architect";
 import styles from "./brief-reader.module.css";
 
@@ -30,7 +33,7 @@ function PersonaCard({ persona }: { persona: UserPersona }) {
 
 function JourneyMap({ stages }: { stages: JourneyStage[] }) {
   return (
-    <ol className="grid grid-cols-1 @6xl/brief:grid-cols-5 @6xl/brief:gap-x-4">
+    <ol className="grid grid-cols-1 @6xl/brief:grid-cols-[repeat(var(--count),minmax(0,1fr))] @6xl/brief:gap-x-4" style={{ "--count": stages.length } as React.CSSProperties}>
       {stages.map((stage, index) => {
         const isLast = index === stages.length - 1;
 
@@ -444,8 +447,10 @@ function WireframeCard({
   screen,
   index,
   platform,
+  editor,
 }: {
   screen: WireframeScreen;
+  editor: ReactNode;
   index: number;
   platform: UXPlatform;
 }) {
@@ -465,6 +470,7 @@ function WireframeCard({
           <p className="mt-1 text-[.98rem] leading-relaxed text-[var(--av-color-muted)]">
             {screen.purpose}
           </p>
+          {editor}
         </div>
         <div
           className={`grid grid-cols-1 items-start gap-5 ${
@@ -483,7 +489,7 @@ function WireframeCard({
               />
             ))}
           </DeviceFrame>
-          <ol className="grid gap-3" aria-label={`${screen.screenName} annotations`}>
+          <div><ol className="grid gap-3" aria-label={`${screen.screenName} annotations`}>
             {screen.blocks.map((block, blockIndex) => (
               <li
                 key={`${block.type}-${blockIndex}`}
@@ -499,6 +505,7 @@ function WireframeCard({
               </li>
             ))}
           </ol>
+          <p className={styles.recovery}><strong>If something goes wrong</strong> {screen.recovery}</p></div>
         </div>
       </div>
     </div>
@@ -508,58 +515,120 @@ function WireframeCard({
 function WireframeGallery({
   screens,
   platform,
+  onUpdate,
 }: {
   screens: WireframeScreen[];
+  onUpdate: (screens: WireframeScreen[]) => void;
   platform: UXPlatform;
 }) {
   // Phones fit three-up sooner than browser frames, which need more width to read as desktop layouts.
   const columns =
+    screens.length === 1 ? "" : screens.length === 2 ? "@4xl/brief:grid-cols-2" :
     platform === "Mobile app" ? "@4xl/brief:grid-cols-3" : "@6xl/brief:grid-cols-3";
 
   return (
-    <div className={`grid grid-cols-1 gap-8 ${styles.gallery} ${columns}`} data-mobile={platform === "Mobile app"}>
-      {screens.map((screen, index) => (
-        <WireframeCard
-          key={`${screen.screenName}-${index}`}
-          screen={screen}
-          index={index}
-          platform={platform}
-        />
-      ))}
-    </div>
+    <>
+      <div className={styles.screenBar}>
+        <p>{screens.length} of {UX_COUNTS.screens} screens</p>
+        {screens.length < UX_COUNTS.screens && <ScreenEditor otherNames={screens.map(item => item.screenName)}
+          onSave={screen => onUpdate([...screens, screen])} />}
+      </div>
+      <div className={`grid grid-cols-1 gap-8 ${styles.gallery} ${columns}`} data-mobile={platform === "Mobile app"}>
+        {screens.map((screen, index) => (
+          <WireframeCard
+            key={index}
+            editor={<ScreenEditor screen={screen} otherNames={screens.filter((_, i) => i !== index).map(item => item.screenName)}
+              onRemove={screens.length > 1 ? () => onUpdate(screens.filter((_, i) => i !== index)) : undefined}
+              onSave={edited => onUpdate(screens.map((item, i) => i === index ? edited : item))} />}
+            screen={screen}
+            index={index}
+            platform={platform}
+          />
+        ))}
+      </div>
+    </>
   );
 }
 
+function Items({ items }: { items: AdviceStep[] }) {
+  return <ol className={styles.steps}>
+    {items.map((item, index) => <li key={item.title}>
+      <span aria-hidden="true">{formatStep(index)}</span>
+      <div><h4>{item.title}</h4><p>{item.detail}</p></div>
+    </li>)}
+  </ol>;
+}
+
+function Points({ items }: { items: string[] }) {
+  return <ul className={styles.points}>{items.map(line => <li key={line}>{line}</li>)}</ul>;
+}
+
 function Overview({ data }: { data: UXArchitectureResponse }) {
+  const { decision, quickAnswer, validation } = data;
   return (
     <>
       <div className={styles.overview}>
         <section>
-          <h3>Quick answer</h3>
-          <p className={styles.answer}>{data.quickAnswer.answer}</p>
+          <h3>Recommendation</h3>
+          <p className={styles.answer}>{quickAnswer.answer}</p>
+          <dl className={styles.reason}>
+            <div><dt>The problem</dt><dd>{decision.problem}</dd></div>
+            <div><dt>Business goal</dt><dd>{decision.objective}</dd></div>
+          </dl>
         </section>
         <section>
-          <h3>Next steps</h3>
-          <ol className={styles.steps}>
-            {data.quickAnswer.steps.map((step, index) => (
-              <li key={step.title}>
-                <span aria-hidden="true">{formatStep(index)}</span>
-                <div><h4>{step.title}</h4><p>{step.detail}</p></div>
-              </li>
-            ))}
-          </ol>
+          <h3>Another way to solve it</h3>
+          <p className={styles.answer}>{decision.alternative}</p>
+          <dl className={styles.reason}>
+            <div><dt>What you’d give up</dt><dd>{decision.tradeoff}</dd></div>
+          </dl>
         </section>
       </div>
       <section className={styles.plan}>
         <h3>What to test first</h3>
         <dl>
-          <div><dt>Assumption</dt><dd>{data.validation.assumption}</dd></div>
-          <div><dt>How to test it</dt><dd>{data.validation.experiment}</dd></div>
-          <div><dt>What would change the design</dt><dd>{data.validation.decision}</dd></div>
+          <div><dt>Assumption</dt><dd>{validation.assumption}</dd></div>
+          <div><dt>How to test it</dt><dd>{validation.experiment}</dd></div>
+          <div><dt>What would change the plan</dt><dd>{validation.decision}</dd></div>
         </dl>
+      </section>
+      <section className={styles.plan}>
+        <h3>Next steps</h3>
+        <Items items={quickAnswer.steps} />
       </section>
     </>
   );
+}
+
+function Scope({ data }: { data: UXArchitectureResponse }) {
+  return <>
+    <div className={styles.overview}>
+      <section><h3>{data.platform === "No new software" ? "First trial" : "First release"}</h3><Items items={data.scope.now} /></section>
+      <section><h3>What can wait</h3>
+        {data.scope.later.length ? <Items items={data.scope.later} /> : <p>Review the trial before adding more work.</p>}
+      </section>
+    </div>
+    <section className={styles.plan}><h3>Dependencies to check</h3><Points items={data.scope.dependencies} /></section>
+  </>;
+}
+
+function Delivery({ data }: { data: UXArchitectureResponse }) {
+  return <div className={styles.overview}>
+    <section>
+      <h3>User stories and acceptance criteria</h3>
+      {data.delivery.stories.map(({ story, criteria }) => <article key={story} className={styles.story}>
+        <h4>{story}</h4>
+        <Points items={criteria} />
+      </article>)}
+    </section>
+    <div>
+      <section>
+        <h3>How to measure success</h3>
+        <Items items={data.delivery.metrics} />
+      </section>
+      <section className={styles.plan}><h3>Risks and responses</h3><Points items={data.delivery.risks} /></section>
+    </div>
+  </div>;
 }
 
 function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
@@ -579,9 +648,13 @@ function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
     }
   }
 
-  function download(format: "md" | "json") {
+  const [busy, setBusy] = useState(false);
+  async function download(format: "md" | "json" | "pdf") {
     try {
-      const { name, blob } = briefFile(data, format);
+      if (format === "pdf") setBusy(true);
+      const { name, blob } = format === "pdf"
+        ? { name: planFilename(data) + ".pdf", blob: await (await import("@/lib/plan-pdf")).planPDF(data) }
+        : briefFile(data, format);
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -591,35 +664,42 @@ function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
       setStatus(null);
     } catch {
       setStatus("downloadFailed");
+    } finally {
+      if (format === "pdf") setBusy(false);
     }
   }
 
   const CopyIcon = status === "copied" ? Check : Copy;
   return (
-    <div className={styles.exports} role="group" aria-label="Export the full brief">
-      <button type="button" aria-label="Copy Markdown brief" onClick={copy}>
+    <div className={styles.exports} role="group" aria-label="Export the full plan">
+      <button type="button" aria-label="Copy Markdown plan" onClick={copy}>
         <CopyIcon aria-hidden="true" /> <span aria-live="polite">{status === "copied" ? "Copied" : "Copy"}</span>
       </button>
       <button type="button" aria-label="Download Markdown (.md)" onClick={() => download("md")}>
         <Download aria-hidden="true" /> <span>Markdown</span><span>.md</span>
       </button>
+      <button type="button" aria-label="Download PDF" onClick={() => download("pdf")} disabled={busy}>
+        <FileText aria-hidden="true" /> {busy ? "Saving…" : "PDF"}
+      </button>
       <button type="button" aria-label="Download JSON (.json)" onClick={() => download("json")}>
         <Download aria-hidden="true" /> JSON
       </button>
       {status === "failed" && <p role="alert">Clipboard access is blocked. Download the Markdown file instead.</p>}
-      {status === "downloadFailed" && <p role="alert">Download unavailable. Use Copy to save the brief as text.</p>}
+      {status === "downloadFailed" && <p role="alert">Download unavailable. Use Copy to save the plan as text.</p>}
     </div>
   );
 }
 
 const sections = [
   { name: "Overview", Icon: LayoutPanelTop },
-  { name: "Personas", Icon: Users },
-  { name: "Journey", Icon: Route },
+  { name: "Scope", Icon: ListChecks },
+  { name: "Experience", Icon: Users },
   { name: "Wireframes", Icon: PanelsTopLeft },
+  { name: "Delivery", Icon: ClipboardCheck },
 ];
 
-function BriefSections({ data, platform }: { data: UXArchitectureResponse; platform: UXPlatform }) {
+function BriefSections({ data, onChange }: PlanProps) {
+  const { platform } = data;
   const [active, setActive] = useState(0);
   const id = useId();
   const strip = useRef<HTMLDivElement>(null);
@@ -639,7 +719,7 @@ function BriefSections({ data, platform }: { data: UXArchitectureResponse; platf
 
   return (
     <div className={styles.sections}>
-      <div className={styles.tabBar} role="tablist" aria-label="Brief sections" ref={strip}>
+      <div className={styles.tabBar} role="tablist" aria-label="Plan sections" ref={strip}>
         {sections.map(({ name, Icon }, index) => (
           <button
             key={name} ref={node => { buttons.current[index] = node; }}
@@ -660,7 +740,12 @@ function BriefSections({ data, platform }: { data: UXArchitectureResponse; platf
               setActive(next);
             }}
           >
-            <Icon aria-hidden="true" />{name}
+            <Icon aria-hidden="true" />
+            {name === "Wireframes" && platform === "No new software" ? "Process"
+              : name === "Wireframes" || name === "Experience" ? <>
+                <span className={styles.fullLabel}>{name}</span>
+                <span className={styles.shortLabel}>{name === "Wireframes" ? "Screens" : "Journey"}</span>
+              </> : name}
           </button>
         ))}
       </div>
@@ -668,19 +753,31 @@ function BriefSections({ data, platform }: { data: UXArchitectureResponse; platf
         {sections.map(({ name }, index) => (
           <div key={name} role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`}
             hidden={active !== index} tabIndex={0} className={styles.panel}>
+            {name !== "Wireframes" && active === index && (
+              <div className={styles.editBar}><PlanEditor section={name} data={data} onChange={onChange} /></div>
+            )}
             {name === "Overview" && <Overview data={data} />}
-            {name === "Personas" && (
-              <div className={styles.personas}>
-                {data.personas.map(persona => <PersonaCard key={persona.archetype} persona={persona} />)}
-              </div>
-            )}
-            {name === "Journey" && (
-              <>
-                <p className={styles.scenario}><strong>{primary.archetype}</strong> {primary.primaryGoal}</p>
-                <JourneyMap stages={data.journey} />
-              </>
-            )}
-            {name === "Wireframes" && <WireframeGallery screens={data.wireframes} platform={platform} />}
+            {name === "Scope" && <Scope data={data} />}
+            {name === "Experience" && <>
+              <p className={styles.scenario}><strong>{primary.archetype}</strong> {primary.primaryGoal}</p>
+              <JourneyMap stages={data.journey} />
+              <section className={styles.plan}>
+                <h3>Who to talk to</h3>
+                <div className={styles.personas} style={{ "--count": data.personas.length } as React.CSSProperties}>
+                  {data.personas.map(persona => <PersonaCard key={persona.archetype} persona={persona} />)}
+                </div>
+              </section>
+            </>}
+            {name === "Wireframes" && (platform === "No new software"
+              ? <div className={styles.overview}>
+                  <section><h3>Try the process first</h3><p className={styles.answer}>{data.quickAnswer.answer}</p>
+                    <dl className={styles.reason}><div><dt>When to reconsider</dt><dd>{data.validation.decision}</dd></div></dl>
+                  </section>
+                  <section><h3>Walk through the handoffs</h3><Items items={data.journey.map(stage => ({ title: stage.userAction, detail: stage.uxOpportunity }))} /></section>
+                </div>
+              : <WireframeGallery screens={data.wireframes} platform={platform}
+                  onUpdate={wireframes => onChange({ ...data, wireframes })} />)}
+            {name === "Delivery" && <Delivery data={data} />}
           </div>
         ))}
       </div>
@@ -688,29 +785,74 @@ function BriefSections({ data, platform }: { data: UXArchitectureResponse; platf
   );
 }
 
-export function BriefReader({ data, platform, sample, onBack }: {
-  data: UXArchitectureResponse;
-  platform: UXPlatform;
+export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle }: PlanProps & {
+  onToggle: () => void;
+  onNew: () => void;
   sample: boolean;
   onBack: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  function switchView(showPlan: boolean) {
+    setExpanded(showPlan);
+    requestAnimationFrame(() => {
+      title.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+  }
   return (
     <article className={styles.reader} aria-labelledby="brief-title">
       <div className={styles.tools}>
-        <button className={styles.back} type="button" onClick={onBack}>
-          <ArrowLeft aria-hidden="true" /> {sample ? "Close sample" : "Edit idea"}
+        <button className={styles.back} type="button" onClick={expanded ? () => switchView(false) : onBack}>
+          <ArrowLeft aria-hidden="true" /> {expanded ? "Back to summary" : sample ? "Close sample" : "Back to problem"}
         </button>
-        <ExportToolbar data={data} />
+        {!sample && !expanded && <button type="button" onClick={onNew}>New plan</button>}
+        {expanded && <ExportToolbar data={data} />}
       </div>
       <header className={styles.heading}>
-        <h2 id="brief-title" tabIndex={-1}>{data.projectTitle}</h2>
-        <p>{data.valueProposition}</p>
+        <h2 ref={title} id="brief-title" tabIndex={-1}>{data.projectTitle}</h2>
+        {expanded && <p>{data.valueProposition}</p>}
         <div className={styles.meta}>
-          <strong>{sample ? "Sample · " : ""}{platform}</strong>
-          <span>{data.researchNote}</span>
+          {expanded && <strong>{sample ? "Sample · " : ""}{data.platform}</strong>}
+          {expanded ? <span>{data.researchNote}</span> : data.researchNote}
         </div>
       </header>
-      <BriefSections data={data} platform={platform} />
+      {!expanded && (
+        <div className={styles.summary}>
+          <section>
+            <h3>What to try first</h3>
+            <p className={styles.answer}>{data.quickAnswer.answer}</p>
+          </section>
+          <section>
+            <h3>Your next step</h3>
+            <p>{data.quickAnswer.steps[0].detail}</p>
+          </section>
+          <section>
+            <h3>Another option</h3>
+            <p>{data.decision.alternative}</p>
+          </section>
+        </div>
+      )}
+      {sample && <div className={styles.constraint}>
+        <div aria-live="polite">
+          <strong>Can the bank provide reliable updates?</strong>
+          <p>{data.platform === "No new software"
+            ? "No. Try the existing receipt first. The scope and delivery plan have changed."
+            : "Yes. The team can show confirmed updates in the app."}</p>
+        </div>
+        <button type="button" onClick={onToggle}>
+          {data.platform === "No new software" ? "Restore live updates" : "What if it can’t?"}
+        </button>
+      </div>}
+      {expanded ? <BriefSections data={data} onChange={onChange} /> : (
+        <div className={styles.summaryActions}>
+          <Button type="button" size="lg" onClick={() => switchView(true)}>
+            See the full plan <ArrowRight size={18} aria-hidden="true" />
+          </Button>
+          <PlanEditor section="Overview" data={data} onChange={onChange} />
+          <p>Review what to build, what can wait and how to test it. Download the plan as PDF, Markdown or JSON.</p>
+        </div>
+      )}
     </article>
   );
 }

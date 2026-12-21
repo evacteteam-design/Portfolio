@@ -538,7 +538,10 @@ export function mountJourney({ canvas, actor, caption, bar, pins }: Elements, ev
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
     if (!land) {
-      if (!version) arrive();
+      if (!version) {
+        if (window.location.hash === "#decisions") jump(1, false, false);
+        else arrive();
+      }
       return;
     }
     if (!sea && state.shot === 0 && !waiting) {

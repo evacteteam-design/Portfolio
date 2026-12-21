@@ -33,3 +33,21 @@ export const axiom: ProjectSummary = {
 };
 
 export const projects = [tradeCenter, axiom];
+
+// Homepage copy highlights a design decision from each case study.
+export interface FeaturedProject extends ProjectSummary {
+  summary: string;
+}
+
+export const featuredProjects: FeaturedProject[] = [
+  {
+    ...tradeCenter,
+    subtitle: "Redesigning trip trading for 10,000+ crew members",
+    summary: "Pilots had minutes to claim a trip. I kept their calendar beside the list and made each trip expand in place so they could compare return times without losing their spot.",
+  },
+  {
+    ...axiom,
+    subtitle: "A six-week design proposal for reviewing invoices with AI",
+    summary: "On one sample invoice, the AI matched an item with 100% confidence but couldn’t find the contract price. I put a warning beside the match so reviewers could see what still needed checking.",
+  },
+];

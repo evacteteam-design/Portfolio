@@ -8,7 +8,7 @@ export interface DictationMerge {
  * Appends what's been said so far to the text that was in the field when dictation started.
  * Recomputed from scratch on every recognition event, so interim words can be revised freely.
  */
-export function mergeDictation(base: string, spoken: string, maxLength: number): DictationMerge {
+export function mergeDictation(base: string, spoken: string, maxLength = Infinity): DictationMerge {
   let words = spoken.replace(/\s+/g, " ").trim();
   if (!words) return { text: base, truncated: false };
 

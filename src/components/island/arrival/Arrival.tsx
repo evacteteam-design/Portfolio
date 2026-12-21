@@ -179,13 +179,12 @@ export function Arrival() {
           )}
           {shot === 3 && (
             <section className={ui.desk}>
-              <h1>UX Architect</h1>
+              <h1>Planner</h1>
               <p>
-                I built this tool to turn a rough idea into a UX brief. Pick an idea to see the first three
-                screens.
+                I built Planner to help teams decide what to build first. Pick a task to see an example flow.
               </p>
               <div className={ui.samples}>
-                {["Find a dog walker", "Finish a project"].map((text, i) => (
+                {["Track a refund", "Approve a request"].map((text, i) => (
                   <button
                     key={text}
                     aria-pressed={sample === i}
@@ -201,8 +200,8 @@ export function Arrival() {
               </div>
               <span className="sr-only" aria-live="polite">
                 {sample === 1
-                  ? "Pick a task, set a timer, see progress."
-                  : "Find a walk, meet a walker, book a time."}
+                  ? "Open the queue, check the cost, approve the request."
+                  : "Find the order, see the status, get help."}
               </span>
               <div className={ui.row}>
                 <a

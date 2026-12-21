@@ -2,9 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/Reveal";
-import type { ProjectSummary } from "@/content/projects";
+import type { FeaturedProject } from "@/content/projects";
 
-export function ProjectCard({ project, index }: { project: ProjectSummary; index: number }) {
+export function ProjectCard({ project, index }: { project: FeaturedProject; index: number }) {
   return (
     <Reveal delay={index + 1} className="min-w-0">
       <Link
@@ -28,7 +28,7 @@ export function ProjectCard({ project, index }: { project: ProjectSummary; index
             sizes="(max-width: 1023px) 100vw, (max-width: 1720px) 46vw, 760px" />
         </div>
         <p className="mt-5 max-w-[60ch] home-copy text-[var(--ink2)]">
-          {project.outcome}
+          {project.summary}
         </p>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-2 home-detail font-medium">
           <span className="text-[var(--ink2)]">{project.role}</span>

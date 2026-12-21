@@ -3,9 +3,9 @@ import { createPageMetadata } from "@/lib/seo";
 import { getVisitorLimit } from "@/lib/ux-architect-limits";
 
 export const metadata = createPageMetadata({
-  title: "UX Architect - From Product Idea to UX Brief",
+  title: "Product Planner | From a business problem to a first release",
   description:
-    "A product tool designed and built by Akhil Vanga. Explore an idea through a direct answer, audience hypotheses, a user journey, and wireframe blueprints.",
+    "Compare options, decide what belongs in the first release and share a plan with user stories, acceptance criteria and editable wireframes. Built by Akhil Vanga.",
   path: "/ux-architect",
 });
 

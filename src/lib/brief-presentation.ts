@@ -1,33 +1,57 @@
-import type { UXArchitectureResponse } from "@/types/ux-architect";
+import type { AdviceStep, UXArchitectureResponse } from "@/types/ux-architect";
+
+type Entry = { heading: string; lines: string[] };
+export interface PlanSection { title: string; entries: Entry[] }
+
+// One outline keeps the human-readable exports in sync, including local edits.
+export function planSections(data: UXArchitectureResponse): PlanSection[] {
+  const list = (items: AdviceStep[]) => items.map(item => ({ heading: item.title, lines: [item.detail] }));
+  const entry = (heading: string, ...lines: string[]) => ({ heading, lines });
+  const { decision, scope, delivery, validation } = data;
+  return [
+    { title: "Overview", entries: [
+      entry("Problem", decision.problem), entry("Business goal", decision.objective),
+      entry("Recommendation", data.quickAnswer.answer), entry("Alternative", decision.alternative),
+      entry("Trade-off", decision.tradeoff),
+    ] },
+    { title: "Next steps", entries: list(data.quickAnswer.steps) },
+    { title: "What to test first", entries: [
+      entry("Assumption", validation.assumption), entry("How to test it", validation.experiment),
+      entry("What would change the plan", validation.decision),
+    ] },
+    { title: data.platform === "No new software" ? "First trial" : "First release", entries: list(scope.now) },
+    { title: "Later", entries: scope.later.length ? list(scope.later) : [entry("No further work proposed", "Review the trial before expanding.")] },
+    { title: "Dependencies", entries: [entry("Check before starting", ...scope.dependencies)] },
+    { title: "Possible users", entries: data.personas.map(p => entry(p.archetype, p.context,
+      "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Tech comfort · " + p.techComfort)) },
+    { title: "Journey · " + data.personas[0].archetype, entries: data.journey.map(stage => entry(stage.stageName,
+      stage.userAction, "Feeling · " + stage.emotionalState, "Friction · " + stage.friction, "Opportunity · " + stage.uxOpportunity)) },
+    { title: data.wireframes.length ? "Wireframes" : "Process", entries: data.wireframes.length ? data.wireframes.map(screen => entry(screen.screenName,
+      screen.purpose, ...screen.blocks.map((block, i) => (i + 1) + ". " + block.label + " (" + block.type + ") — " + block.annotation),
+      "Recovery · " + screen.recovery)) : [entry("No new software", "Use the journey to rehearse the process with the team.")] },
+    { title: "User stories and acceptance criteria", entries: delivery.stories.map(item => entry(item.story, ...item.criteria)) },
+    { title: "Delivery risks", entries: [entry("Risks and responses", ...delivery.risks)] },
+    { title: "How to measure success", entries: list(delivery.metrics) },
+  ];
+}
 
 export function toMarkdown(result: UXArchitectureResponse): string {
-  const steps = result.quickAnswer.steps
-    .map((step, index) => `${index + 1}. **${step.title}**: ${step.detail}`)
-    .join("\n");
-  const personas = result.personas
-    .map(
-      (persona, index) =>
-        `### Persona ${index + 1}: ${persona.archetype}\n- Context: ${persona.context}\n- Goal: ${persona.primaryGoal}\n- Frustration: ${persona.coreFrustration}\n- Behavior: ${persona.keyBehavior}\n- Tech comfort: ${persona.techComfort}`,
-    )
-    .join("\n\n");
-  const journey = result.journey
-    .map(
-      (stage, index) =>
-        `${index + 1}. **${stage.stageName}** (${stage.emotionalState})\n   - Action: ${stage.userAction}\n   - Friction: ${stage.friction}\n   - Opportunity: ${stage.uxOpportunity}`,
-    )
-    .join("\n");
-  const wireframes = result.wireframes
-    .map(
-      (screen) =>
-        `### ${screen.screenName}\n${screen.purpose}\n${screen.blocks.map((block) => `- **${block.label}** (${block.type}): ${block.annotation}`).join("\n")}`,
-    )
-    .join("\n\n");
+  return [
+    "# " + result.projectTitle, result.valueProposition, result.platform, "> " + result.researchNote,
+    ...planSections(result).flatMap(section => [
+      "## " + section.title,
+      ...section.entries.map(item => "### " + item.heading + "\n" +
+        item.lines.map(line => (item.lines.length > 1 ? "- " : "") + line).join("\n")),
+    ]),
+  ].join("\n\n") + "\n";
+}
 
-  return `# ${result.projectTitle}\n\n${result.valueProposition}\n\n> ${result.researchNote}\n\n## Quick answer\n\n${result.quickAnswer.answer}\n\n${steps}\n\n## What to test\n\n**Assumption**\n${result.validation.assumption}\n\n**Test**\n${result.validation.experiment}\n\n**Decision**\n${result.validation.decision}\n\n## User personas\n\n${personas}\n\n## User journey\n\n${result.personas[0].archetype} · ${result.personas[0].primaryGoal}\n\n${journey}\n\n## Wireframe blueprint\n\n${wireframes}\n`;
+export function planFilename(result: UXArchitectureResponse) {
+  return result.projectTitle.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "product-plan";
 }
 
 export function briefFile(result: UXArchitectureResponse, format: "md" | "json") {
-  const stem = result.projectTitle.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "") || "ux-brief";
+  const stem = planFilename(result);
   const markdown = format === "md";
   return {
     name: `${stem}.${format}`,
@@ -49,25 +73,26 @@ export function briefIssue(status: number, retryAfter: string | null = null, now
       const reset = new Date(Math.ceil((now.getTime() + seconds * 1000) / 60_000) * 60_000);
       const time = reset.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
       const day = now.toDateString() === reset.toDateString() ? "today" : "tomorrow";
-      return { title, detail: `Try again ${day} at ${time}. You can still explore the sample brief.` };
+      return { title, detail: `Try again ${day} at ${time}. You can use the built-in guide now.` };
     }
-    return { title, detail: "Try again later. You can still explore the sample brief." };
+    return { title, detail: "Try again later. You can use the built-in guide now." };
   }
   switch (status) {
-    case 400:
     case 413:
+      return { title: "Too much material for one request", detail: "Your original notes are still here. Split them into smaller parts or remove a document and try again." };
+    case 400:
     case 422:
-      return { title: "Try a more specific idea", detail: "Describe who it’s for and what they need to do in 10–500 characters." };
+      return { title: "Add a little more context", detail: "Describe who it’s for and what they need to do, or add notes from a recent example." };
     case 403:
-      return { title: "Verification didn’t go through", detail: "Complete the security check again, then create your brief." };
+      return { title: "Verification didn’t go through", detail: "Complete the security check again, then create your plan." };
     case 408:
     case 504:
-      return { title: "The brief took too long", detail: "Your draft is still here. Try again in a moment." };
+      return { title: "The plan took too long", detail: "Your draft is still here. Try again in a moment." };
     case 503:
-      return { title: "Brief generation is temporarily unavailable", detail: "Try again later or explore the sample brief." };
+      return { title: "Plan generation is temporarily unavailable", detail: "Your notes are still here. Try again later or use the built-in guide." };
     case 0:
       return { title: "Connection interrupted", detail: "Check your connection and try again. Your draft is still here." };
     default:
-      return { title: "We couldn’t finish your brief", detail: "Your draft is still here. Please try again." };
+      return { title: "We couldn’t finish your plan", detail: "Your draft is still here. Please try again." };
   }
 }

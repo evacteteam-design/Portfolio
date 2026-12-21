@@ -53,9 +53,9 @@ export const SKILL_GROUPS: SkillGroup[] = [
     ["Git/GitHub", "I use Git and GitHub to version work and review changes. My open component library makes both the interface and implementation available."],
     ["CI/CD Workflow Awareness", "I account for build, review and release checks when I break front-end work into changes a team can ship."],
   ]) },
-  { id: "ai", name: "AI & Emerging Tools", shortName: "AI", tagline: "Prototypes you can question and test", link: { label: "Try UX Architect", href: "/ux-architect" }, skills: stars([
+  { id: "ai", name: "AI & Emerging Tools", shortName: "AI", tagline: "Prototypes you can question and test", link: { label: "Try Planner", href: "/ux-architect" }, skills: stars([
     ["MCP (Model Context Protocol)", "At United I connected AI agents to Figma through MCP. Design-to-development sync went from days to hours."],
-    ["LLM Prompt Engineering", "I ask UX Architect for a specific set of outputs, including an audience hypothesis and a journey. That makes the assumptions in a generated plan easier to review."],
+    ["LLM Prompt Engineering", "I ask Planner for a specific set of outputs, including an audience hypothesis and a journey. That makes the assumptions in a generated plan easier to review."],
     ["Generative UI", "I treat a generated wireframe as a proposal. I check which decision it puts first and where someone would go if the suggested path fails."],
     ["AI-Assisted Development", "I use AI to prototype interactions quickly, then try the awkward cases myself. What happens if someone closes a panel halfway through an animation?"],
     ["Claude", "I use Claude to explore implementation options for a prototype. I compare the results by trying the interaction and reviewing the code."],

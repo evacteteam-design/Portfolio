@@ -19,7 +19,7 @@ const faqs = [
   },
   {
     q: "What experience do you have with product ownership?",
-    a: "I decided what to include in UX Architect, designed and built it, and set limits on how people could use the AI service. I haven’t held a formal product owner title or managed a team backlog.",
+    a: "I took Product Planner from an idea to a working app. I chose the first release, designed the flow and built the AI and manual planning tools. I haven’t held a formal product owner title or managed a team backlog.",
   },
   {
     q: "How should I read the outcomes in your case studies?",

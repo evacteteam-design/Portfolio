@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, Check, ChevronLeft, Heart, MapPin, PawPrint, Search, Star } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Package, MessageSquareText } from "lucide-react";
 import styles from "./ux-brief.module.css";
 
 const ink = "#155c96";
@@ -15,14 +15,18 @@ function Phone({ x, y, children }: { x: number; y: number; children: React.React
   );
 }
 
-function Profile({ x, y, size }: { x: number; y: number; size: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${size / 48})`}>
-      <circle cx="24" cy="24" r="23" fill={wash} stroke="none" />
-      <circle cx="24" cy="19" r="8" fill="white" />
-      <path d="M9 39c3-14 27-14 30 0" fill="white" />
-    </g>
-  );
+function Caption({ x = 14, y, children, size = 10, color = ink }: {
+  x?: number; y: number; size?: number; children: string; color?: string;
+}) {
+  return <text x={x} y={y} stroke="none" fill={color} fontSize={size} fontWeight={600}>{children}</text>;
+}
+
+function Action({ children }: { children: string }) {
+  return <>
+    <rect x="13" y="178" width="102" height="28" rx="6" fill={blue} stroke="none" />
+    <Caption x={24} y={196} color="white">{children}</Caption>
+    <ChevronRight x={96} y={185} width={14} height={14} color="white" />
+  </>;
 }
 
 // A small wireflow for the same three screens visitors can inspect in the sample.
@@ -37,46 +41,40 @@ export function SampleScreens() {
         <path d="M162 163h36l-6-6m6 6-6 6M346 163h36l-6-6m6 6-6 6" />
       </g>
       <Phone x={26} y={55}>
-        <Search x={13} y={24} width={14} height={14} />
-        <path d="M35 31h53" opacity=".45" strokeWidth="3" />
-        <path d="M103 28h12m-12 6h12M107 26v4m4 2v4" />
-        <rect x="11" y="48" width="106" height="78" rx="6" fill={wash} stroke="none" />
-        <g stroke="white" strokeWidth="5">
-          <path d="M11 91l41-12 20 18 45-18M35 48l17 31-12 47M100 48 82 94l12 32M11 112l106-6" />
-        </g>
-        <MapPin x={55} y={61} width={25} height={25} color={blue} fill="white" />
-        <g fill={blue} stroke="white"><circle cx="32" cy="94" r="5"/><circle cx="92" cy="101" r="5"/></g>
-        {[136,175].map(y => (
-          <g key={y} transform={`translate(12 ${y})`}>
-            <Profile x={0} y={0} size={30} />
-            <path d="M39 10h39" strokeWidth="3" />
-            <path d="M39 20h52" opacity=".42" strokeWidth="3" />
-            <Heart x={93} y={3} width={11} height={11} />
+        <Caption y={38} size={13}>My orders</Caption>
+        {[0, 1, 2].map(i => <g key={i} transform={`translate(13 ${49 + i * 41})`}>
+          <rect width="102" height="35" rx="6" fill={i === 1 ? wash : "white"} stroke={i === 1 ? blue : "#cfe3f1"} />
+          <Package x={6} y={8} width={18} height={18} />
+          <Caption x={30} y={15} size={9}>{["Delivered", "Returned", "Delivered"][i]}</Caption>
+          <path d="M31 24h35" opacity=".32" strokeWidth="3" />
+          <ChevronRight x={83} y={11} width={13} height={13} />
+        </g>)}
+        <Action>View refund</Action>
+      </Phone>
+      <Phone x={208} y={23}>
+        <Caption y={38} size={13}>Your refund</Caption>
+        <rect x="13" y="50" width="102" height="33" rx="5" fill={wash} stroke="none" />
+        <Caption y={72} x={21} size={15}>$48.00</Caption>
+        <path d="M22 102v56" stroke="#91bedb" />
+        {["Approved", "Sent to bank", "Received"].map((label, i) => (
+          <g key={label} transform={`translate(22 ${102 + i * 28})`}>
+            <circle r="7" fill={i === 2 ? "white" : "#128079"} stroke={i === 2 ? "#91bedb" : "none"} />
+            {i < 2 && <Check x={-5} y={-5} width={10} height={10} stroke="white" strokeWidth={3} />}
+            <Caption x={14} y={3}>{label}</Caption>
           </g>
         ))}
-      </Phone>
-      <Phone x={208} y={20}>
-        <ChevronLeft x={10} y={22} width={16} height={16}/>
-        <Heart x={100} y={23} width={14} height={14}/>
-        <Profile x={35} y={32} size={58} />
-        <path d="M37 100h54" strokeWidth="4" />
-        {[0,1,2,3,4].map(i => <Star key={i} x={32 + 13 * i} y={110} width={11} height={11} fill="#ffda85" color="#c18321" />)}
-        <path d="M16 139h94M16 149h86M16 159h55" opacity=".45" strokeWidth="3" />
-        <rect x="13" y="178" width="102" height="28" rx="6" fill={blue} stroke="none" />
-        <PawPrint x={55} y={183} width={18} height={18} color="white" />
+        <Action>Need help?</Action>
       </Phone>
       <Phone x={390} y={55}>
-        <ChevronLeft x={10} y={23} width={15} height={15} />
-        <path d="M34 30h55" strokeWidth="3" />
-        <CalendarDays x={14} y={53} width={16} height={16} />
-        <path d="M39 61h37" strokeWidth="3" opacity=".6" />
-        {Array.from({ length: 21 }, (_, i) => (
-          <rect key={i} x={13 + i % 7 * 15} y={80 + Math.floor(i / 7) * 15}
-            width="11" height="11" rx="3" fill={i === 10 ? blue : wash} stroke="none" />
-        ))}
-        <path d="M15 142h98M15 153h67" opacity=".45" strokeWidth="3" />
-        <rect x="13" y="178" width="102" height="28" rx="6" fill={blue} stroke="none" />
-        <Check x={55} y={183} width={18} height={18} color="white" strokeWidth={2.5}/>
+        <Caption y={38} size={13}>Report a delay</Caption>
+        <rect x="13" y="51" width="102" height="36" rx="5" fill={wash} stroke="none" />
+        <MessageSquareText x={20} y={61} width={16} height={16} />
+        <Caption x={42} y={66} size={9}>Refund sent</Caption>
+        <path d="M43 76h43" opacity=".4" strokeWidth="3" />
+        <Caption y={106}>Add a note</Caption>
+        <rect x="13" y="116" width="102" height="50" rx="5" stroke="#a4c8de" />
+        <path d="M21 127h73m-73 10h55m-55 10h32" opacity=".33" strokeWidth="3" />
+        <Action>Send report</Action>
       </Phone>
     </svg>
   );
@@ -89,10 +87,10 @@ export function BriefPreview({ onOpen, buttonRef }: {
   return (
     <div className={styles.preview}>
       <div className={styles.drawing}><SampleScreens /></div>
-      <h2>Finding a dog walker</h2>
-      <p>See how a last-minute booking request becomes a user journey and three connected screens.</p>
+      <h2>Tracking a refund</h2>
+      <p>Would you still build a tracker if the bank couldn’t send updates? Change that assumption and see how the plan changes.</p>
       <button ref={buttonRef} type="button" onClick={onOpen} className={styles.sampleLink}>
-        Explore a sample brief <ArrowRight size={18} aria-hidden="true" />
+        Explore the sample plan <ArrowRight size={18} aria-hidden="true" />
       </button>
     </div>
   );

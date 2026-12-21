@@ -13,48 +13,48 @@ export interface LoadingCrewMember {
 export const LOADING_CREW: readonly LoadingCrewMember[] = [
   {
     id: "persona",
-    name: "Persona Pat",
-    board: "Personas",
+    name: "People",
+    board: "People",
     tone: "brand",
     quips: [
-      "Interviewing imaginary users. Very cooperative bunch.",
-      "Giving every persona a questionable coffee order.",
-      "Naming personas. Priya now owns a dog called Biscuit.",
-      "Asking “but what’s the user’s goal?” for the fifth time.",
+      "Who has to deal with this problem most often?",
+      "Who finds a workaround when the process breaks?",
+      "Whose experience might be missing from the plan?",
+      "Who could show you a recent example?",
     ],
   },
   {
     id: "journey",
-    name: "Journey Jo",
+    name: "Process",
     board: "Journey",
     tone: "success",
     quips: [
-      "Plotting a journey with one very dramatic dip.",
-      "Adding a sad face at step three. For realism.",
-      "Hunting for the exact moment users close the tab.",
-      "Turning friction into opportunities. Basically alchemy.",
+      "Where do people get stuck today?",
+      "Where does the work pass to someone else?",
+      "Which step could you remove?",
+      "When does someone have to ask for help?",
     ],
   },
   {
     id: "wireframe",
-    name: "Wireframe Wes",
-    board: "Wireframes",
+    name: "Scope",
+    board: "First release",
     tone: "warning",
     quips: [
-      "Drawing boxes. So many boxes.",
-      "Debating the hamburger menu. Again.",
-      "Nudging a button 2px left. Then back.",
-      "Making the logo bigger. (Kidding. Mostly.)",
-      "Squinting at the grid until everything lines up.",
+      "What can you try with the tools you already have?",
+      "What would you leave out of the first release?",
+      "What result would make you change course?",
+      "How could someone recover from a mistake?",
+      "What needs to be true before the team can start?",
     ],
   },
 ];
 
-// Long enough to read one joke, short enough that the scene keeps moving.
+// Long enough to read one question, short enough that the scene keeps moving.
 export const LOADING_SLOT_MS = 3600;
 export const LONG_WAIT_MS = 30_000;
 
-/** Who is working on which joke at a given tick. `run` varies the jokes between generations. */
+/** Who is working on which question at a given tick. `run` varies the questions between generations. */
 export function getLoadingMoment(tick: number, run = 0) {
   const crewIndex = tick % LOADING_CREW.length;
   const crew = LOADING_CREW[crewIndex];

@@ -2,7 +2,7 @@ export const chapters = [
   "Welcome",
   "United Airlines",
   "Axiom CI",
-  "UX Architect",
+  "Planner",
   "Sunset and stargazing",
   "Drift Island",
 ] as const;
