@@ -267,15 +267,15 @@ const planSections = (trial: boolean) => [
 
 type SectionName = ReturnType<typeof planSections>[number]["name"];
 
-function BriefSections({ data, onChange, example }: PlanProps & { example: number }) {
+function BriefSections({ data, onChange, example, initialSection }: PlanProps & { example: number; initialSection: SectionName }) {
   const { platform } = data;
-  const [active, setActive] = useState(0);
   const id = useId();
   const strip = useRef<HTMLDivElement>(null);
   const panels = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const trial = platform === "No new software";
   const sections = planSections(trial);
+  const [active, setActive] = useState(() => Math.max(0, sections.findIndex(section => section.name === initialSection)));
 
   function focusTab(index: number) {
     buttons.current[index]?.focus({ preventScroll: true });
@@ -394,7 +394,8 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
           <span>{data.researchNote}</span>
         </div>
       </header>
-      <BriefSections data={data} onChange={onChange} example={example} />
+      <BriefSections data={data} onChange={onChange} example={example}
+        initialSection={sample && example === 1 ? "Wireframes" : "Overview"} />
     </article>
   );
 }

@@ -68,7 +68,7 @@ export const laptopPlan: UXArchitectureResponse = {
       blocks: [
         { type: "header", label: "Review equipment", annotation: "Keep the request visible when switching roles." },
         { type: "form", label: "Laptop", control: "choice", required: true, items: [example("Standard 14-inch"), example("Performance 16-inch")], annotation: "Limit the choice to equipment IT can order." },
-        { type: "form", label: "I approve this laptop for the selected request", control: "check", required: true, annotation: "Separate choosing a laptop from authorizing the order." },
+        { type: "form", label: "I approve this laptop", control: "check", required: true, annotation: "Separate choosing a laptop from authorizing the order." },
         { type: "cta", label: "Approve and return to IT", annotation: "Hand the approved request back to IT." },
       ],
     },

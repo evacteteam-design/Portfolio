@@ -15,6 +15,8 @@ import styles from "./ux-brief.module.css";
 
 type View = "editor" | "loading" | "sample" | "result";
 
+const isSampleLink = () => ["#sample-brief", "#laptop-prototype"].includes(window.location.hash);
+
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
 
@@ -92,7 +94,10 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
 
   useEffect(() => {
     function followLink() {
-      if (window.location.hash === "#sample-brief") { setExample(0); setView("sample"); }
+      if (isSampleLink()) {
+        setExample(window.location.hash === "#laptop-prototype" ? 1 : 0);
+        setView("sample");
+      }
       if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");
       if (window.location.hash === "#inside-planner") {
         const notes = document.getElementById("inside-planner");
@@ -186,7 +191,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   }
 
   function returnToEditor() {
-    if (window.location.hash === "#sample-brief") {
+    if (isSampleLink()) {
       window.history.replaceState(window.history.state, "", "#start-brief");
     }
     setView("editor");
@@ -197,7 +202,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     setStartingProblem(plan.decision.problem);
     setDraftKey(value => value + 1);
     showPlan(plan);
-    if (window.location.hash === "#sample-brief") window.history.replaceState(window.history.state, "", "#start-brief");
+    if (isSampleLink()) window.history.replaceState(window.history.state, "", "#start-brief");
     if (view === "result") window.scrollTo({ top: 0, behavior: "instant" });
   }
 

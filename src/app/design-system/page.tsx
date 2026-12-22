@@ -4,7 +4,7 @@ import { createPageMetadata } from "@/lib/seo";
 export const metadata = createPageMetadata({
   title: "React & TypeScript Design System",
   description:
-    "Explore a themeable React and TypeScript component library, with accessible patterns, design tokens, and live examples.",
+    "See how Akhil Vanga built a React and TypeScript design system for Product Planner and Drift. Try the components and explore the decisions behind them.",
   path: "/design-system",
 });
 

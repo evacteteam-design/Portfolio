@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, LockKeyhole, 
 import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
 import { ScreenEditor } from "./ScreenEditor";
+import { PrototypeSelection } from "./PrototypeSelection";
 import styles from "./interactive-screens.module.css";
 
 type Props = {
@@ -198,11 +199,8 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
     const caption = label + (block.required ? "" : " (optional)");
     switch (kind) {
       case "date": return <DateField label={caption} value={value} onChange={change} required={block.required} />;
-      case "check": return <Checkbox label={caption} checked={!!value} onChange={e => change(e.target.checked ? "Confirmed" : "")} />;
-      case "choice": return <SelectField label={caption} value={value} required={block.required} onChange={e => change(e.target.value)}>
-        <option value="">Choose an option</option>
-        {items.map((item, i) => <option key={i} value={String(i)} disabled={String(i) === unavailable}>{[item.label, item.detail, item.status].filter(Boolean).join(" · ")}</option>)}
-      </SelectField>;
+      case "check":
+      case "choice": return <PrototypeSelection block={block} value={value} onChange={change} unavailable={unavailable} />;
       case "number":
       case "text": return <TextField label={caption} type={kind} step={kind === "number" ? "any" : undefined}
         value={value} required={block.required} onChange={e => change(e.target.value)} maxLength={120} />;

@@ -26,8 +26,6 @@
   /* Portfolio surfaces and case-study themes */
   --color-code-background: var(--surface);
   --color-code-foreground: var(--ink);
-  --color-catalog-highlight: #8DCEFF;
-  --color-catalog-detail: #B5DFFF;
   --color-study-ccs-background: #002244;
   --color-study-axiom-background: #061A2E;
   --color-portrait-blue: #1A7DD4;
@@ -101,8 +99,6 @@
   --type-size-meta: clamp(.9rem, 1vw, 1rem);
   --type-size-portfolio-hero: clamp(2.4rem, 10.5vw, 9.5rem);
   --type-size-study-metric-sm: 1.8rem;
-  --type-size-catalog-hero: clamp(1.75rem, 8vw, 2.8rem);
-  --type-size-catalog-title: clamp(2.8rem, 7vw, 5.5rem);
   --text-xs: var(--type-size-body-sm);
   --text-sm: var(--type-size-body-md);
   --text-base: var(--type-size-body);

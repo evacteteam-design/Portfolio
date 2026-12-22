@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { DesignSystemStory } from "./DesignSystemStory";
+import css from "./design-system-story.module.css";
 import {
   ArrowDown,
   BellRing,
@@ -65,6 +68,7 @@ import {
 } from "@akhil-vanga/design-system";
 
 const sections = [
+  { id: "case-study", label: "Case study", icon: Compass },
   { id: "foundations", label: "Foundations", icon: Palette },
   { id: "actions", label: "Actions", icon: MousePointerClick },
   { id: "forms", label: "Forms & inputs", icon: TextCursorInput },
@@ -112,7 +116,7 @@ const searchableComponents = [
   { name: "Breadcrumbs", section: "navigation", terms: "breadcrumbs navigation path" },
   { name: "Pagination", section: "navigation", terms: "pagination pages next previous" },
   { name: "Tree view", section: "navigation", terms: "tree hierarchy folders navigation" },
-  { name: "Data table", section: "data", terms: "table rows columns data grid" },
+  { name: "Data table", section: "data", terms: "table rows columns data grid filter sort search pagination responsive sticky" },
   { name: "Bar chart", section: "data", terms: "chart graph data visualization bars" },
   { name: "Card", section: "layout", terms: "card surface panel" },
   { name: "Grid", section: "layout", terms: "grid layout columns responsive" },
@@ -330,6 +334,7 @@ function SectionLinks({ onNavigate }: { onNavigate?: () => void }) {
         <a
           key={id}
           href={`#${id}`}
+          data-native-scroll=""
           onClick={onNavigate}
           className="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-[length:var(--type-size-body-sm)] font-medium text-[var(--ink2)] transition hover:bg-[var(--surface)] hover:text-[var(--accent)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--accent)]"
         >
@@ -367,6 +372,15 @@ export function DesignSystemCatalog() {
   );
   const visibleIds = new Set(visibleComponents.map((component) => component.name));
   const show = (name: string) => visibleIds.has(name);
+  const visibleSections = new Set(visibleComponents.map(component => component.section));
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // A case study link can target a component currently hidden by the catalog search.
+  function revealLinkTarget(event: React.MouseEvent<HTMLDivElement>) {
+    if (normalizedQuery && event.target instanceof Element && event.target.closest('a[href^="#"]')) {
+      flushSync(() => setQuery(""));
+    }
+  }
 
   useEffect(() => {
     if (!sectionsOpen) return;
@@ -463,30 +477,23 @@ export function DesignSystemCatalog() {
   ];
 
   return (
-    <div className="av-root min-h-screen bg-[var(--white)]">
-      <header className="relative overflow-hidden bg-[linear-gradient(130deg,#0B1929_0%,#123557_62%,#1A7DD4_150%)] pb-10 pt-24 text-white sm:pb-16 sm:pt-32">
-        <div className="relative mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14">
-          <h1
-            className="text-[length:var(--type-size-catalog-hero)] leading-[1.08] tracking-[-0.04em] sm:text-[length:var(--type-size-catalog-title)] sm:leading-[1.05]"
-          >
-            React <em className="font-normal text-[var(--color-catalog-highlight)]">design system.</em>
-          </h1>
-          <div className="mt-5 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
-            <p className="max-w-2xl text-[length:var(--type-size-body-sm)] leading-[1.7] text-white/75 sm:text-[length:var(--type-size-body)] sm:leading-[1.8] sm:text-white/65">
-              Explore {searchableComponents.length} components and patterns I built in React and TypeScript.
-              Try the live examples, check the props, and copy the code into your project.
+    <div className="av-root min-h-screen bg-[var(--white)]" onClickCapture={revealLinkTarget}>
+      <DesignSystemStory count={searchableComponents.length} />
+      <div id="catalog" tabIndex={-1} className={`${css.gutter} scroll-mt-16 pt-10 lg:pt-14`}>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-b border-[var(--border)] pb-6">
+          <div>
+            <h2 className="home-title">Component <em className="text-[var(--accent)]">catalog.</em></h2>
+            <p className="home-detail mt-2 text-[var(--ink2)]">
+              React 18+ · TypeScript · CSS tokens · v0.1.0 preview
             </p>
-            <div className="flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-t border-white/15 pt-4 text-xs text-white/80 sm:border-0 sm:pt-0 sm:text-[length:var(--type-size-body-sm)]">
-              <span>React 18+</span>
-              <span>TypeScript</span>
-              <span>CSS tokens</span>
-              <span className="text-[var(--color-catalog-detail)]">v0.1 · Preview</span>
-            </div>
           </div>
+          <a href="#getting-started" className="av-button av-button--primary shrink-0">
+            Get started <ArrowDown className="ml-2 size-3.5" aria-hidden="true" />
+          </a>
         </div>
-      </header>
+      </div>
 
-      <div className="mx-auto grid max-w-[var(--max-w)] gap-8 px-4 py-8 sm:px-6 md:px-14 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-10 lg:py-12">
+      <div className={`${css.gutter} grid gap-8 py-8 lg:grid-cols-[190px_minmax(0,1fr)] lg:gap-10 lg:py-12`}>
         <aside data-lenis-prevent="" className="relative lg:sticky lg:top-24 lg:h-fit lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:border-r lg:border-[var(--border)] lg:py-1.5 lg:pl-1.5 lg:pr-5">
           <div className="flex items-start gap-2 lg:block">
             <label className="relative block min-w-0 flex-1">
@@ -496,9 +503,10 @@ export function DesignSystemCatalog() {
                 className="av-input"
                 style={{ paddingInlineStart: "2.5rem", fontSize: "var(--av-text-base)" }}
                 type="search"
+                ref={searchRef}
                 value={query}
                 onChange={(event) => setQuery(event.currentTarget.value)}
-                placeholder="Search"
+                placeholder="Search library"
               />
             </label>
             <div ref={sectionsRef} className="contents lg:hidden">
@@ -526,25 +534,20 @@ export function DesignSystemCatalog() {
         </aside>
 
         <div className="min-w-0 space-y-12">
-          <section className="border-b border-[var(--border)] pb-7">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-              <div>
-                <h2 className="text-lg font-semibold text-[var(--ink)]">Use the library in your project</h2>
-                <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--ink2)]">
-                  Build the package from the repository, then import the components and stylesheet.
-                </p>
-              </div>
-              <a href="#getting-started" className="av-button av-button--primary shrink-0">
-                Get started <ArrowDown className="ml-2 size-3.5" aria-hidden="true" />
-              </a>
+          {normalizedQuery && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="status" className="text-base text-[var(--ink)]">
+                {visibleComponents.length === 0 ? "No matching components. Try a name like “Button” or “Table”." :
+                  `${visibleComponents.length} matching component${visibleComponents.length === 1 ? "" : "s"}`}
+              </p>
+              <Button variant="ghost" onClick={() => { setQuery(""); searchRef.current?.focus(); }}>Clear search</Button>
             </div>
-          </section>
+          )}
+          {!normalizedQuery && <FoundationTokens />}
 
-          <FoundationTokens />
-
-          <section id="actions" className="scroll-mt-24">
+          <section id="actions" hidden={!visibleSections.has("actions")} className="scroll-mt-24">
             <SectionHeading title="Actions" detail="Use the same action language across every product surface." />
-            <Showcase id="button" title="Button" tags="action primary secondary ghost danger sizes loading" description="Typed variants and sizes map directly to Figma properties: variant=primary|secondary|ghost|danger, size=sm|md|lg." code={`import { Button } from "@akhil-vanga/design-system";\n\n<Button variant="primary" size="md">Create project</Button>\n<Button variant="secondary" disabled>Unavailable</Button>\n<Button variant="primary" loading>Saving</Button>`}>
+            {show("Button") && <Showcase id="button" title="Button" tags="action primary secondary ghost danger sizes loading" description="Use one primary action for the next step. Keep alternatives secondary and use the danger variant for destructive actions." code={`import { Button } from "@akhil-vanga/design-system";\n\n<Button variant="primary" size="md">Create project</Button>\n<Button variant="secondary" disabled>Unavailable</Button>\n<Button variant="primary" loading>Saving</Button>`}>
               <Button>Primary action</Button>
               <Button variant="secondary">Secondary</Button>
               <Button variant="ghost">Ghost</Button>
@@ -592,7 +595,7 @@ export function DesignSystemCatalog() {
                   </Button>
                 </div>
               </div>
-            </Showcase>
+            </Showcase>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Badge") && <Showcase id="badge" title="Badge" tags="tag chip status" description="Compact status, category, or count labels." code={`import { Badge } from "@akhil-vanga/design-system";\n\n<Badge tone="success">Published</Badge>\n<Badge tone="warning">In review</Badge>`}>
                 <Badge tone="brand">New</Badge><Badge tone="success">Published</Badge><Badge tone="warning">In review</Badge><Badge tone="danger">Blocked</Badge>
@@ -607,7 +610,7 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="forms" className="scroll-mt-24">
+          <section id="forms" hidden={!visibleSections.has("forms")} className="scroll-mt-24">
             <SectionHeading title="Forms & inputs" detail="Labeled controls with validation, hints, and keyboard-visible focus." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Text field") && <Showcase id="text-field" title="Text field" tags="input text email password label validation" description="Automatically associates the label, hint, and error with the input." code={`import { TextField } from "@akhil-vanga/design-system";\n\n<TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." />`}>
@@ -637,10 +640,10 @@ export function DesignSystemCatalog() {
               {show("File dropzone") && <Showcase id="file-dropzone" title="File upload" tags="upload file drag drop attachment" description="Keyboard-accessible file picker with accepted types, multiple selection, and selected-file feedback." code={`import { FileDropzone } from "@akhil-vanga/design-system";\n\n<FileDropzone label="Add attachments" accept="image/*,.pdf" multiple />`}>
                 <div className="w-full"><FileDropzone label="Drop files here or browse" hint="PNG, JPG or PDF" accept="image/png,image/jpeg,.pdf" multiple /></div>
               </Showcase>}
-              {show("Select") && <Showcase id="select" title="Select" tags="dropdown option form" description="Single-select with text-only options, keyboard navigation, typeahead, and native form submission." code={`import { SelectField } from "@akhil-vanga/design-system";\n\n<SelectField label="Team size" defaultValue="">\n  <option value="" disabled>Select a team size</option>\n  <option value="small">1–10 people</option>\n</SelectField>`}>
+              {show("Select") && <Showcase id="select" title="Select" tags="dropdown option form" description="Use a select when people can scan a short list. For a longer list they need to search, use a combobox." code={`import { SelectField } from "@akhil-vanga/design-system";\n\n<SelectField label="Team size" defaultValue="">\n  <option value="" disabled>Select a team size</option>\n  <option value="small">1–10 people</option>\n</SelectField>`}>
                 <div className="w-full max-w-sm"><SelectField label="Team size" defaultValue=""><option value="" disabled>Select a team size</option><option value="small">1–10 people</option><option value="medium">11–50 people</option><option value="large">51+ people</option></SelectField></div>
               </Showcase>}
-              {show("Combobox") && <Showcase id="combobox" title="Combobox" tags="search filter select option" description="Search and select one option from a list." code={`import { ComboboxField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<ComboboxField label="Primary tool" name="tool" options={tools} />`}>
+              {show("Combobox") && <Showcase id="combobox" title="Combobox" tags="search filter select option" description="Use this when people know part of a name and need to narrow the list as they type." code={`import { ComboboxField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<ComboboxField label="Primary tool" name="tool" options={tools} />`}>
                 <div className="w-full max-w-sm"><ComboboxField label="Primary tool" name="tool" options={projectTools} /></div>
               </Showcase>}
               {show("Multi-select") && <Showcase id="multi-select" title="Multi-select" tags="multiple select search options chips" description="Search for and select multiple options. Selected items can be removed using the keyboard." code={`import { MultiSelectField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<MultiSelectField label="Tools" name="tools" options={tools} />`}>
@@ -658,13 +661,13 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="feedback" className="scroll-mt-24">
+          <section id="feedback" hidden={!visibleSections.has("feedback")} className="scroll-mt-24">
             <SectionHeading title="Feedback" detail="Keep users informed about progress, success, and next steps." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Alert") && <Showcase id="alert" title="Alert" tags="banner info error warning success" description="Persistent contextual feedback with semantic status roles." code={`import { Alert } from "@akhil-vanga/design-system";\n\n<Alert tone="success" title="Changes saved">Your settings are up to date.</Alert>`}>
+              {show("Alert") && <Showcase id="alert" title="Alert" tags="banner info error warning success" description="Keep important feedback near the task until it’s resolved. Say what happened and how to recover." code={`import { Alert } from "@akhil-vanga/design-system";\n\n<Alert tone="success" title="Changes saved">Your settings are up to date.</Alert>`}>
                 <div className="w-full"><Alert tone="success" title="Changes saved">Your settings are up to date.</Alert></div>
               </Showcase>}
-              {show("Toast") && <Showcase id="toast" title="Toast" tags="notification message" description="Short-lived feedback; provide a persistent alternative for critical errors." code={`import { Toast } from "@akhil-vanga/design-system";\n\n<Toast tone="success" title="Invite sent">Your teammate will receive an email shortly.</Toast>`}>
+              {show("Toast") && <Showcase id="toast" title="Toast" tags="notification message" description="Briefly confirm a low-risk action, like copying a link. Keep errors that need a response visible in an alert." code={`import { Toast } from "@akhil-vanga/design-system";\n\n<Toast tone="success" title="Invite sent">Your teammate will receive an email shortly.</Toast>`}>
                 {toastVisible ? <Toast title="Invite sent">Your teammate will receive an email shortly.</Toast> : <Button variant="secondary" onClick={() => setToastVisible(true)}>Show notification</Button>}
                 {toastVisible && <Button size="sm" variant="ghost" onClick={() => setToastVisible(false)}>Dismiss</Button>}
               </Showcase>}
@@ -683,10 +686,10 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="overlays" className="scroll-mt-24">
+          <section id="overlays" hidden={!visibleSections.has("overlays")} className="scroll-mt-24">
             <SectionHeading title="Overlays & disclosure" detail="Reveal extra context without losing the user's place." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Modal") && <Showcase id="modal" title="Modal dialog" tags="dialog modal overlay" description="Native dialog provides focus management, escape handling, and a modal backdrop." code={`import { Modal, Button } from "@akhil-vanga/design-system";\n\n<Modal open={open} onClose={() => setOpen(false)} title="Invite your team">\n  Add teammates to collaborate on this project.\n</Modal>`}>
+              {show("Modal") && <Showcase id="modal" title="Modal dialog" tags="dialog modal overlay" description="Ask for one decision before the person continues. Escape closes the dialog and returns focus to the trigger." code={`import { Modal, Button } from "@akhil-vanga/design-system";\n\n<Modal open={open} onClose={() => setOpen(false)} title="Invite your team">\n  Add teammates to collaborate on this project.\n</Modal>`}>
                 <Button onClick={() => setModalOpen(true)}>Open dialog</Button>
                 <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Invite your team" actions={<><Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button><Button onClick={() => setModalOpen(false)}>Send invite</Button></>}>
                   Add teammates to collaborate on this project.
@@ -695,7 +698,7 @@ export function DesignSystemCatalog() {
               {show("Popover") && <Showcase id="popover" title="Popover" tags="popover popup context help" description="An anchored panel for contextual information or controls. The trigger must forward its ref and props." code={`import { Button, Popover } from "@akhil-vanga/design-system";\n\n<Popover title="Project visibility" trigger={<Button>Visibility details</Button>}>\n  Only invited members can view this project.\n</Popover>`}>
                 <Popover title="Project visibility" trigger={<Button variant="secondary">Visibility details</Button>}>Only invited members can view this project.</Popover>
               </Showcase>}
-              {show("Drawer") && <Showcase id="drawer" title="Drawer" tags="drawer side panel overlay" description="A modal side panel for focused tasks. The trigger must forward its ref and props." code={`import { Button, Drawer } from "@akhil-vanga/design-system";\n\n<Drawer title="Project details" trigger={<Button>Open details</Button>}>\n  Review your project information here.\n</Drawer>`}>
+              {show("Drawer") && <Showcase id="drawer" title="Drawer" tags="drawer side panel overlay" description="Keep the page visible beside a longer task, like editing a record. Close the drawer to work on the page again." code={`import { Button, Drawer } from "@akhil-vanga/design-system";\n\n<Drawer title="Project details" trigger={<Button>Open details</Button>}>\n  Review your project information here.\n</Drawer>`}>
                 <Drawer title="Project details" trigger={<Button variant="secondary">Open details</Button>}>Review your project information here.</Drawer>
               </Showcase>}
               {show("Command palette") && <Showcase id="command-palette" title="Command palette" tags="command palette search actions" description="Search and run a short list of actions with a keyboard or pointer." code={`import { Button, CommandPalette } from "@akhil-vanga/design-system";\n\n<CommandPalette trigger={<Button>Open commands</Button>} commands={[\n  { id: "new", label: "Create project", onSelect: createProject },\n]} />`}>
@@ -718,7 +721,7 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="navigation" className="scroll-mt-24">
+          <section id="navigation" hidden={!visibleSections.has("navigation")} className="scroll-mt-24">
             <SectionHeading title="Navigation" detail="Help users understand where they are and what content is available." />
             <div className="grid grid-cols-1 gap-4">
               {show("Tree view") && <Showcase id="tree-view" title="Tree view" tags="tree hierarchy folders navigation" description="Navigate a hierarchy with arrow keys, Home and End. Enter or Space selects an item." code={`import { TreeView } from "@akhil-vanga/design-system";\n\nconst items = [{ id: "folder", label: "Project", children: [{ id: "file", label: "Research" }] }];\n<TreeView label="Project files" items={items} onSelect={handleSelect} />`}>
@@ -753,13 +756,13 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="data" className="scroll-mt-24">
+          <section id="data" hidden={!visibleSections.has("data")} className="scroll-mt-24">
             <SectionHeading title="Data display" detail="Practical patterns for dense product information." />
             <div className="space-y-4">
             {show("Bar chart") && <Showcase id="bar-chart" title="Bar chart" tags="chart graph data visualization bars" description="A simple horizontal chart for non-negative values, with an accessible data table." code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
               <BarChart title="Research activities" data={[{ label: "Interviews", value: 12 }, { label: "Surveys", value: 8 }, { label: "Workshops", value: 4 }]} />
             </Showcase>}
-            {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky column chooser" description="Select multiple headers to sort by priority. Select a header again to reverse its order. The centered ID stays visible as you scroll horizontally. Explore 15 columns and 100 sample records." code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true, align: "center" },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
+            {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky" description="The ID stays visible as you scroll across 15 columns. Select Role, then Status to sort within each role. Select a header again to reverse its order." code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true, align: "center" },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
               <div className="mx-auto w-full max-w-[100rem]">
                 <DataTable
                   caption="Demo project team members"
@@ -775,7 +778,7 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="layout" className="scroll-mt-24">
+          <section id="layout" hidden={!visibleSections.has("layout")} className="scroll-mt-24">
             <SectionHeading title="Layout primitives" detail="Small compositional helpers keep spacing and structure consistent." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
               {show("Card") && <Showcase id="card" title="Card" tags="surface panel" description="A bordered surface for grouping related information." code={`import { Card } from "@akhil-vanga/design-system";\n\n<Card><div className="av-card__body">Reusable content surface</div></Card>`}>
@@ -790,10 +793,10 @@ export function DesignSystemCatalog() {
             </div>
           </section>
 
-          <section id="getting-started" className="scroll-mt-24 border-t border-[var(--border)] pt-8">
+          <section id="getting-started" hidden={!!normalizedQuery} className="scroll-mt-24 border-t border-[var(--border)] pt-8">
             <h2 className="text-3xl text-[var(--black)]">Get started</h2>
             <p className="mt-3 text-sm leading-relaxed text-[var(--ink2)]">
-              Build the package from the repository, then add it to your React project. Requires React and React DOM 18 or newer.
+              Build the package from the <a className="text-[var(--accent)] underline" href="https://github.com/evacteteam-design/Portfolio/tree/main/packages/design-system">design system source</a>, then add it to a project with React and React DOM 18 or newer.
             </p>
             <ol className="mt-6 grid gap-4 xl:grid-cols-2">
               <li className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--av-color-canvas)] p-5">
