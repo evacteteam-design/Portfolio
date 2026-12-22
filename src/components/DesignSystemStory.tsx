@@ -14,7 +14,6 @@ const step = 1;
 const review = laptopPlan.wireframes[step];
 const device = review.blocks.findIndex(block => block.control === "choice");
 const consent = review.blocks.findIndex(block => block.control === "check");
-const action = review.blocks.find(block => block.type === "cta")!;
 const initial = { [fieldKey(step, device)]: "0" };
 
 function ApprovalDemo() {
@@ -38,7 +37,7 @@ function ApprovalDemo() {
       <section className={css.demo} aria-labelledby="demo-title">
         <div className={css.demoHeading}>
           <Laptop aria-hidden="true" size={21} />
-          <h2 id="demo-title">Laptop approval demo</h2>
+          <h2 id="demo-title">Laptop approval form</h2>
           <button type="button" onClick={() => { setStage("initial"); setAnswers(initial); }}>
             <RotateCcw size={15} aria-hidden="true" /> Reset
           </button>
@@ -53,16 +52,16 @@ function ApprovalDemo() {
         </div>
         <div className={css.control}>
           <Button type="button" disabled={!ready || approved} onClick={() => setStage("approved")}>
-            {approved ? <><Check size={18} aria-hidden="true" /> Approved in demo</> : action.label}
+            {approved ? <><Check size={18} aria-hidden="true" /> Approved in demo</> : "Approve laptop"}
           </Button>
           <a data-native-scroll="" href="#button">Button</a>
         </div>
         <p role="status" className={css.instruction}>
-          {approved ? `You approved the ${model?.label} laptop. Nothing was sent to IT.`
-            : !model ? "Choose a laptop before you approve the request."
-            : confirmed ? "Now switch laptops and watch the checkbox."
-            : stage === "changed" ? "The model changed, so the manager needs to approve it again."
-            : "Check the box, then switch to the other laptop."}
+          {approved ? `You approved the ${model?.label} laptop in this example. Nothing was sent.`
+            : !model ? "Choose a laptop to start the example."
+            : confirmed ? "The button is now active. Try changing the laptop model."
+            : stage === "changed" ? "The form cleared your approval because you changed the model."
+            : "Check the box to enable the button, then change the laptop model."}
         </p>
       </section>
     </div>
@@ -73,26 +72,27 @@ function Decisions() {
   return (
     <div className={css.decisions}>
       <details open>
-        <summary>What happens if the order changes? <ChevronDown aria-hidden="true" /></summary>
+        <summary>How three components work together <ChevronDown aria-hidden="true" /></summary>
         <p>
-          A manager approves a standard laptop. Someone switches it to a more expensive model.
-          If the box stays checked, IT could order a laptop the manager never approved.
+          In the laptop form, you choose a model from a <a href="#select">dropdown</a> and
+          select a <a href="#checkbox">checkbox</a> to enable the <a href="#button">approval button</a>.
         </p>
         <p>
-          I made Planner ask for approval again when the model changes. It also clears the old
-          order reference so IT can’t accidentally reuse it for a different laptop.
+          What if you change the model? Your approval was for the first laptop, so the form
+          clears the checkbox. Keeping that rule in the form lets me reuse the checkbox anywhere.
         </p>
+        <Link className={css.tableLink} href="/planner#laptop-prototype">See these components in Planner <ArrowUpRight aria-hidden="true" size={17} /></Link>
       </details>
       <details>
-        <summary>How I kept a wide table readable <ChevronDown aria-hidden="true" /></summary>
+        <summary>Keeping wide tables readable <ChevronDown aria-hidden="true" /></summary>
         <p>
-          My homepage table has three columns. The same component handles 15 in the catalog.
-          On a phone, squeezing all 15 into view would make even short names hard to read.
+          The homepage shows three columns. The catalog uses the same table with 15.
+          On a phone, I let the columns scroll sideways and kept the ID in view so you can
+          tell which row you’re reading.
         </p>
         <p>
-          I kept the ID visible as you scroll sideways so you can trace a value back to its row.
-          If you only need engineers, filter by role. If you need to compare all teams, sort by role,
-          then by status. I numbered the arrows to show which column takes priority.
+          I numbered the sort arrows to show which column takes priority. Try sorting by Role,
+          then Status. People with the same role stay together, sorted by status within that group.
         </p>
         <a className={css.tableLink} data-native-scroll="" href="#data-table">
           Try the 15-column table <ArrowDown size={17} aria-hidden="true" />
@@ -101,8 +101,8 @@ function Decisions() {
       <details>
         <summary>How I choose between similar controls <ChevronDown aria-hidden="true" /></summary>
         <ul>
-          <li>Use a <a href="#select">select</a> for a short list of laptop models.
-            Use a <a href="#combobox">combobox</a> when people need to type part of a name to find a colleague.</li>
+          <li>Use a <a href="#select">select</a> for a short list people can scan.
+            Use a <a href="#combobox">combobox</a> when typing a few letters is faster than scrolling.</li>
           <li>Use a <a href="#modal">dialog</a> for a single decision, like leaving a draft.
             A <a href="#drawer">drawer</a> gives a longer task, like editing a record, more room beside the list.</li>
           <li>A <a href="#toast">toast</a> can confirm that you copied a link.
@@ -112,27 +112,25 @@ function Decisions() {
       <details>
         <summary>What I check for accessibility <ChevronDown aria-hidden="true" /></summary>
         <p>
-          Try the <a href="#modal">dialog</a> with a keyboard. Open it, Tab through the actions, then press Escape.
-          Focus should stay inside while it’s open and return to the trigger when it closes.
-          I used the browser’s native dialog for that behavior.
+          Open the <a href="#modal">dialog</a> and press Tab. Focus should move between the controls
+          inside the dialog. Press Escape and focus should return to the button that opened it.
         </p>
         <p>
-          For forms, each field needs a label and a clear way to fix mistakes. A screen reader should
-          announce the error with the field. The other checks I’d require before release are visible
-          focus, sufficient contrast, readable text at higher zoom and comfortable touch targets.
+          For a <a href="#text-field">text field</a>, I connect the label, hint and error message to
+          the input so screen readers can announce them together. I also check that the focus ring is
+          visible and the message stays readable when you zoom in.
         </p>
       </details>
       <details>
-        <summary>How I’d manage changes across a team <ChevronDown aria-hidden="true" /></summary>
-        <p>I maintain this library myself. For a team, I’d use three steps.</p>
+        <summary>How I’d review a new component <ChevronDown aria-hidden="true" /></summary>
+        <p>I maintain the library myself. On a team, I’d ask three questions before adding a component.</p>
         <ol>
-          <li><strong>Propose.</strong> Show where a control falls short in a real task. Look for another
-            product that needs the same change before adding it to the library.</li>
-          <li><strong>Review.</strong> Pair a designer with an engineer. Compare the proposed states in the design
-            and in code, test keyboard and touch behavior, then try the change in each product that uses it.</li>
-          <li><strong>Release.</strong> Document the change with a working example. Once the library reaches 1.0,
-            use patch versions for fixes and minor versions for compatible additions. For a breaking change,
-            give teams a migration example and a deprecation period before the next major version.</li>
+          <li><strong>Do we need it?</strong> Show where an existing component falls short and
+            which other screens would benefit from the change.</li>
+          <li><strong>Does it work in practice?</strong> Review the design and code together.
+            Test each state with a keyboard and on a touch screen.</li>
+          <li><strong>Can teams adopt it safely?</strong> Publish a working example and release notes.
+            If it replaces an existing component, show how to switch and give teams time to update.</li>
         </ol>
       </details>
     </div>
@@ -147,8 +145,8 @@ export function DesignSystemStory({ count }: { count: number }) {
           <div className={css.intro}>
             <h1>React <em>design system.</em></h1>
             <p>
-              I designed and built this library so Product Planner could turn an AI-generated plan into a
-              working prototype. Drift and this portfolio use the same controls.
+              I designed and built reusable components for forms, navigation and data tables.
+              Try them here, see when to use each one and copy the React code.
             </p>
             <div className={css.links}>
               <a href="#catalog"><span><span className={css.browse}>Browse </span>{count} components</span> <ArrowDown size={17} aria-hidden="true" /></a>
@@ -161,17 +159,16 @@ export function DesignSystemStory({ count }: { count: number }) {
       <section id="case-study" aria-labelledby="story-title" tabIndex={-1} className={css.story}>
         <div className={css.wrap}>
           <div className={css.lead}>
-            <h2 id="story-title" className="home-title">What belongs in <em>the library?</em></h2>
+            <h2 id="story-title" className="home-title">Designing for <em>reuse.</em></h2>
             <p>
-              I wanted people to try different prototypes without having to learn new controls each time.
-              In Planner, AI describes the task and the choices. My code picks the matching components
-              and connects them into a working screen.
+              I defined colors, type sizes and corner radii as shared design tokens. A team can
+              change the look of every form in one place without changing how the controls work.
             </p>
             <p>
-              I kept keyboard controls, focus and styling in the library. Each product still decides
-              what a choice means and when it needs approval.
+              I also made the behavior reusable. Whether you’re saving a draft or sending an
+              invitation, the same button shows a spinner and blocks a second click while you wait.
             </p>
-            <Link href="/planner#laptop-prototype">Try the laptop request in Planner <ArrowUpRight aria-hidden="true" size={17} /></Link>
+            <a data-native-scroll="" href="#button">Try the button states <ArrowDown aria-hidden="true" size={17} /></a>
           </div>
           <Decisions />
         </div>
