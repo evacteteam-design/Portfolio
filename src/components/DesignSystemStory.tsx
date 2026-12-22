@@ -86,7 +86,7 @@ function Decisions() {
       <details>
         <summary>How I kept a wide table readable <ChevronDown aria-hidden="true" /></summary>
         <p>
-          My homepage table has three columns. The <a data-native-scroll="" href="#data-table">full example</a> has 15.
+          My homepage table has three columns. The same component handles 15 in the catalog.
           On a phone, squeezing all 15 into view would make even short names hard to read.
         </p>
         <p>
@@ -94,6 +94,9 @@ function Decisions() {
           If you only need engineers, filter by role. If you need to compare all teams, sort by role,
           then by status. I numbered the arrows to show which column takes priority.
         </p>
+        <a className={css.tableLink} data-native-scroll="" href="#data-table">
+          Try the 15-column table <ArrowDown size={17} aria-hidden="true" />
+        </a>
       </details>
       <details>
         <summary>How I choose between similar controls <ChevronDown aria-hidden="true" /></summary>

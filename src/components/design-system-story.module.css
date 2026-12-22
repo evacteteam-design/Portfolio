@@ -43,13 +43,13 @@
   text-wrap: pretty;
   color: #edf6ff;
 }
-.links, .links a, .lead a, .demoHeading, .demoHeading button {
+.links, .links a, .lead a, .tableLink, .demoHeading, .demoHeading button {
   display: flex;
   align-items: center;
   gap: .5rem;
 }
 .links { margin-top: 1.65rem; flex-wrap: wrap; gap: .5rem 1.6rem; }
-.links a, .lead a {
+.links a, .lead a, .decisions .tableLink {
   min-height: 44px;
   font-weight: 600;
   font-size: 1.0625rem;
@@ -164,6 +164,8 @@
 .decisions li::marker { color: var(--accent); }
 .decisions a { color: var(--accent); font-weight: 500; text-decoration: underline; text-underline-offset: .16em; }
 .decisions a:hover { color: var(--accent-dark); }
+.decisions .tableLink { margin-top: .5rem; }
+.decisions .tableLink:hover { text-decoration: underline; }
 @media (max-width: 72rem) {
   .wrap, .gutter { padding-inline: 2rem; }
   .wrap { gap: 2.5rem; }
