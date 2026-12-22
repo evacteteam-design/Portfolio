@@ -63,6 +63,9 @@ export function LineChart({ title, data, selectedIndex, onSelect, formatValue = 
   const values = series.map(p => p.value);
   const lo = Math.min(0, ...values);
   const hi = Math.max(0, ...values);
+  // Keep the end targets inside a narrow plot without shrinking the tap area.
+  const targetWidth = `min(44px, ${85 / series.length}%)`;
+  const halfWidth = `calc(${targetWidth} / 2)`;
   const points = series.map(({ label, value, index }, i) => ({
     label, value, index, x: series.length === 1 ? 160 : 20 + (280 * i) / (series.length - 1),
     y: 109 - 87 * (value - lo) / (hi - lo || 1),
@@ -79,7 +82,10 @@ export function LineChart({ title, data, selectedIndex, onSelect, formatValue = 
     </svg>
     {onSelect && points.map(p => <button key={p.index} type="button" aria-pressed={selectedIndex === p.index}
       aria-label={p.label + " · " + formatValue(p.value)} onClick={() => onSelect(p.index)}
-      style={{ left: 100 * p.x / 320 + "%", top: 100 * p.y / 120 + "%", width: "min(44px, " + 85 / points.length + "%)" }} />)}
+      style={{
+        left: `clamp(${halfWidth}, ${100 * p.x / 320}%, 100% - ${halfWidth})`,
+        top: 100 * p.y / 120 + "%", width: targetWidth,
+      }} />)}
     </div>
     <div aria-hidden><span>{series[0].label}</span>{series.length > 1 && <span>{series[series.length - 1].label}</span>}</div>
     <details><summary>View values</summary>

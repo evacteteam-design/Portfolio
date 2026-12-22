@@ -33,7 +33,6 @@
 .exports > button { padding-inline: .82rem; border-radius: .45rem; }
 .exports > button:first-of-type { min-width: 6rem; }
 .exportMenu { display: none; }
-.exports > button:last-of-type { margin-right: -.82rem; }
 .exports p { flex-basis: 100%; font-size: .95rem; color: var(--av-color-danger); }
 .heading {
   display: grid;
@@ -245,9 +244,12 @@
   .tools button { font-size: .86rem; }
 }
 .examples { display: grid; gap: .5rem; min-width: 0; align-self: start; }
+@media (min-width: 60rem) {
+  .examples { width: 20rem; }
+}
 .constraint, .library, .library > button, .savedRow, .editLink, .dialog header,
 .dialog fieldset > div, .dialog footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
-.constraint { color: #314d67; font-weight: 500; }
+.constraint { color: #314d67; font-weight: 500; justify-content: space-between; }
 .constraint > div { display: flex; padding: .2rem; background: #dce9f5; border-radius: .6rem; }
 .constraint button, .editLink, .shift {
   color: var(--av-color-brand-hover);

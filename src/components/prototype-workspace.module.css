@@ -34,6 +34,7 @@
 .heading svg { color:var(--av-color-brand); }
 .split,.inbox { display:grid; grid-template-columns:minmax(0,2fr) minmax(19rem,1fr); }
 .body,.side,.edit,.summary,.queue { padding:var(--gutter); min-width:0; }
+.body:has(> :global(.av-segments)) { container: filters / inline-size; }
 .side,.edit,.summary,.queue { background:var(--paper); border-inline-start:1px solid var(--edge); }
 .side,.edit,.reply { display:grid; align-content:start; gap:1rem; }
 .controls { margin-block:1.15rem; }

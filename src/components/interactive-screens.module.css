@@ -1,19 +1,22 @@
 .workspace { --secondary: #3e5b74; color: var(--av-color-ink); overflow-wrap: anywhere; }
-.toolbar, .actions, .title, .ctas, .sequence, .sequence button, .filters, .issue, .notes summary {
+.toolbar, .actions, .title, .ctas, .sequence button, .issue, .notes summary {
   display: flex; gap: .55rem; align-items: center;
 }
 .toolbar, .title, .notes summary { justify-content: space-between; }
-.toolbar, .actions, .ctas, .filters { flex-wrap: wrap; }
+.toolbar, .actions, .ctas { flex-wrap: wrap; }
 .actions { gap: .35rem 1.15rem; }
 .toolbar h3 { font-size: clamp(1.38rem, 2vw, 1.65rem); font-weight: 600; letter-spacing: -.022em; }
 .notice { color: var(--secondary); line-height: 1.5; margin: .3rem 0 1.3rem; }
 .layout { display: grid; grid-template-columns: minmax(0, 1.95fr) minmax(16rem, 1fr); gap: var(--gap); align-items: start; }
-.main { min-width: 0; }
+.main { min-width: 0; container: preview / inline-size; }
 .actions > button { min-height: 2.75rem; }
-.sequence { margin-bottom: 1rem; gap: .4rem 1rem; flex-wrap: wrap; }
+.sequence {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  margin-bottom: .8rem; gap: .5rem;
+}
 .sequence button {
-  min-height: 2.65rem; text-align: left; max-width: 100%; cursor: pointer; color: var(--secondary);
-  font-weight: 500; line-height: 1.3; padding-right: .4rem;
+  min-height: 2.75rem; text-align: left; justify-content: center; cursor: pointer; color: var(--secondary);
+  font-weight: 500; line-height: 1.3;
 }
 .sequence button[aria-current], .sequence button:hover { color: var(--av-color-brand-hover); }
 .sequence button span {
@@ -23,8 +26,12 @@
 .sequence button[aria-current] { font-weight: 600; }
 .sequence button[aria-current] span { background: var(--av-color-brand); color: white; }
 .compact { display: none; margin-bottom: 1rem; }
+@container preview (width < 30rem) {
+  .sequence { display: none; }
+  .compact { display: block; }
+}
 .device {
-  --pad: clamp(1rem, 2.1vw, 1.75rem);
+  --pad: clamp(1rem, 4cqi, 1.75rem);
   scroll-margin-top: calc(var(--nav) + var(--tab-height) + 1rem);
   background: white; border: 1px solid var(--line); border-radius: 1.15rem;
   box-shadow: 0 10px 26px -12px #0f355222; min-width: 0;
@@ -40,7 +47,19 @@
 .device p { color: var(--secondary); line-height: 1.5; }
 .device :global(.av-button), .device :global(.av-badge) { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
 .device :global(.av-button) svg { flex: none; }
-.filters { gap: .5rem; }
+/* Both screen forms and invoice review size filters to their inner content width. */
+.device [data-block=tabs] { container: filters / inline-size; }
+.device [data-block=tabs] :global(.av-segments) { display: flex; width: 100%; }
+.device :global(.av-segments) button { flex: 1 1 auto; min-height: 2.75rem; }
+@container filters (max-width: 24rem) {
+  .workspace :global(.av-segments) { display: flex; width: 100%; }
+  .shell .workspace :global(.av-segments) button { flex: 1 1 auto; min-height: 2.75rem; padding-inline: .38rem; }
+}
+@container filters (max-width: 18rem) {
+  .workspace :global(.av-segments):has(> button:nth-child(4):last-child) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .rows { border-top: 1px solid #dbe6ef; }
 .record {
   display: grid; width: 100%; grid-template-columns: minmax(0,1fr) auto; align-items: center; text-align: left;
@@ -85,14 +104,21 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
 .notes dl div { margin-bottom: .9rem; }
 .recovery p { margin-bottom: .8rem; }
 @container (max-width: 30rem) {
-  .record, button.record { grid-template-columns: auto minmax(0, 1fr); }
-  .record:not(button) { grid-template-columns: minmax(0,1fr); }
-  .record :global(.av-badge) { grid-column: -2; max-width: 100%; }
+  .device[data-booking=false] .rows .record { column-gap: .55rem; padding-inline: .25rem; }
+  .device[data-booking=false] .rows .rowLabel { display: contents; }
+  .device[data-booking=false] .rows .rowLabel > span { grid-column: -3 / -1; margin: 0; }
+  .device[data-booking=false] .rows .record :global(.av-badge) { grid-column: -2; grid-row: 1; max-width: 42cqi; padding-inline: .45rem; }
+  .cards .record { grid-template-columns: auto minmax(0, 1fr); }
+  .cards .record:not(button) { grid-template-columns: minmax(0,1fr); }
+  .cards .record :global(.av-badge) { grid-column: -2; max-width: 100%; }
   .ctas > :only-child { width: 100%; }
 }
+@container (max-width: 22rem) {
+  .ctas:has(> button + button) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .ctas > button { padding-inline: .55rem; }
+}
 @container brief (min-width: 54rem) {
-  .workspace[data-phone=true] .layout { grid-template-columns: minmax(0, 31rem) minmax(16rem, 1fr); max-width: 64rem; }
-  .workspace[data-phone=true] .device { max-width: 31rem; }
+  .workspace[data-phone=true] .layout { grid-template-columns: minmax(0, 35rem) minmax(16rem, 1fr); max-width: 68rem; margin-inline: auto; }
   .workspace[data-phone=true] .notes { padding-top: 3.9rem; }
 }
 @container brief (max-width: 53.99rem) {
@@ -100,8 +126,6 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
   .notes { padding: 0; }
 }
 @container brief (max-width: 38rem) {
-  .sequence { display: none; }
-  .compact { display: block; }
   .actions { gap: .35rem .75rem; }
   .actions > button { font-size: .92rem; }
   .toolbar { gap: .25rem; }
@@ -115,6 +139,7 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
   margin: 0; position: static; background: transparent; border: 0; color: inherit; padding: 0;
   max-width: none; max-height: none; width: 100%; overflow: visible;
 }
+html:has(.shell:modal) { overflow: hidden; }
 .shell:modal {
   position: fixed; inset: 0; margin: 0; width: 100%; height: 100dvh; overflow: auto;
   overscroll-behavior: contain; background: var(--av-color-surface); padding: clamp(.8rem, 2vw, 2.5rem);
@@ -122,9 +147,8 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
 }
 .shell:modal .workspace { max-width: 100rem; margin: auto; }
 .workspace[data-notes=false] .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
-.workspace[data-phone=true][data-notes=false] .main { width: min(100%, 30rem); margin: auto; }
-.workspace[data-notes=false] .main:has(.device) { max-width: 68rem; margin: auto; width: 100%; }
-.workspace[data-phone=true][data-notes=false] .main:has(.device) { max-width: 29rem; }
+.workspace[data-phone=false][data-notes=false] .main:has(.device) { max-width: 68rem; margin-inline: auto; width: 100%; }
+.workspace[data-phone=true] .main { width: 100%; max-width: 35rem; margin-inline: auto; }
 .notes[hidden] { display: none; }
 .device[data-booking=true] .rows, .device[data-booking=true] .cards {
   border: 0; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));
@@ -157,4 +181,9 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
   .toolbar .actions:has(> button:nth-of-type(4)) > button { justify-content:start; }
   .notice { font-size:.9rem; margin:.1rem 0 .8rem; }
   .notes { grid-row:1; }
+}
+@container brief (max-width:21rem) {
+  .toolbar .actions > button svg { display: none; }
+  .toolbar .actions > button { padding-inline: .2rem; gap: 0; }
+  .toolbar .expand { padding-inline: .5rem; }
 }

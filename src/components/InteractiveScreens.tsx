@@ -38,7 +38,7 @@ function Records({ block, answer, onChange, query, status, clear, unavailable }:
         const content = <>
           {pick && <span className={styles.tick} aria-hidden="true">{selected && <Check size={14} />}</span>}
           <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}{item.amount != null && <span>{item.amount}</span>}</span>
-          {item.status && <Badge tone={item.blockedReason ? "warning" : selected ? "brand" : "neutral"}>{item.status}</Badge>}
+          {item.status && <Badge tone={item.blockedReason && block.control !== "inspect" ? "warning" : selected ? "brand" : "neutral"}>{item.status}</Badge>}
         </>;
         return pick ? <ActionRow key={item.id} data-record="" selected={selected} disabled={unavailable === item.id} className={styles.record}
           onClick={() => onChange(selected ? "" : item.id)}>{content}</ActionRow>
