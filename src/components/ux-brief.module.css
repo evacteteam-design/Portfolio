@@ -132,7 +132,7 @@
 .problem > svg { flex: none; margin-top: .12rem; color: var(--av-color-danger); }
 .problem strong { font-weight: 600; }
 .problem p { color: var(--av-color-muted); margin-top: .25rem; }
-.form button:focus-visible, .sampleLink:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 3px; }
+.form button:focus-visible, .mic:focus-visible, .sampleLink:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 3px; }
 .editor:has([aria-invalid=true]) { border-color: var(--av-color-danger); }
 .form h2, .preview h2, .reply h2 {
   font-size: clamp(1.75rem, 2.7vw, 2.65rem);
@@ -190,7 +190,8 @@
 .tools { justify-content: space-between; padding: .5rem .8rem .8rem; }
 .tools button { padding-inline: .85rem; display: inline-flex; align-items: center; font-size: 1rem; min-height: 44px; cursor: pointer; gap: .5rem; border-radius: var(--av-radius-sm); font-weight: 600; }
 .tools .mic { color: #064e87; background: #deefff; }
-.tools .mic:not([aria-pressed="true"]):hover { background: #c8e4ff; }
+.tools .mic:enabled:not([aria-pressed="true"]):hover { background: #c8e4ff; }
+.tools button:disabled, .replyActions .sampleLink:disabled { opacity: .55; cursor: not-allowed; }
 .tools .attach { color: var(--av-color-brand); }
 .tools .attach:hover { background: var(--av-color-surface); }
 .sources { padding: .75rem .9rem .12rem; }
@@ -302,6 +303,9 @@
 }
 .reply h2 { font-size: clamp(1.6rem, 2.3vw, 2.15rem); }
 .reply p { color: var(--av-color-muted); }
+.reply .editor { margin-top: 0; }
+.reply .editor textarea { padding-bottom: .75rem; }
+.reply .editor:has(.tools) textarea { padding-bottom: .25rem; }
 .reply .next { color: var(--av-color-ink); font-weight: 500; }
 .reply ul { list-style: disc; padding-inline-start: 1.2rem; }
 .reply li + li { margin-top: .75rem; }

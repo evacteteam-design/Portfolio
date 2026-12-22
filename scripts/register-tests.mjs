@@ -13,7 +13,7 @@ registerHooks({
         if (existsSync(url)) return { url: url.href, shortCircuit: true };
       }
     }
-    if (s === "next/server" || s === "next/dist/server/image-optimizer/get-image-size") s += ".js";
+    if (s === "next/server" || s === "next/script" || s === "next/dist/server/image-optimizer/get-image-size") s += ".js";
     if (ctx.parentURL?.includes("/packages/design-system/src/") && s.startsWith(".") && s.endsWith(".js")) {
       for (const ext of [".tsx", ".ts"]) {
         let url = new URL(s.slice(0, -3) + ext, ctx.parentURL);
@@ -23,6 +23,9 @@ registerHooks({
     return next(s, ctx);
   },
   load(url, ctx, next) {
+    // Component tests run without Next's CSS module transform.
+    if (url.endsWith(".module.css"))
+      return { shortCircuit: true, format: "module", source: "export default {}" };
     if (/\.tsx?$/.test(url))
       return {
         format: "module",

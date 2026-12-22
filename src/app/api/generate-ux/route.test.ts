@@ -4,6 +4,9 @@ import { afterEach, beforeEach, mock, test } from "node:test";
 import { NextRequest } from "next/server";
 import { isUXArchitectureResponse, MAX_PLAN_BYTES } from "@/types/ux-architect";
 import { plannerResponseSchema } from "@/lib/ux-architect";
+import { workspaceExamples } from "@/lib/workspace-examples";
+import { workingPlan } from "@/lib/working-plan";
+import { workspaceFor } from "@/lib/prototype-workspace";
 import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { sampleBrief, receiptTrial } from "@/lib/sample-brief";
 import { consumeDailyBudget, consumeVisitorLimit, visitorGroup } from "@/lib/ux-architect-limits";
@@ -227,13 +230,16 @@ test("uses the documented OpenAI model and renders Responses API output as a val
 });
 
 test("the structured provider response keeps task controls and role handoffs through the route", async () => {
-  const plans = [laptopPlan, bookingPlan, sampleBrief, receiptTrial];
+  const plans = [laptopPlan, bookingPlan, sampleBrief, receiptTrial,
+    ...workspaceExamples.map(({ problem }) => workingPlan(problem, {}, "Recommend"))];
   let index = 0;
   mock.method(globalThis, "fetch", async () => {
     const plan = plans[index++];
     return Response.json(completedOutput({
       ...plan, wireframes: plan.wireframes.map(screen => ({
-        ...screen, blocks: screen.blocks.map(block => ({ control: "auto", items: [], required: false, ...block })),
+        ...screen, layout: screen.layout ?? "flow", outcome: screen.outcome ?? "standard",
+        blocks: screen.blocks.map(block => ({ control: "auto", required: false, ...block,
+          items: (block.items ?? []).map(item => ({ amount: null, ...item })) })),
       })),
     }));
   });
@@ -243,6 +249,7 @@ test("the structured provider response keeps task controls and role handoffs thr
     const { result } = await res.json();
     assert.ok(isUXArchitectureResponse(result));
     assert.deepEqual(result.journey, plan.journey);
+    assert.deepEqual(workspaceFor(result.wireframes), workspaceFor(plan.wireframes));
     assert.equal(result.wireframes.length, plan.wireframes.length);
     result.wireframes.forEach((screen, i) => screen.blocks.forEach((block, j) => {
       const original = plan.wireframes[i].blocks[j];

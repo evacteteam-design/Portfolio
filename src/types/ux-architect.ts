@@ -57,6 +57,8 @@ export const PROTOTYPE_CONTROLS = ["auto", "read", "pick", "inspect", "text", "n
 export type PrototypeControl = typeof PROTOTYPE_CONTROLS[number];
 
 export interface PrototypeItem {
+  amount?: number;
+  dayOffset?: number;
   label: string;
   detail: string;
   status: string;
@@ -73,9 +75,12 @@ export interface WireframeBlock {
 }
 
 export const SCREEN_OUTCOMES = ["standard", "return-to-list", "booking"] as const;
+export const SCREEN_LAYOUTS = ["flow", "tracker", "inbox", "store", "compare", "analytics", "trend"] as const;
+export type ScreenLayout = typeof SCREEN_LAYOUTS[number];
 export type ScreenOutcome = (typeof SCREEN_OUTCOMES)[number];
 
 export interface WireframeScreen {
+  layout?: ScreenLayout;
   outcome?: ScreenOutcome;
   screenName: string;
   purpose: string;
@@ -147,7 +152,7 @@ export const UX_TEXT_LIMITS: {
   journeyStage: Record<Exclude<keyof JourneyStage, "emotionalState">, number>;
   screen: Record<"screenName" | "purpose" | "recovery", number>;
   block: Record<"label" | "annotation", number>;
-  example: Record<keyof PrototypeItem, number>;
+  example: Record<Exclude<keyof PrototypeItem, "amount" | "dayOffset">, number>;
   confirmation: number;
 } = {
   decision: { problem: 500, objective: 200, alternative: 240, tradeoff: 260 },
@@ -187,7 +192,7 @@ export const UX_COUNTS = {
   screens: 3,
   minBlocks: 3,
   maxBlocks: 6,
-  examples: 5,
+  examples: 8,
 } as const;
 
 const wireframeBlockTypeSet: ReadonlySet<string> = new Set(WIREFRAME_BLOCK_TYPES);
@@ -246,6 +251,8 @@ function isJourneyStage(value: unknown): value is JourneyStage {
 
 function isPrototypeItem(value: unknown): value is PrototypeItem {
   return isRecord(value) && isBoundedString(value.label, UX_TEXT_LIMITS.example.label)
+    && (value.dayOffset === undefined || (typeof value.dayOffset === "number" && Number.isInteger(value.dayOffset) && value.dayOffset >= 0 && value.dayOffset <= 6))
+    && (value.amount === undefined || (typeof value.amount === "number" && Number.isFinite(value.amount) && value.amount >= 0 && value.amount <= 1e9))
     && Object.entries(UX_TEXT_LIMITS.example).every(([key, limit]) => {
       const field = value[key];
       return typeof field === "string" && field.length <= limit;
@@ -268,6 +275,7 @@ export function isWireframeScreen(value: unknown): value is WireframeScreen {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.screen) &&
+    (value.layout === undefined || SCREEN_LAYOUTS.some(layout => layout === value.layout)) &&
     (value.outcome === undefined || SCREEN_OUTCOMES.some(action => action === value.outcome)) &&
     (value.confirmation === undefined || isBoundedString(value.confirmation, UX_TEXT_LIMITS.confirmation)) &&
     Array.isArray(value.blocks) &&

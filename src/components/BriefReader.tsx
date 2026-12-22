@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, LayoutPanelT
 import { DropdownMenu, SelectControl } from "@akhil-vanga/design-system";
 import { PlanEditor, type PlanProps } from "./PlanEditor";
 import { InteractiveScreens } from "./InteractiveScreens";
+import { workspaceExamples } from "@/lib/workspace-examples";
 import { briefFile, planFilename, toMarkdown } from "@/lib/brief-presentation";
 import type {
   AdviceStep, UXArchitectureResponse, UserPersona,
@@ -59,7 +60,7 @@ function Overview({ data, goTo }: PlanData & { goTo: (section: SectionName) => v
         <section className={styles.divided}>
           <h4>Next step</h4>
           <p>{quickAnswer.steps[0].detail}</p>
-          <button type="button" className={styles.editLink} onClick={() => goTo(trial ? "Process" : "Wireframes")}>
+          <button type="button" className={styles.editLink} onClick={() => goTo(trial ? "Process" : "Prototype")}>
             {trial ? "See the trial steps" : "Try the prototype"} <ArrowRight size={16} aria-hidden="true" />
           </button>
         </section>
@@ -261,7 +262,7 @@ const planSections = (trial: boolean) => [
   { name: "Overview", title: "What to try first", Icon: LayoutPanelTop },
   { name: "Scope", title: "Priorities", Icon: ListChecks },
   { name: "Experience", title: "The user journey", Icon: Users },
-  { name: trial ? "Process" : "Wireframes", title: "How to run the trial", Icon: PanelsTopLeft },
+  { name: trial ? "Process" : "Prototype", title: "How to run the trial", Icon: PanelsTopLeft },
   { name: "Delivery", title: "Checks and measures", Icon: ClipboardCheck },
 ] as const;
 
@@ -315,9 +316,9 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
             }}
           >
             <Icon aria-hidden="true" />
-            {name === "Wireframes" || name === "Experience" ? <>
+            {name === "Prototype" || name === "Experience" ? <>
                 <span className={styles.fullLabel}>{name}</span>
-                <span className={styles.shortLabel}>{name === "Wireframes" ? "Screens" : "Journey"}</span>
+                <span className={styles.shortLabel}>{name === "Prototype" ? "Prototype" : "Journey"}</span>
               </> : name}
           </button>
         ))}
@@ -327,7 +328,7 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
           return (
             <div key={section} role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`}
               hidden={active !== index} tabIndex={0} className={styles.panel}>
-              {section !== "Wireframes" && (
+              {section !== "Prototype" && (
                 <div className={styles.sectionTitle}>
                   <h3>{title}</h3>
                   {active === index && <PlanEditor section={section} data={data} onChange={onChange} />}
@@ -337,7 +338,7 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
               {section === "Scope" && <Scope data={data} />}
               {section === "Experience" && <Experience data={data} onPreview={() => focusTab(3)} />}
               {section === "Process" && <Trial data={data} />}
-              {section === "Wireframes" && !trial && <InteractiveScreens key={example} screens={data.wireframes} platform={platform}
+              {section === "Prototype" && !trial && <InteractiveScreens key={example} screens={data.wireframes} platform={platform}
                 onUpdate={wireframes => onChange({ ...data, wireframes })} />}
               {section === "Delivery" && <Delivery data={data} />}
             </div>
@@ -376,6 +377,7 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
             <option value="0">Refund tracking</option>
             <option value="1">IT laptop requests</option>
             <option value="2">Studio booking</option>
+            {workspaceExamples.map((e, i) => <option key={e.layout} value={i + 3}>{e.name}</option>)}
           </SelectControl>
         {example === 0 && <div className={styles.constraint} role="group" aria-label="Can the bank provide reliable updates?">
           <span>Bank updates available?</span>
@@ -395,7 +397,7 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
         </div>
       </header>
       <BriefSections data={data} onChange={onChange} example={example}
-        initialSection={sample && example === 1 ? "Wireframes" : "Overview"} />
+        initialSection={sample && example >= 1 ? "Prototype" : "Overview"} />
     </article>
   );
 }

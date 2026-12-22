@@ -6,6 +6,7 @@ import {
   WIREFRAME_BLOCK_TYPES,
   PROTOTYPE_CONTROLS,
   SCREEN_OUTCOMES,
+  SCREEN_LAYOUTS,
   isRecord,
   isUXArchitectureResponse,
   isWireframeBlockType,
@@ -23,21 +24,21 @@ const WIREFRAME_BLOCK_GUIDE: Record<WireframeBlockType, string> = {
   search: "filters rows on this screen. Only use with a list, map or card-grid",
   media: "catalog of named resources with descriptions",
   "card-grid": "cards with examples. Use pick for one selection or read for information",
-  list: "rows with 2-4 examples. Use pick for one selection or read for a timeline or details",
+  list: "rows with 2-4 examples in a flow, 4-8 in a workspace. Use pick for one selection or read for a timeline or details",
   map: "named locations and addresses in a location picker",
   calendar: "one date picker. For time slots add a separate choice field",
   chat: "example conversation with a local message composer",
   metric: "summary figures, one item per metric with a number in detail",
-  chart: "bar chart. Use item labels for categories and plain nonnegative numbers in detail",
+  chart: "bar chart. Use numeric amount and explanatory detail for analytics or trend. In a flow put the plain nonnegative number in detail",
   form: "ONE labeled input. Choose text, note (long text), number, check (confirmation) or choice (dropdown with items)",
-  cta: "one primary button at the bottom. Advances to the next screen or finishes on the last screen",
+  cta: "primary action. In a flow advances or finishes. In a workspace use the action for that layout",
 };
 
 const PLATFORM_GUIDANCE: Record<UXPlatform, string> = {
   "Mobile app":
     "Use one short column. Make actions easy to reach.",
   "Web SaaS":
-    "Favor searchable work lists and short forms.",
+    "Use the available width for related work. Keep the main action close to its data.",
   "Enterprise dashboard":
     "Favor scannable comparisons and a list of actual tasks to act on.",
 };
@@ -171,6 +172,7 @@ export const uxArchitectureSchema = objectSchema({
     `Zero screens for No new software. Otherwise one to ${UX_COUNTS.screens} connected screens covering the task.`,
     objectSchema({
       screenName: text(UX_TEXT_LIMITS.screen.screenName, "Short screen name."),
+      layout: { type: "string", enum: [...SCREEN_LAYOUTS], description: "Choose the interaction that accomplishes the user's goal. Use flow for ordered steps and custom combinations. Other layouts are complete single-screen workspaces." },
       purpose: text(
         UX_TEXT_LIMITS.screen.purpose,
         "What the user accomplishes on this screen.",
@@ -189,6 +191,8 @@ export const uxArchitectureSchema = objectSchema({
           required: { type: "boolean", description: "True when this input or selection must be completed to continue. False for other blocks." },
           items: arraySchema(0, UX_COUNTS.examples, "Fictional examples or options for this block only. Empty array for other blocks.", objectSchema({
             label: text(UX_TEXT_LIMITS.example.label, "Distinct option, category or sample record."),
+            dayOffset: { type: ["integer", "null"], description: "Only for tasks. Today is 0, tomorrow is 1, up to 6. Null for other layouts." },
+            amount: { type: ["number", "null"], description: "Nonnegative sample value up to 1 billion for a workspace. Null when absent or in a flow. Never infer a missing amount as zero." },
             detail: text(UX_TEXT_LIMITS.example.detail, "Short supporting data, or empty string."),
             status: text(UX_TEXT_LIMITS.example.status, "Short named state used for filtering, or empty string."),
             blockedReason: text(UX_TEXT_LIMITS.example.blockedReason, "Only for an unavailable option. Explain why it cannot proceed. Otherwise empty string."),
@@ -293,6 +297,7 @@ export function normalizeUXArchitecture(value: unknown): unknown {
     }),
     wireframes: normalizeList(value.wireframes, UX_COUNTS.screens, (screen) => ({
       ...pickText(screen, UX_TEXT_LIMITS.screen),
+      ...(screen.layout !== undefined ? { layout: screen.layout } : {}),
       ...(screen.outcome !== undefined ? { outcome: screen.outcome } : {}),
       ...(typeof screen.confirmation === "string" && screen.confirmation.trim()
         ? { confirmation: clampText(screen.confirmation, UX_TEXT_LIMITS.confirmation) } : {}),
@@ -309,7 +314,11 @@ export function normalizeUXArchitecture(value: unknown): unknown {
               ...(block.required !== undefined ? { required: block.required } : {}),
               ...(Array.isArray(block.items) ? {
                 items: block.items.filter(isRecord).filter(item => typeof item.label === "string" && item.label.trim())
-                  .slice(0, UX_COUNTS.examples).map(item => pickText(item, UX_TEXT_LIMITS.example)),
+                  .slice(0, UX_COUNTS.examples).map(item => ({
+                    ...pickText(item, UX_TEXT_LIMITS.example),
+                    ...(item.dayOffset != null ? { dayOffset: item.dayOffset } : {}),
+                    ...(item.amount != null ? { amount: item.amount } : {}),
+                  })),
               } : {}),
             }))
             .filter((block) => isWireframeBlockType(block.type))
@@ -403,7 +412,7 @@ Choose a response before doing any planning. Return exactly one reply matching t
 - technical: For infrastructure or backend work without a user interface, describe the change, dependencies, a test including failure and a rollback or risk. Explain the impact to the business in everyday language. For rollback, give a specific stop condition, responsible role, safe restoration step and record reconciliation check.
 - process: For a practical workflow improvement, use the existing tools. Assign a proposed owner, one trial, exceptions and an observable measure. No platform or screens.
 - improve: For a change to existing software, retain working steps and identify the broken interaction, what should stay and how to test the fix.
-- new: Only when a new interface is justified by a specific task, show the smallest usable release. Consider a trial with existing tools first.
+- new: When someone asks for a particular interface for a concrete task, design the working experience they requested. Do not replace that experience with a spreadsheet trial or defer its main capability.
 Do not propose software if it is ruled out. When the requested approach cannot help, give a short answer explaining why. Never invent product work to fit a format. Only use the kinds available in the schema. Preserve human oversight. Avoid harmful actions and individualized professional advice. For imminent danger direct people to local emergency services. Never invent evidence or claim that a hypothesis has been verified. Use plain text and avoid Markdown.`;
   if (direction === "answer" || direction === "technical") return instructions;
   return `${instructions}
@@ -428,7 +437,15 @@ Plan
 - Cover the first release with testable stories. Include a recovery path in each story. Use measurable outcomes with a baseline to collect. Never invent statistics, targets, evidence, customers, quotes, effort estimates or research outcomes.
 - Use as few user groups and stages as the problem needs. Make them hypotheses grounded in behavior. Follow the first persona from need to resolution. Keep labels distinct. Cover the same task across the journey, scope, screens and acceptance criteria.
 - Treat mandatory constraints as pass/fail acceptance criteria. For prohibited events require zero violations, even when the baseline is unknown.
-- For software, design one connected task in one to three ordered screens. Use one primary cta last on each screen. Previous choices and form entries automatically carry forward. Do not repeat them as fixed data. Show how to handle missing requirements. Explain why each control belongs. Only the final action completes the task.
+- For software, show the product in use, with meaningful sample data and a complete primary interaction. Preserve requested features in scope.now. Describe how the user changes something and sees the effect. Check that the controls support every promised interaction, including each delivery criterion. Avoid generic "Continue" buttons when an action has a name. Never include product planning instructions inside a prototype.
+- Choose the layout by the work people need to do, independent of industry. For one of the following workspaces return exactly ONE screen with header (product view name), the specified data block(s) and cta. Use standard outcome. The app supplies the interactions described here. Use control read and required false on workspace data blocks. Do not add extra blocks. Provide 4–8 distinct rows using the user's vocabulary. Give the cta the name of the main action.
+  tracker: for managing daily tasks, milestones or work progress. A list of tasks, label each with a concrete activity. Detail is a short project or context, status is High, Normal or Low priority. Amount is current completion 0–100, include both partial and complete work today. Set dayOffset to 0 for today. Schedule a couple of future tasks at offsets 1 to 6 if useful. The app shows daily and weekly views, totals, filters, individual progress, completion, create and edit. For a dashboard to plan tasks and track progress use tracker, never a pick-then-edit form. CTA adds an item.
+  inbox: for conversations and support tickets. A list of threads. Label is subject, detail is the initial incoming message, status is the queue or category. Supports search, replies and resolve/reopen. CTA sends a reply.
+  store: for browsing and ordering priced goods. A card-grid of products with detail, category in status and unit price in amount. Include currency code in the block label if not USD. Supports search, filters, cart quantities and simulated checkout. CTA places a demo order. Never request payment details.
+  compare: for checking billed amounts against reference terms. Two lists with identical unique item labels. First actual charges, then agreed rates, both with numeric amount, detail for source evidence. Null if missing. Include currency code in list label if not USD. Supports comparison, flagging and reviewing, never payment. CTA marks a line reviewed.
+  trend: for a numeric measure over time. A chart with time periods in chronological order, one per label, numeric amount and context in detail. The line chart keeps this order. CTA inspects a period.
+  analytics: for monitoring a numeric measure across categories. A chart with the measure and units in the block label. Each item has a numeric amount, label, short explanation as detail, optional group as status. Search, filter, sort and inspect individual values. CTA inspects a value.
+- For all other scenarios use flow. Compose one to three connected screens from the blocks below. Support the actual task with domain-specific controls and realistic data. Include relevant summary data, charts and choices where useful. Use one primary cta last on each screen. Previous choices and form entries appear in a summary. Do not repeat them as fixed data. Explain why each control belongs. Only the final action completes the task.
 - When the task is to inspect and return, include a searchable list of at least two items with required selection. Show details, then use return-to-list to restore the selection. Do not claim a return in a success message.
 - For reservations include at least two available example times or rooms in a required pick list. Use booking for the final action. The simulation can take a slot away and will provide its own demo reference.
 - Include concrete fictional examples for lists, choices, metrics, charts and conversations. Use neutral sample references, no personal or sensitive information. Never treat examples as evidence. Keep each set short. Leave at least one selectable path open. Use empty items for all other blocks. No URLs, HTML, scripts or code. Use only these blocks:

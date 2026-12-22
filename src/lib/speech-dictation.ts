@@ -29,21 +29,21 @@ export function describeDictationError(code: string): string | null {
     case "aborted":
       return null;
     case "no-speech":
-      return "Didn't catch that. Tap the mic and try again.";
+      return "I didn’t catch that. Select Talk to try again.";
     case "audio-capture":
-      return "No microphone was found. Check your device, or type your idea instead.";
+      return "No microphone found. Check your device or type instead.";
     case "not-allowed":
-      return "Microphone access is blocked. Allow it in your browser's site settings, or type your idea instead.";
+      return "Microphone access is blocked. Allow it in your browser’s site settings or type instead.";
     case "service-not-allowed":
-      return "Speech recognition is turned off in this browser. Enable dictation in your settings, or type your idea instead.";
+      return "Speech recognition is off. Enable it in your browser settings or type instead.";
     case "network":
-      return "Couldn't reach your browser's speech service. Try again in Chrome, Edge, or Safari, or type your idea instead.";
+      return "Couldn’t reach your browser’s speech service. Check your connection or type instead.";
     case "language-not-supported":
-      return "Voice input doesn't support your language setting. Type your idea instead.";
+      return "Voice input doesn’t support your language setting. You can still type here.";
     case "unavailable":
-      return "Voice input isn't working in this browser. Try Chrome, Edge, or Safari, or type your idea instead.";
+      return "Voice input isn’t working in this browser. You can type here or use your keyboard’s microphone.";
     default:
-      return "Voice input stopped unexpectedly. Try again, or type your idea instead.";
+      return "Voice input stopped unexpectedly. Try again or type instead.";
   }
 }
 

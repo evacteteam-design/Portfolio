@@ -62,4 +62,5 @@ export type { TreeItem, TreeViewProps } from "./tree-view.js";
 export { CommandPalette } from "./command-palette.js";
 export type { Command, CommandPaletteProps } from "./command-palette.js";
 export { BarChart } from "./bar-chart.js";
+export { ActionRow, LineChart, ProgressRing, QuantityStepper, SearchField, SegmentedControl } from "./workspace.js";
 export type { BarChartItem, BarChartProps } from "./bar-chart.js";

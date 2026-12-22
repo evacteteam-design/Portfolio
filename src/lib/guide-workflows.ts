@@ -1,4 +1,5 @@
 import { example } from "./sample-brief";
+import { exampleFor, workspaceWorkflow } from "./workspace-examples";
 import type { WireframeScreen } from "@/types/ux-architect";
 
 // Hand-authored examples for the local guide. Only use these when the input
@@ -59,6 +60,8 @@ const studioScreens: WireframeScreen[] = [
 ];
 
 export function guideWorkflow(problem: string, secondReview: boolean) {
+  const exampleMatch = exampleFor(problem);
+  if (exampleMatch && !secondReview) return workspaceWorkflow(exampleMatch);
   if (/\b(?:buyers?|purchas\w*|procurement)\b/i.test(problem) && /\b(?:list|row|filter\w*|lose (?:my|their) place)\b/i.test(problem)
     && /\b(?:owner|approv\w*|reviewer)\b/i.test(problem)) return {
     title: "Keep the buyer’s place", role: "Buyer",

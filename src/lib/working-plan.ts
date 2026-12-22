@@ -1,4 +1,5 @@
 import { guideWorkflow } from "./guide-workflows";
+import { exampleFor } from "./workspace-examples";
 import { trialRules } from "./trial-rules";
 import { example, sampleBrief } from "./sample-brief";
 import type { Direction } from "./planner-intake";
@@ -116,7 +117,8 @@ function startingPoint(problem: string) {
 export function workingPlan(problem: string, context: PlanContext, preference: PlatformPreference, title = "", change = "", direction: Direction = "auto"): UXArchitectureResponse {
   const fit = (text: string, limit: number) => text.length > limit ? text.slice(0, limit - 1).trimEnd() + "…" : text;
   const evidence = [problem, context.today, context.audience, context.success].filter(Boolean).join("\n");
-  const process = preference === "Recommend" || direction === "process";
+  const matched = exampleFor(evidence);
+  const process = direction === "process" || (preference === "Recommend" && !matched);
   const { critical, other } = trialRules(evidence);
   const workflow = process || change ? undefined : guideWorkflow(evidence, Boolean(critical));
   const start = workflow ? { ...workflow, prototype: workflow, action: workflow.change } : startingPoint(evidence);
@@ -148,7 +150,7 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
   ]);
   return {
     projectTitle: title || start.title,
-    platform: process ? "No new software" : preference,
+    platform: process ? "No new software" : preference === "Recommend" ? "Web SaaS" : preference,
     valueProposition: goal,
     researchNote: !process && !demo ? "Built-in starter template. Edit the example screen to match your task before testing." : problem.length > 500
       ? "Built-in guide. This plan shows a short excerpt. Return to the problem for your full notes."

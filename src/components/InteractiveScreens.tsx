@@ -1,8 +1,10 @@
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, useMemo } from "react";
 import {
-  Alert, Badge, BarChart, Button, Checkbox, DateField, SelectField, TextArea, TextField,
+  ActionRow, SearchField, SegmentedControl, Alert, Badge, BarChart, Button, Checkbox, DateField, SelectField, TextArea, TextField,
 } from "@akhil-vanga/design-system";
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, LockKeyhole, RotateCcw } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, LockKeyhole, RotateCcw, Maximize2, Minimize2, NotebookText } from "lucide-react";
+import { upgradeTaskPlan, workspaceFor } from "@/lib/prototype-workspace";
+import { PrototypeWorkspace } from "./PrototypeWorkspace";
 import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
 import { ScreenEditor } from "./ScreenEditor";
@@ -35,11 +37,11 @@ function Records({ block, answer, onChange, query, status, clear, unavailable }:
         const selected = item.id === answer;
         const content = <>
           {pick && <span className={styles.tick} aria-hidden="true">{selected && <Check size={14} />}</span>}
-          <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}</span>
+          <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}{item.amount != null && <span>{item.amount}</span>}</span>
           {item.status && <Badge tone={item.blockedReason ? "warning" : selected ? "brand" : "neutral"}>{item.status}</Badge>}
         </>;
-        return pick ? <button key={item.id} type="button" data-record="" aria-pressed={selected} disabled={unavailable === item.id} className={styles.record}
-          onClick={() => onChange(selected ? "" : item.id)}>{content}</button>
+        return pick ? <ActionRow key={item.id} data-record="" selected={selected} disabled={unavailable === item.id} className={styles.record}
+          onClick={() => onChange(selected ? "" : item.id)}>{content}</ActionRow>
           : <div key={item.id} className={styles.record}>{content}</div>;
       })}
     </div>
@@ -70,7 +72,9 @@ function Summary({ entries }: { entries: ReturnType<typeof recap> }) {
   </dl>;
 }
 
-function Playground({ screens, platform, onUpdate, initial, onRestart, nextReference }: Props & {
+function Playground({ screens, platform, onUpdate, initial, onRestart, nextReference, expanded, toggle }: Props & {
+  expanded: boolean;
+  toggle: () => void;
   initial: number;
   nextReference: () => string;
   onRestart: (step: number) => void;
@@ -88,6 +92,8 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
   const [failNext, setFailNext] = useState(false);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [notes, setNotes] = useState(false);
+  const workspace = workspaceFor(screens);
   const frame = useRef<HTMLDivElement>(null);
   const hint = useId();
   const screen = preview[step];
@@ -207,17 +213,18 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
       case "note": return <TextArea label={caption} value={value} required={block.required}
         onChange={e => change(e.target.value)} rows={3} maxLength={360} />;
       case "chat": return <Chat block={block} />;
-      case "search": if (rows.length) return <TextField label={label} type="search" value={query}
-        onChange={e => filterRows(e.target.value, filter)} />; break;
-      case "tabs": if (statuses.length) return <div className={styles.filters} role="group" aria-label={label}>
-        {["", ...statuses].map(status => <Button key={status} type="button" aria-pressed={filter === status} size="sm"
-          variant={status === filter ? "primary" : "secondary"} onClick={() => filterRows(query, status)}>{status || "All"}</Button>)}
-      </div>; break;
+      case "search": if (rows.length) return <SearchField label={label} value={query}
+        onChange={value => filterRows(value, filter)} />; break;
+      case "tabs": if (statuses.length) {
+        const all = statuses.includes("All") ? "All statuses" : "All";
+        return <SegmentedControl label={label} options={[all, ...statuses]} value={filter || all}
+          onChange={next => filterRows(query, next === all ? "" : next)} />;
+      } break;
       case "read":
       case "pick": return <Records {...{ block, query, unavailable }} answer={value} onChange={change} status={filter} clear={() => filterRows("", "")} />;
       case "chart": {
-        const data = items.filter(item => item.detail.trim() && Number.isFinite(Number(item.detail)) && Number(item.detail) >= 0)
-          .map(item => ({ label: item.label, value: Number(item.detail) }));
+        const data = items.filter(item => item.amount != null || item.detail.trim() && Number.isFinite(Number(item.detail)) && Number(item.detail) >= 0)
+          .map(item => ({ label: item.label, value: item.amount ?? Number(item.detail) }));
         if (data.length && data.length === items.length) return <BarChart title={label} data={data} />;
         break;
       }
@@ -228,10 +235,11 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
     return <div><h5>{label}</h5><p>{block.annotation}</p></div>;
   }
 
-  return <section aria-label="Interactive prototype" className={styles.workspace} data-phone={platform === "Mobile app"}>
+  return <section aria-label="Interactive prototype" className={styles.workspace} data-phone={platform === "Mobile app"} data-notes={notes}>
     <div className={styles.toolbar}>
-      <h3>Try the prototype</h3>
+      <h3>{expanded ? "Prototype" : "Try the prototype"}</h3>
       <div className={styles.actions}>
+        <Button variant="ghost" size="sm" aria-expanded={notes} onClick={() => setNotes(!notes)}><NotebookText size={16} aria-hidden />Design notes</Button>
         <Button variant="ghost" size="sm" onClick={() => onRestart(0)}><RotateCcw size={16} aria-hidden="true" /> Reset</Button>
         <ScreenEditor final={last} screen={screens[step]} otherNames={screens.filter((_, i) => i !== step).map(s => s.screenName)}
           onRemove={screens.length > 1 ? () => {
@@ -242,13 +250,25 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
             onRestart(step);
             onUpdate(screens.map((s, i) => i === step ? edited : s));
           }} />
-        {screens.length < UX_COUNTS.screens && <ScreenEditor final otherNames={screens.map(s => s.screenName)}
+        {!workspace && screens.length < UX_COUNTS.screens && <ScreenEditor final otherNames={screens.map(s => s.screenName)}
           onSave={added => { onRestart(screens.length); onUpdate([...screens, added]); }} />}
       </div>
+        <Button className={styles.expand} variant="secondary" size="sm" onClick={toggle}>
+          {expanded ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}
+          {expanded ? "Exit full screen" : "Full screen"}
+        </Button>
     </div>
-    <p className={styles.notice}>Use sample data only. Nothing you enter here is sent or saved.</p>
+    <p className={styles.notice}>Sample data. Edits stay in the preview.</p>
     <div className={styles.layout}>
-      <div className={styles.main}>
+      {workspace ? <div className={styles.main}>
+        {failed && <Alert tone="danger" title="Simulated error">Your changes haven’t been applied. Try that action again.</Alert>}
+        <PrototypeWorkspace data={workspace} commit={() => {
+          setFailed(failNext);
+          setFailNext(false);
+          return !failNext;
+        }} />
+      </div> : <div className={styles.main}>
+        {screens.length > 1 && <>
         <nav aria-label="Prototype screens" className={styles.sequence}>
           {screens.map((s, i) => <button type="button" key={s.screenName} onClick={() => go(i)}
             aria-current={step === i ? "step" : undefined}>
@@ -260,7 +280,8 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
             {screens.map((s, i) => <option key={i} value={String(i)}>{i + 1}. {s.screenName}</option>)}
           </SelectField>
         </div>
-        <div className={styles.device} ref={frame} tabIndex={-1} role="region" aria-label={finished ? "Demo complete" : title}>
+        </>}
+        <div className={styles.device} data-booking={flow.booking} ref={frame} tabIndex={-1} role="region" aria-label={finished ? "Demo complete" : title}>
           {finished ? <div className={styles.done} role="status">
             <CheckCircle2 size={38} aria-hidden="true" />
             <h4>{flow.booking ? "Booking confirmed" : screen.confirmation || "You’ve finished the demo."}</h4>
@@ -284,7 +305,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
                   onChange={e => filterRows(e.target.value, filter)} />}
               {screen.blocks.map((block, index) => {
                 const content = renderBlock(block, index);
-                return content && <div key={index}>{content}</div>;
+                return content && <div key={index} data-block={block.type}>{content}</div>;
               })}
               {failed && <Alert tone="danger" title="Simulated error">Your entries are still here. Try the action again to continue.</Alert>}
               <div className={styles.footer}>
@@ -304,8 +325,8 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
             </form>
           </>}
         </div>
-      </div>
-      <aside className={styles.notes} aria-label="Design notes">
+      </div>}
+      <aside hidden={!notes} className={styles.notes} aria-label="Design notes">
         <h4>What to try</h4>
         <p>{screen.purpose}</p>
         <details>
@@ -315,7 +336,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
         <div className={styles.recovery}>
           <h4>When something goes wrong</h4>
           <p>{screen.recovery}</p>
-          {!finished && <div className={styles.scenarios}>
+          {!finished && workspace?.layout !== "analytics" && workspace?.layout !== "trend" && <div className={styles.scenarios}>
             <Checkbox label="Simulate an error on the next action" checked={failNext}
               onChange={e => { setLoseSlot(false); setFailed(false); setFailNext(e.target.checked); }} />
           </div>}
@@ -327,8 +348,25 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
 
 export function InteractiveScreens(props: Props) {
   const bookings = useRef(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const screens = useMemo(() => upgradeTaskPlan(props.screens), [props.screens]);
   const [session, setSession] = useState({ start: 0, version: 0 });
-  return <Playground {...props} key={session.version} initial={Math.min(session.start, props.screens.length - 1)}
+  function toggle() {
+    const shell = dialog.current;
+    if (!shell) return;
+    const target = document.activeElement;
+    shell.close();
+    if (expanded) shell.show();
+    else shell.showModal();
+    setExpanded(!expanded);
+    if (target instanceof HTMLElement) target.focus({ preventScroll: true });
+  }
+  return <dialog ref={dialog} open data-lenis-prevent={expanded ? "" : undefined} className={styles.shell} aria-label="Product preview"
+    onCancel={event => { event.preventDefault(); if (expanded) toggle(); }}>
+    <Playground {...props} screens={screens} key={session.version} initial={Math.min(session.start, screens.length - 1)}
+    toggle={toggle} expanded={expanded}
     nextReference={() => "DEMO-" + String(++bookings.current).padStart(4, "0")}
-    onRestart={start => setSession({ start, version: session.version + 1 })} />;
+    onRestart={start => setSession({ start, version: session.version + 1 })} />
+  </dialog>;
 }

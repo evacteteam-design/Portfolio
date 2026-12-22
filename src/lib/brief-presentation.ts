@@ -28,8 +28,13 @@ export function planSections(data: UXArchitectureResponse): PlanSection[] {
       ...(stage.handoff ? ["What happens next · " + stage.handoff] : []))) },
     { title: "Who to talk to", entries: data.personas.map(p => entry(p.archetype, p.context,
       "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Familiarity with the tools · " + p.techComfort)) },
-    ...(trial ? [] : [{ title: "Wireframes", entries: wireframes.map(screen => entry(screen.screenName,
-      screen.purpose, ...screen.blocks.map((block, i) => (i + 1) + ". " + block.label + " (" + block.type + (block.required ? ", required" : "") + ") · " + block.annotation),
+    ...(trial ? [] : [{ title: "Prototype", entries: wireframes.map(screen => entry(screen.screenName,
+      screen.purpose, ...screen.blocks.flatMap((block, i) => [
+        (i + 1) + ". " + block.label + " (" + block.type + (block.required ? ", required" : "") + ") · " + block.annotation,
+        ...(screen.layout && screen.layout !== "flow" ? (block.items ?? []).map(item =>
+          [item.label, item.amount != null ? String(item.amount) + (screen.layout === "tracker" ? "%" : "") :
+            screen.layout === "compare" ? "Missing" : "", item.detail, item.status, item.dayOffset ? "In " + item.dayOffset + (item.dayOffset === 1 ? " day" : " days") : "", item.blockedReason].filter(Boolean).join(" · ")) : []),
+      ]),
       ...(screen.confirmation ? ["Confirmation · " + screen.confirmation] : []),
       "Recovery · " + screen.recovery)) }]),
     { title: trial ? "Process" : "How to test the idea", entries: [

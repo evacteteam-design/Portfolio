@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, ChevronDown, CircleAlert, Compass, Globe, LayoutDashboard, Mic, Smartphone, Square, Paperclip, X, FileText } from "lucide-react";
-import { Button, SelectField, TextArea } from "@akhil-vanga/design-system";
+import { Button, SelectField } from "@akhil-vanga/design-system";
 import { TurnstileChallenge } from "@/components/TurnstileChallenge";
 import { useSpeechDictation } from "@/hooks/useSpeechDictation";
 import type { BriefIssue } from "@/lib/brief-presentation";
@@ -22,6 +22,33 @@ type Source = { id: number; name: string; text: string };
 const verificationRequired = process.env.NODE_ENV === "production";
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? "";
 const previewOnly = verificationRequired && !siteKey;
+
+const listeningHint = "Listening… Choose Done to review. Your browser may process speech online.";
+
+function TalkButton({ voice, field, disabled, onStart }: {
+  voice: ReturnType<typeof useSpeechDictation>;
+  field: "ux-idea" | "planner-answer";
+  disabled: boolean;
+  onStart: () => void;
+}) {
+  if (!voice.supported) return null;
+  const action = voice.listening ? "Done" : "Talk";
+  return (
+    <button
+      type="button"
+      className={styles.mic}
+      title="Your browser may process speech online."
+      aria-controls={field}
+      aria-label={action + (field === "ux-idea" ? " — original question" : " — follow-up answer")}
+      aria-pressed={voice.listening}
+      disabled={disabled}
+      onClick={voice.listening ? voice.stop : onStart}
+    >
+      {voice.listening ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
+      {action}
+    </button>
+  );
+}
 
 export interface BriefRequest {
   idea: string;
@@ -69,7 +96,10 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   const [token, setToken] = useState("");
   const [feedback, setFeedback] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
+  const answerInput = useRef<HTMLTextAreaElement>(null);
   const voice = useSpeechDictation({ onText: setIdea });
+  const answerVoice = useSpeechDictation({ onText: setClarification });
+  const listening = voice.listening || answerVoice.listening;
   const empty = !combined;
   const paused = verificationRequired && !previewOnly && visitorLimit === 0;
   const [ownPlan, setOwnPlan] = useState(false);
@@ -78,14 +108,19 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   const manual = ownPlan || previewOnly || paused;
   const waiting = verificationRequired && !previewOnly && (!token || paused);
   const { cancel } = voice;
+  const { cancel: cancelAnswer } = answerVoice;
 
   useEffect(() => {
-    if (!active) cancel();
-  }, [active, cancel]);
+    if (!active) {
+      cancel();
+      cancelAnswer();
+    }
+  }, [active, cancel, cancelAnswer]);
 
   useEffect(() => {
-    if (voice.listening && input.current) input.current.scrollTop = input.current.scrollHeight;
-  }, [voice.listening, idea]);
+    const field = answerVoice.listening ? answerInput.current : input.current;
+    if (listening && field) field.scrollTop = field.scrollHeight;
+  }, [listening, answerVoice.listening, idea, clarification]);
 
   useEffect(() => {
     if (!reply || !active || error) return;
@@ -94,6 +129,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   }, [reply, active, error]);
 
   function resetReply() {
+    cancelAnswer();
     setReply(null);
     setClarification("");
     setFollowError("");
@@ -154,7 +190,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   }
 
   async function run(local: boolean, answer = clarification.trim()) {
-    if (!active || reading || voice.listening || (waiting && !local)) return;
+    if (!active || reading || listening || (waiting && !local)) return;
     if (empty) {
       setFeedback("Tell us what’s happening, paste notes or attach a document.");
       input.current?.focus();
@@ -162,7 +198,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     }
     if (asking && !answer) {
       setFollowError("Add a detail or choose “I’m not sure.”");
-      response.current?.querySelector("textarea")?.focus();
+      answerInput.current?.focus();
       return;
     }
     const follow = asking ? { question: reply.next, answer } : undefined;
@@ -183,7 +219,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     }
     if (assessment.reply?.kind === "private" && asking) {
       setFollowError(assessment.reply.answer + " " + assessment.reply.next);
-      response.current?.querySelector("textarea")?.focus();
+      answerInput.current?.focus();
       return;
     }
     if (!local && new Blob([JSON.stringify(request)]).size > MAX_PLAN_BYTES) {
@@ -195,6 +231,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
     // Keep the clarification visible and editable on return from any result.
     // Only the request currently in flight needs the separate question/answer pair.
     function finish(value: PlannerReply | null) {
+      cancelAnswer();
       if (follow && follow.answer !== "I’m not sure") {
         setIdea([idea, follow.answer].filter(Boolean).join("\n\n"));
       }
@@ -305,29 +342,17 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
               event.currentTarget.form?.requestSubmit();
             }
           }}
-          readOnly={voice.listening}
+          readOnly={listening}
           aria-describedby="draft-feedback"
           aria-invalid={Boolean(feedback)}
           data-lenis-prevent=""
         />
         <div className={styles.tools}>
-          {voice.supported && (
-            <button
-              className={styles.mic}
-              title="Your browser may process speech online."
-              aria-pressed={voice.listening}
-              type="button"
-              onClick={() => {
-                resetReply();
-                if (voice.listening) voice.stop();
-                else voice.start(idea);
-              }}
-            >
-              {voice.listening ? <Square size={15} fill="currentColor" aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
-              {voice.listening ? "Done" : "Talk"}
-            </button>
-          )}
-          <button type="button" disabled={reading} className={styles.attach} onClick={() => picker.current?.click()}
+          <TalkButton voice={voice} field="ux-idea" disabled={answerVoice.listening} onStart={() => {
+            resetReply();
+            voice.start(idea);
+          }} />
+          <button type="button" disabled={reading || answerVoice.listening} className={styles.attach} onClick={() => picker.current?.click()}
             title="Attach text from a PDF, DOCX, PPTX, XLSX, TXT, CSV, Markdown or transcript file">
             <Paperclip size={17} aria-hidden="true" /> {reading ? "Reading…" : "Attach"}
           </button>
@@ -335,7 +360,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
       </div>
       <p id="draft-feedback" role="status" className={styles.feedback} data-error={Boolean(voice.error || feedback)}>
         {feedback || voice.error || (voice.listening
-          ? "Listening… Choose Done to review. Your browser may process speech online."
+          ? listeningHint
           : reading ? "Reading files in your browser…" : null)}
       </p>
       {fileErrors.length > 0 && <div role="alert" className={styles.fileErrors}>
@@ -345,7 +370,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
       <div className={styles.examples} role="group" aria-label="Example problems">
         <span>Examples</span>
         {problemExamples.map(preset => (
-          <button type="button" key={preset.label} disabled={voice.listening}
+          <button type="button" key={preset.label} disabled={listening}
             onClick={() => {
               setDirection("auto");
               setAnswers({});
@@ -423,7 +448,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           <div>
             <strong>{error.title}</strong>
             <p>{error.detail}</p>
-            <button type="button" disabled={reading || voice.listening} onClick={() => { setOwnPlan(true); void run(true); }}>Show a built-in suggestion</button>
+            <button type="button" disabled={reading || listening} onClick={() => { setOwnPlan(true); void run(true); }}>Show a built-in suggestion</button>
             <button type="button" onClick={openSample}>See an example <ArrowRight size={16} aria-hidden="true" /></button>
           </div>
         </div>
@@ -454,18 +479,42 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
           </li>)}
         </ul>}
         {asking ? <>
-          <TextArea rows={3} label={reply.next} value={clarification}
-            error={followError} data-lenis-prevent=""
-            onChange={event => { clearError(); setFollowError(""); setClarification(event.target.value); }}
-            onKeyDown={event => {
-              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                void run(manual);
-              }
-            }} />
+          <div className="av-field">
+            <label className="av-label" htmlFor="planner-answer">{reply.next}</label>
+            <div className={styles.editor}>
+              <textarea ref={answerInput} id="planner-answer" rows={3} value={clarification}
+                placeholder={answerVoice.listening ? "Listening…" : "Your answer"}
+                readOnly={answerVoice.listening} data-lenis-prevent=""
+                aria-describedby="answer-feedback" aria-invalid={Boolean(followError)}
+                onChange={event => {
+                  if (answerVoice.error) cancelAnswer();
+                  clearError();
+                  setFollowError("");
+                  setClarification(event.target.value);
+                }}
+                onKeyDown={event => {
+                  if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void run(manual);
+                  }
+                }} />
+              {answerVoice.supported && <div className={styles.tools}>
+                <TalkButton voice={answerVoice} field="planner-answer" disabled={reading || voice.listening}
+                  onStart={() => {
+                    clearError();
+                    setFollowError("");
+                    answerVoice.start(clarification);
+                  }} />
+              </div>}
+            </div>
+            <p id="answer-feedback" role="status" className={styles.feedback} data-error={Boolean(followError || answerVoice.error)}>
+              {followError || answerVoice.error || (answerVoice.listening ? listeningHint
+                : !answerVoice.supported ? "Type your answer or use your keyboard’s microphone." : null)}
+            </p>
+          </div>
           <div className={styles.replyActions}>
-            <Button type="button" disabled={waiting && !manual} onClick={() => void run(manual)}>Continue <ArrowRight size={17} aria-hidden="true" /></Button>
-            <button type="button" className={styles.sampleLink} onClick={() => void run(true, "I’m not sure")}>I’m not sure</button>
+            <Button type="button" disabled={listening || reading || (waiting && !manual)} onClick={() => void run(manual)}>Continue <ArrowRight size={17} aria-hidden="true" /></Button>
+            <button type="button" className={styles.sampleLink} disabled={listening || reading} onClick={() => void run(true, "I’m not sure")}>I’m not sure</button>
           </div>
         </> : <p className={styles.next}>{reply.next}</p>}
         <div className={styles.replyActions}>

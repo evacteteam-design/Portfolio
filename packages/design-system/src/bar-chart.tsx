@@ -8,10 +8,12 @@ export interface BarChartItem {
 export interface BarChartProps {
   title: string;
   data: readonly BarChartItem[];
+  selectedIndex?: number;
+  onSelect?: (index: number) => void;
   formatValue?: (value: number) => string;
 }
 
-export function BarChart({ title, data, formatValue = (value) => new Intl.NumberFormat().format(value) }: BarChartProps) {
+export function BarChart({ title, data, selectedIndex, onSelect, formatValue = (value) => new Intl.NumberFormat().format(value) }: BarChartProps) {
   const id = useId();
   if (data.some((item) => !Number.isFinite(item.value) || item.value < 0)) {
     throw new Error("BarChart values must be finite and non-negative.");
@@ -22,10 +24,12 @@ export function BarChart({ title, data, formatValue = (value) => new Intl.Number
       <figcaption id={id} className="av-bar-chart__title">{title}</figcaption>
       {data.length ? (
         <>
-          <div className="av-bar-chart__rows" aria-hidden="true">
+          <div className="av-bar-chart__rows" aria-hidden={onSelect ? undefined : true}>
             {data.map((item, index) => (
               <div key={`${item.label}-${index}`} className="av-bar-chart__row">
-                <div className="av-bar-chart__label"><span>{item.label}</span><span>{formatValue(item.value)}</span></div>
+                {onSelect && <button type="button" className="av-bar-chart__target" aria-pressed={selectedIndex === index}
+                  aria-label={item.label + " · " + formatValue(item.value)} onClick={() => onSelect(index)} />}
+                <div aria-hidden={onSelect ? true : undefined} className="av-bar-chart__label"><span>{item.label}</span><span>{formatValue(item.value)}</span></div>
                 <div className="av-bar-chart__track"><div className="av-bar-chart__bar" style={{ width: `${max ? item.value / max * 100 : 0}%` }} /></div>
               </div>
             ))}

@@ -10,12 +10,15 @@ import { BriefReader } from "./BriefReader";
 import { briefIssue, type BriefIssue } from "@/lib/brief-presentation";
 import { receiptTrial, sampleBrief } from "@/lib/sample-brief";
 import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
+import { workingPlan } from "@/lib/working-plan";
+import { workspaceExamples } from "@/lib/workspace-examples";
 import { isUXArchitectureResponse, type UXArchitectureResponse } from "@/types/ux-architect";
 import styles from "./ux-brief.module.css";
 
 type View = "editor" | "loading" | "sample" | "result";
 
-const isSampleLink = () => ["#sample-brief", "#laptop-prototype"].includes(window.location.hash);
+const sampleLinks = ["#sample-brief", "#laptop-prototype", "#booking-prototype", ...workspaceExamples.map(e => "#" + e.layout + "-prototype")];
+const isSampleLink = () => sampleLinks.includes(window.location.hash);
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
@@ -77,7 +80,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [view, setView] = useState<View>("editor");
   const [result, setResult] = useState<UXArchitectureResponse | null>(null);
   const [drafts, setDrafts] = useState<UXArchitectureResponse[]>([]);
-  const [examples, setExamples] = useState([sampleBrief, laptopPlan, bookingPlan]);
+  const [examples, setExamples] = useState(() => [sampleBrief, laptopPlan, bookingPlan,
+    ...workspaceExamples.map(e => workingPlan(e.problem, {}, "Web SaaS", e.title, "", "new"))]);
   const [example, setExample] = useState(0);
   const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
@@ -95,7 +99,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   useEffect(() => {
     function followLink() {
       if (isSampleLink()) {
-        setExample(window.location.hash === "#laptop-prototype" ? 1 : 0);
+        setExample(sampleLinks.indexOf(window.location.hash));
         setView("sample");
       }
       if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");

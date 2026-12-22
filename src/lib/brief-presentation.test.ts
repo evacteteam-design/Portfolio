@@ -34,7 +34,7 @@ test("the readable exports lead with the recommendation and match the selected p
     assert.equal(scope.entries[1].lines.length, plan.scope.later.length);
     const trial = plan.platform === "No new software";
     assert.equal(sections.some(section => section.title === "Process"), trial);
-    assert.equal(sections.some(section => section.title === "Wireframes"), !trial);
+    assert.equal(sections.some(section => section.title === "Prototype"), !trial);
     assert.ok(sections.some(section => section.entries.some(entry => entry.lines.includes(plan.validation.decision))));
   }
 });

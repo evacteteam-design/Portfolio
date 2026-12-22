@@ -26,6 +26,7 @@ import {
   Avatar,
   Badge,
   BarChart,
+  ActionRow, LineChart, ProgressRing, QuantityStepper, SearchField, SegmentedControl,
   Breadcrumbs,
   Button,
   Card,
@@ -84,6 +85,12 @@ const searchableComponents = [
   { name: "Badge", section: "actions", terms: "badge tag status chip" },
   { name: "Avatar", section: "actions", terms: "avatar profile image initials" },
   { name: "Icon button", section: "actions", terms: "icon only button action accessible label" },
+  { name: "Search field", section: "forms", terms: "search find query filter input" },
+  { name: "Quantity stepper", section: "forms", terms: "quantity stepper number count increment decrement" },
+  { name: "Segmented control", section: "forms", terms: "segmented switch filter buttons options" },
+  { name: "Progress ring", section: "feedback", terms: "ring progress circle completion percentage donut" },
+  { name: "Action row", section: "data", terms: "select list row item details button" },
+  { name: "Line chart", section: "data", terms: "chart graph trend line time series" },
   { name: "Text field", section: "forms", terms: "input text email password field label validation" },
   { name: "Text area", section: "forms", terms: "textarea multiline form" },
   { name: "Date field", section: "forms", terms: "date picker calendar date input datepicker" },
@@ -344,6 +351,10 @@ function SectionLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function DesignSystemCatalog() {
   const [query, setQuery] = useState("");
+  const [office, setOffice] = useState("Seattle");
+  const [term, setTerm] = useState("");
+  const [seats, setSeats] = useState(2);
+  const [period, setPeriod] = useState("Week");
   const [sectionsOpen, setSectionsOpen] = useState(false);
   const sectionsRef = useRef<HTMLDivElement>(null);
   const sectionsButtonRef = useRef<HTMLButtonElement>(null);
@@ -609,6 +620,17 @@ export function DesignSystemCatalog() {
           <section id="forms" hidden={!visibleSections.has("forms")} className="scroll-mt-24">
             <SectionHeading title="Forms & inputs" detail="Choose a control based on what people need to enter and how many choices they have." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
+              {show("Search field") && <Showcase id="search-field" title="Search field" tags="search query filter" description="Filter the items on screen as someone types. Keep the query visible so they can change it." code={`import { SearchField } from "@akhil-vanga/design-system";\n\n<SearchField label="Find a city" value={query} onChange={setQuery} />`}>
+                <SearchField label="Find a city" value={term} onChange={setTerm} />
+                <p role="status">{["Boston","Chicago","Denver","Seattle"].filter(city => city.toLowerCase().includes(term.toLowerCase())).join(" · ") || "No cities found."}</p>
+              </Showcase>}
+              {show("Quantity stepper") && <Showcase id="quantity-stepper" title="Quantity stepper" tags="quantity stepper count" description="Use for small changes in whole numbers. Set a minimum and maximum to make the limits clear." code={`import { QuantityStepper } from "@akhil-vanga/design-system";\n\n<QuantityStepper label="Seats" min={1} max={6} value={seats} onChange={setSeats} />`}>
+                <span>Seats per booking</span>
+                <QuantityStepper label="Seats" min={1} max={6} value={seats} onChange={setSeats} />
+              </Showcase>}
+              {show("Segmented control") && <Showcase id="segmented-control" title="Segmented control" tags="segmented filter buttons" description="Switch between a few mutually exclusive options without leaving the current view." code={`import { SegmentedControl } from "@akhil-vanga/design-system";\n\n<SegmentedControl label="Period" options={["Day","Week","Month"]} value={period} onChange={setPeriod} />`}>
+                <SegmentedControl label="Period" options={["Day","Week","Month"]} value={period} onChange={setPeriod} />
+              </Showcase>}
               {show("Text field") && <Showcase id="text-field" title="Text field" tags="input text email password label validation" description="Use for a short answer, such as an email address. The field links its label, hint and error to the input." code={`import { TextField } from "@akhil-vanga/design-system";\n\n<TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." />`}>
                 <div className="w-full max-w-sm"><TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." /></div>
               </Showcase>}
@@ -666,6 +688,9 @@ export function DesignSystemCatalog() {
               {show("Toast") && <Showcase id="toast" title="Toast" tags="notification message" description="Briefly confirm a low-risk action, like copying a link. Keep errors that need a response visible in an alert." code={`import { Toast } from "@akhil-vanga/design-system";\n\n<Toast tone="success" title="Invite sent">Your teammate will receive an email shortly.</Toast>`}>
                 {toastVisible ? <Toast title="Invite sent">Your teammate will receive an email shortly.</Toast> : <Button variant="secondary" onClick={() => setToastVisible(true)}>Show notification</Button>}
                 {toastVisible && <Button size="sm" variant="ghost" onClick={() => setToastVisible(false)}>Dismiss</Button>}
+              </Showcase>}
+              {show("Progress ring") && <Showcase id="progress-ring" title="Progress ring" tags="progress circle ring" description="Show how much of a known total is complete. Pair the percentage with the count it represents." code={`import { ProgressRing } from "@akhil-vanga/design-system";\n\n<ProgressRing label="Tasks completed" value={4} max={6} />`}>
+                <ProgressRing label="Tasks completed" value={4} max={6} />
               </Showcase>}
               {show("Progress") && <Showcase id="progress" title="Progress" tags="bar loading completion" description="Show how much of a task is complete when you can measure its progress." code={`import { Progress } from "@akhil-vanga/design-system";\n\n<Progress value={68} label="Upload progress" />`}>
                 <div className="w-full"><div className="mb-2 flex justify-between text-[length:var(--type-size-caption)]"><span>Uploading assets</span><span>68%</span></div><Progress value={68} label="Upload progress" /></div>
@@ -755,6 +780,16 @@ export function DesignSystemCatalog() {
           <section id="data" hidden={!visibleSections.has("data")} className="scroll-mt-24">
             <SectionHeading title="Data display" detail="Use a chart to compare values at a glance or a table to look up individual records." />
             <div className="space-y-4">
+            {show("Action row") && <Showcase id="action-row" title="Action row" tags="select list row details" description="Let people select a record anywhere along its row. Keep secondary actions outside the button." code={`import { ActionRow } from "@akhil-vanga/design-system";\n\n<ActionRow selected={office === "Seattle"} onClick={() => setOffice("Seattle")}>Seattle</ActionRow>`}>
+              <div role="group" aria-label="Select an office">
+                {["Seattle", "Austin", "New York"].map(city => <ActionRow key={city} selected={office === city} onClick={() => setOffice(city)}>
+                  {city}{office === city && <span className="ml-auto">Selected</span>}
+                </ActionRow>)}
+              </div>
+            </Showcase>}
+            {show("Line chart") && <Showcase id="line-chart" title="Line chart" tags="graph trend line time series" description="Show a trend over time. Keep the points in chronological order and let people check the exact values." code={`import { LineChart } from "@akhil-vanga/design-system";\n\n<LineChart title="Tasks completed" data={[{ label: "Mon", value: 3 }, { label: "Tue", value: 5 }, { label: "Wed", value: 4 }]} />`}>
+              <div className="w-full max-w-xl"><LineChart title="Tasks completed" data={["Mon","Tue","Wed","Thu","Fri"].map((label,i) => ({label, value:[3,5,4,8,6][i]}))} /></div>
+            </Showcase>}
             {show("Bar chart") && <Showcase id="bar-chart" title="Bar chart" tags="chart graph data visualization bars" description="Compare non-negative values with horizontal bars. The same data is available in a table for screen readers." code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
               <BarChart title="Research activities" data={[{ label: "Interviews", value: 12 }, { label: "Surveys", value: 8 }, { label: "Workshops", value: 4 }]} />
             </Showcase>}
