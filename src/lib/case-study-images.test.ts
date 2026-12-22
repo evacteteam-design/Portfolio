@@ -4,10 +4,16 @@ import path from "node:path";
 import { test } from "node:test";
 import { getImageSize } from "next/dist/server/image-optimizer/get-image-size";
 import { caseStudies, type StudyScreen } from "../content/caseStudies";
+import { featuredProjects } from "../content/projects";
 import { caseStudyImageSize } from "./case-study-images";
 
 function studyScreens() {
   const screens: Pick<StudyScreen, "image" | "detail" | "zoomAt">[] = [];
+  for (const { preview } of featuredProjects) {
+    for (const detail of [preview.context, ...preview.wide, ...preview.compact]) {
+      screens.push({ image: preview.image, detail });
+    }
+  }
   for (const study of caseStudies) {
     screens.push({ image: study.heroScreenUrl, zoomAt: study.heroZoomAt });
     if (study.researchScreen) screens.push(study.researchScreen);

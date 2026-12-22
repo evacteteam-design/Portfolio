@@ -320,12 +320,6 @@ body {
     grid-template-rows: subgrid;
   }
 }
-.work-preview { position: relative; aspect-ratio: 2.35; overflow: hidden; }
-.work-preview img { object-fit: cover; object-position: top; }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .work-preview img { transition: transform .65s var(--ease-out-quart); transform-origin: 50% 25%; }
-  .home-section-work a:is(:hover, :focus-visible) img { transform: scale(1.035); }
-}
 .home-section-work a::before {
   content: "";
   position: absolute;
