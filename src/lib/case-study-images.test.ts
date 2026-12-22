@@ -3,19 +3,37 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { getImageSize } from "next/dist/server/image-optimizer/get-image-size";
-import { caseStudies } from "../content/caseStudies";
+import { caseStudies, type StudyScreen } from "../content/caseStudies";
 import { caseStudyImageSize } from "./case-study-images";
+
+function studyScreens() {
+  const screens: Pick<StudyScreen, "image" | "detail" | "zoomAt">[] = [];
+  for (const study of caseStudies) {
+    screens.push({ image: study.heroScreenUrl, zoomAt: study.heroZoomAt });
+    if (study.researchScreen) screens.push(study.researchScreen);
+    for (const decision of study.decisions) {
+      screens.push(decision);
+      if (decision.rowExample) screens.push({ ...decision.rowExample.collapsed, detail: decision.detail });
+    }
+    for (const pair of study.beforeAfter ?? []) {
+      screens.push({ image: pair.beforeImage, detail: pair.beforeDetail });
+      screens.push({ image: pair.afterImage, detail: pair.afterDetail });
+    }
+    for (const tab of study.tabs ?? []) {
+      screens.push(tab);
+      if (tab.sourceCheck) {
+        for (const detail of Object.values(tab.sourceCheck)) screens.push({ image: tab.image, detail });
+      }
+    }
+  }
+  return screens;
+}
 
 test("case study screenshots use their actual dimensions", async () => {
   const images = new Set([
     "/images/trips tab.png",
     "/images/category summary.png",
-    ...caseStudies.flatMap((study) => [
-      study.heroScreenUrl,
-      ...study.decisions.flatMap((decision) => decision.image ? [decision.image] : []),
-      ...(study.tabs?.map((tab) => tab.image) ?? []),
-      ...(study.beforeAfter?.flatMap((pair) => [pair.beforeImage, pair.afterImage]) ?? []),
-    ]),
+    ...studyScreens().map(screen => screen.image),
   ]);
 
   for (const src of images) {
@@ -34,17 +52,14 @@ test("both states of an expanding row use the same screen dimensions", () => {
 });
 
 test("each case study detail stays inside its full-size screenshot", () => {
-  for (const { decisions } of caseStudies) {
-    for (const { image, detail, zoomAt } of decisions) {
-      if (!detail) continue;
-      const [left, top, width, height] = detail;
-      const size = caseStudyImageSize(image);
-      assert.ok(left >= 0 && top >= 0 && width > 0 && height > 0, image);
-      assert.ok(left + width <= size.width && top + height <= size.height, image);
-      if (zoomAt) {
-        assert.ok(zoomAt[0] >= left && zoomAt[0] <= left + width, image);
-        assert.ok(zoomAt[1] >= top && zoomAt[1] <= top + height, image);
-      }
+  for (const { image, detail, zoomAt } of studyScreens()) {
+    const size = caseStudyImageSize(image);
+    const [left, top, width, height] = detail ?? [0, 0, size.width, size.height];
+    assert.ok(left >= 0 && top >= 0 && width > 0 && height > 0, image);
+    assert.ok(left + width <= size.width && top + height <= size.height, image);
+    if (zoomAt) {
+      assert.ok(zoomAt[0] >= left && zoomAt[0] <= left + width, image);
+      assert.ok(zoomAt[1] >= top && zoomAt[1] <= top + height, image);
     }
   }
 });

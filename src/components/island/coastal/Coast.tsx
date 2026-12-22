@@ -581,16 +581,15 @@ export default function Coast({ art }: { art: CoastArt }) {
               ) : (
                 <>
                   <p>
-                    An invoice reviewer faces a different risk. An AI suggestion can look convincing even when it
-                    points to the wrong contract clause.
+                    A supplier can bill the standard rate even when the contract includes a discount.
+                    Axiom CI flags the difference for someone to check.
                   </p>
                   <p>
-                    I spent six weeks designing a review flow that puts the disputed charge beside the original
-                    clause. The reviewer can compare the evidence and decide whether to accept the match.
+                    I put the extracted data on the left and the source document on the right.
+                    Reviewers can check both invoices and contracts this way.
                   </p>
                   <p>
-                    This is a proposal. I’d test it by giving reviewers a plausible but incorrect match and watching
-                    whether they catch it before approval.
+                    {project.outcome}
                   </p>
                 </>
               )}

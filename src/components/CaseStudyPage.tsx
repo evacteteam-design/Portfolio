@@ -2,19 +2,19 @@ import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { caseStudies, type CaseStudy } from "@/content/caseStudies";
 import { Reveal } from "./Reveal";
-import { InvoiceExample, StudyGallery, StudyNav, StudyFigure } from "./StudyControls";
+import { InvoiceExample, MatchExample, StudyGallery, StudyNav, StudyFigure } from "./StudyControls";
 import styles from "./case-study.module.css";
 
 export function CaseStudyPage({ study }: { study: CaseStudy }) {
   const next = caseStudies.find(item => item.slug !== study.slug);
   const isComparison = !!study.beforeAfter?.length;
-  const galleryId = isComparison ? "before-after" : "workflow";
   const sections = [
     ["ownership", "My role"],
+    ...(!isComparison ? [["workflow", "Split view"]] as const : []),
     ["research", isComparison ? "Pilot feedback" : "Sample invoice"],
     ["decisions", "Decisions"],
-    [galleryId, isComparison ? "Before & after" : "Screens"],
-    ["impact", isComparison ? "Results" : "Next steps"],
+    ...(isComparison ? [["before-after", "Before & after"]] as const : []),
+    ["impact", isComparison ? "Results" : "What shipped"],
   ] as const;
 
   return (
@@ -28,7 +28,9 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               <p className={styles.byline}>{study.client} · <span className="whitespace-nowrap">{study.year}</span></p>
               <p className={styles.lede}>{study.lede}</p>
               <p className={styles.finding}>{study.outcome}</p>
-              <a className={styles.jump} href="#decisions">See my design decisions <ArrowDown aria-hidden="true" /></a>
+              <a className={styles.jump} href={study.tabs ? "#workflow" : "#research"}>
+                {study.tabs ? "See the split view" : "See what I changed"} <ArrowDown aria-hidden="true" />
+              </a>
             </div>
             <div className="hero-anim-2">
               <StudyFigure priority image={study.heroScreenUrl} alt={study.heroScreenCaption} zoomAt={study.heroZoomAt} />
@@ -61,23 +63,25 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </Reveal>
         </section>
 
+        {study.tabs && (
+          <section id="workflow" className={styles.workflow}>
+            <div className={styles.split}>
+              <h2>Why I kept the document in view</h2>
+              <p>{study.workflowIntro}</p>
+            </div>
+            <StudyGallery key={study.slug} screens={study.tabs} />
+          </section>
+        )}
+
         <section id="research" className={styles.split}>
           <Reveal>
             <h2>{study.researchTitle}</h2>
             <p>{study.research}</p>
-            {study.pilotQuote && <blockquote className={styles.quote}>
-              “{study.pilotQuote}”
-              <footer>Pilot feedback</footer>
-            </blockquote>}
+            {study.researchResponse && <p>{study.researchResponse}</p>}
           </Reveal>
           <Reveal delay={1}>
             {study.invoiceLines && <InvoiceExample lines={study.invoiceLines} />}
-            {study.insights?.map(item => (
-              <div className={styles.note} key={item.title}>
-                <h3>{item.title}</h3>
-                <p>{item.body}</p>
-              </div>
-            ))}
+            {study.researchScreen && <StudyFigure {...study.researchScreen} />}
           </Reveal>
         </section>
       </div>
@@ -94,18 +98,24 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {decision.body.map(p => <p key={p}>{p}</p>)}
               </Reveal>
               <Reveal delay={1}>
-                <StudyFigure image={decision.image} alt={decision.alt} caption={decision.caption}
-                  detail={decision.detail} zoomAt={decision.zoomAt} rowExample={decision.rowExample} />
+                {decision.matchPreview ? (
+                  <MatchExample screen={decision} proposal={decision.matchPreview} />
+                ) : (
+                  <StudyFigure image={decision.image} alt={decision.alt} caption={decision.caption}
+                    detail={decision.detail} zoomAt={decision.zoomAt} rowExample={decision.rowExample} />
+                )}
               </Reveal>
             </div>
           ))}
         </div>
       </section>
 
-      <section id={galleryId} className={`${styles.gallery} ${styles.wrap}`}>
-        <h2>{isComparison ? "How the old tools changed" : "Follow an invoice through review"}</h2>
-        <StudyGallery key={study.slug} pairs={study.beforeAfter} screens={study.tabs} />
-      </section>
+      {study.beforeAfter && (
+        <section id="before-after" className={`${styles.gallery} ${styles.wrap}`}>
+          <h2>How the old tools changed</h2>
+          <StudyGallery key={study.slug} pairs={study.beforeAfter} />
+        </section>
+      )}
 
       <section id="impact" className={styles.evidence}>
         <div className={`${styles.wrap} ${styles.split}`}>
@@ -119,7 +129,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               <p>{study.reflection}</p>
             </div>
             <div className={styles.note}>
-              <h3>{isComparison ? "How I’d check the estimate" : "How I’d run the first test"}</h3>
+              <h3>{isComparison ? "What I’d measure next" : "How I’d test the new warning"}</h3>
               <p>{study.measurementPlan}</p>
             </div>
           </div>

@@ -47,7 +47,7 @@ export function panelContent(id: PanelId, project?: string): PanelContent {
     case "bookshelf": {
       const items = [
           caseStudyItem("ccs-trade-center", "Does this trip fit my schedule? Pilots had to leave the board to check the details. I designed expandable rows and a schedule view so they could compare trips without losing their place."),
-          caseStudyItem("axiom-ci", "Why was this invoice flagged? My proposed workflow puts the charge beside the relevant contract clause. The reviewer can check the evidence before accepting an AI suggestion."),
+          caseStudyItem("axiom-ci", "Why was this invoice flagged? I put the charges beside the original invoice so reviewers could check what the AI read. I used the same layout for contracts."),
       ];
       const selected = items.find(item => item.link?.href === `/work/${project}`);
       return selected

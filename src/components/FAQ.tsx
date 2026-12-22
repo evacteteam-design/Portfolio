@@ -23,7 +23,7 @@ const faqs = [
   },
   {
     q: "How should I read the outcomes in your case studies?",
-    a: "Pilots told us they could evaluate trips faster in CCS+. We used that feedback to estimate the time saved. Axiom CI is a design proposal. Its sample invoices show how I’d handle a disputed charge, and the case study explains how I’d test it with reviewers.",
+    a: "Pilots told us they could evaluate trips faster in CCS+. We used that feedback to estimate the time saved. Axiom CI is live at Borouge International. The invoice and dashboard figures in the case study illustrate how reviews work. They don’t measure the company’s savings.",
   },
   {
     q: "How long does a project usually take?",

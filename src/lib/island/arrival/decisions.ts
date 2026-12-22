@@ -40,7 +40,7 @@ const trips: Scenario = {
 };
 
 const invoice: Scenario = {
-  project: "Axiom CI · Design proposal",
+  project: "Axiom CI · Borouge International",
   slug: "axiom-ci",
   question: "Which view should open first?",
   context:

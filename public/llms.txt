@@ -3,7 +3,7 @@
 > Akhil Vanga is a senior product designer based in Sacramento, California, with 12+ years of experience in aviation, healthcare and government. His portfolio includes two case studies, Product Planner, a React design system and Drift.
 
 ## Scope and evidence
-Akhil independently designed and built Product Planner. His work shows hands-on product ownership and design leadership. He is interested in senior and staff design, UX lead and product owner roles. The CCS+ time savings are estimates based on pilot feedback. Axiom CI is a design proposal with illustrative data.
+Akhil independently designed and built Product Planner. His work shows hands-on product ownership and design leadership. He is interested in senior and staff design, UX lead and product owner roles. The CCS+ time savings are estimates based on pilot feedback. Akhil owned the UX and built the entire front end of Axiom CI, a production application at Borouge International. The case study illustrates the review process with example figures.
 
 ## Portfolio
 - [Home](https://www.akhilvanga.com/): Background, capabilities, selected work, and contact information.

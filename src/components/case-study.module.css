@@ -71,17 +71,6 @@
 .split p, .decision p, .selected > p, .figure figcaption { color: var(--ink2); }
 .note + .note { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--rule); }
 .note h3 { line-height: 1.25; }
-.quote {
-  color: var(--study-ink);
-  font-size: clamp(1.4rem, 2.05vw, 2.2rem);
-  font-weight: 500;
-  letter-spacing: -.015em;
-  line-height: 1.25;
-  margin: 1.2em 0 0;
-  max-width: 30ch;
-  text-wrap: pretty;
-}
-.quote footer { font-size: .94rem; color: var(--ink2); margin-top: .6em; }
 .invoice .switcher { margin-block: .75rem .25rem; }
 .invoice dl { margin-bottom: 1rem; }
 .invoice dl > div {
@@ -92,9 +81,44 @@
   border-bottom: 1px solid var(--rule);
   padding: .55em 0;
 }
-.invoice dd { font-family: var(--type-detail); font-variant-numeric: tabular-nums; }
+.invoice dd { font-family: var(--type-detail); font-variant-numeric: tabular-nums; text-align: right; }
 .invoice dl > div:last-child { font-weight: 600; color: var(--accent-dark); }
-.invoice p { min-height: 3.3em; }
+/* Let the longest explanation determine the height at any text size. */
+.exampleStates { display: grid; }
+.exampleStates > div { grid-area: 1 / 1; min-width: 0; }
+.exampleStates > [aria-hidden="true"] { visibility: hidden; }
+.workflow { padding-bottom: var(--space); border-block: 1px solid var(--rule); }
+.workflow .split { padding-bottom: 0; }
+.sourceCheck { display: none; }
+.workflow .switcher { margin-bottom: 1rem; }
+.match .switcher { margin: 0 0 1rem; }
+.warning {
+  display: flex;
+  align-items: baseline;
+  gap: .6rem;
+  padding: .85rem 1rem;
+  color: #743e06;
+  background: #fff2d7;
+  border-left: 3px solid var(--warning);
+}
+.warning svg { align-self: flex-start; margin-top: .24em; }
+.warning p { color: inherit; font-size: .95em; }
+.proposal dl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .75rem 1.5rem;
+  padding: 1rem;
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.proposal dt, .proposal figcaption { color: var(--ink2); font-size: .92em; }
+.proposal dd { font-weight: 600; }
+.proposal figcaption { margin-top: .68rem; line-height: 1.5; }
+@media (max-width: 40rem) {
+  .workflow .switcher { margin-top: .75rem; }
+  .match .switcher { column-gap: .85rem; }
+}
 .study figcaption { text-wrap: pretty; }
 .decisions { padding-block: var(--space); background: color-mix(in srgb, var(--accent) 5%, white); }
 .decision { grid-template-columns: .78fr 1.22fr; padding-top: clamp(2rem, 4vw, 4rem); }
@@ -123,9 +147,16 @@
   color: var(--accent-dark);
   font-weight: 600;
   min-height: 44px;
-  position: relative;
   z-index: 1;
 }
+/* Let the screenshot act as the demo, with a separate full-size image control. */
+.rowToggle::before {
+  content: "";
+  position: absolute;
+  grid-area: 1 / 1 / 2 / -1;
+  inset: 0;
+}
+.rowToggle ~ .enlarge::after { content: none; }
 .rowToggle:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .2em; }
 .figure .rowToggle ~ figcaption { grid-area: 3 / 1 / 4 / -1; margin-top: 0; }
 .enlarge {
@@ -153,9 +184,8 @@
 .switcher { display: flex; flex-wrap: wrap; gap: .25rem clamp(1rem, 2vw, 2.25rem); margin: 1.6rem 0; border-bottom: 1px solid var(--rule); }
 .switcher button { font-weight: 500; min-height: 46px; padding-block: .55rem; border-bottom: 2px solid transparent; }
 .switcher button:hover, .switcher button[aria-pressed="true"] { color: var(--accent-dark); border-color: currentColor; }
-.selected > .figure { max-width: 66rem; }
 .compare { display: grid; margin-top: 1.6rem; grid-template-columns: 1fr 1fr; gap: 2rem; }
-.compare .screen { max-height: 30rem; }
+.compare .screen:not([data-detail]) { max-height: 30rem; }
 .evidence .split p { color: #d4e3f5; }
 .end { justify-content: space-between; padding-block: 2rem; border-top: 1px solid var(--rule); flex-wrap: wrap; }
 
@@ -202,6 +232,17 @@
   .cover { padding-block: 2rem; }
   .study h1 { font-size: clamp(2.2rem, 9.3vw, 4rem); }
   .cover .screen { max-height: none; }
+  .sourceCheck {
+    grid-area: 2 / 1 / 3 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: .65rem 1.5rem;
+    margin-block: .95rem .35rem;
+    font-size: .9rem;
+    font-weight: 500;
+  }
+  .sourceCheck .screen { display: block; margin-top: .3rem; }
+  .sourceCheck ~ .enlarge, .figure .sourceCheck ~ figcaption { grid-row: 3; }
   .facts { grid-template-columns: repeat(2, auto); }
   .facts dd { font-size: .93rem; }
   .switcher { font-size: .95rem; }
@@ -245,13 +286,14 @@
   }
   .study .nav, .study .jump, .study .tools, .study .enlarge, .study .rowToggle,
   .study .viewer, .end, .switcher button:not([aria-pressed="true"]) { display: none; }
+  .sourceCheck, .exampleStates > [aria-hidden="true"] { display: none; }
   .hero, .evidence, .decisions, .study { color: #152539; background: white; }
   .study :is(p, .facts dt, figcaption) { color: #223a51 !important; }
   .hero { padding: 0; }
   .hero::before { content: "Akhil Vanga  /  akhilvanga.com"; display: block; margin: 0 0 .7em; }
   .study h1 { font-size: 25pt; }
   .study h2 { font-size: 18pt; }
-  .study .decision h3, .study .quote { font-size: 14pt; }
+  .study .decision h3 { font-size: 14pt; }
   .lede { font-size: 12pt; }
   .cover, .split, .compare, .decision { grid-template-columns: 1fr 1fr; gap: var(--gap); }
   .cover, .decision { padding-block: .75rem; }

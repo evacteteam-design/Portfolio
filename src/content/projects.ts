@@ -18,18 +18,18 @@ export const tradeCenter: ProjectSummary = {
   year: "2023–2026",
   role: "Lead UX/UI Designer",
   heroScreenUrl: "/images/ccs-hero.png",
-  outcome: "Based on pilot feedback, we estimated that checking a trip took about 65% less time.",
+  outcome: "Based on pilot feedback after launch, we estimated that finding and comparing trips took about 65% less time.",
 };
 
 export const axiom: ProjectSummary = {
   slug: "axiom-ci",
   title: "Axiom CI",
-  subtitle: "Checking an AI match before approving an invoice",
-  client: "Enterprise procurement",
+  subtitle: "Checking supplier invoices against negotiated rates and discounts",
+  client: "Borouge International",
   year: "2026",
-  role: "Lead Product Designer",
+  role: "Product designer & front-end developer",
   heroScreenUrl: "/images/axiom-ci-case-study/Screenshot 2026-09-14 105311.png",
-  outcome: "I spent six weeks designing an invoice review workflow. The proposal is ready to test with procurement and finance teams.",
+  outcome: "I owned the UX and built the entire front end. Axiom CI is live at Borouge International.",
 };
 
 export const projects = [tradeCenter, axiom];
@@ -42,12 +42,12 @@ export interface FeaturedProject extends ProjectSummary {
 export const featuredProjects: FeaturedProject[] = [
   {
     ...tradeCenter,
-    subtitle: "Redesigning trip trading for 10,000+ crew members",
-    summary: "Pilots had minutes to claim a trip. I kept their calendar beside the list and made each trip expand in place so they could compare return times without losing their spot.",
+    subtitle: "Designing for a five-minute bidding window",
+    summary: "Pilots told us how much work it took to set up the same search every time. I added saved filters and kept their calendar beside the trip list so they could see what fit.",
   },
   {
     ...axiom,
-    subtitle: "A six-week design proposal for reviewing invoices with AI",
-    summary: "On one sample invoice, the AI matched an item with 100% confidence but couldn’t find the contract price. I put a warning beside the match so reviewers could see what still needed checking.",
+    subtitle: "Catching billing errors before they cost the company money",
+    summary: "I designed and built the front end for a tool that checks supplier bills against contracts. Reviewers can see what the AI flagged alongside the original document.",
   },
 ];
