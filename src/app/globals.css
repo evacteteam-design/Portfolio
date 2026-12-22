@@ -264,6 +264,10 @@ body:has(.home-intro) {
   font-size: clamp(1.125rem, 1.45vw, 1.5rem);
   line-height: 1.55;
 }
+@media (max-width: 64rem) {
+  /* The intro spans the bright side of the image on smaller screens. */
+  .home-hero-shade { background-color: rgb(6 24 44 / 45%); }
+}
 @media (max-width: 48rem) {
   .home-intro { min-height: auto; padding-block: 7.5rem 4rem; }
   .home-intro .portfolio-hero-title { font-size: clamp(2rem, 9.9vw, 3.5rem); }
