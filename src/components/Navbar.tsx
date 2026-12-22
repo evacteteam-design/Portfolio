@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { setMusic } from "@/lib/island/game/audio";
-import { PipEntryDialog } from "./PipEntryDialog";
+import { DriftEntryDialog } from "./DriftEntryDialog";
 
 function navLabel(label: string, href: string) {
   if (href !== "/drift") return label;
@@ -17,7 +17,7 @@ function navLabel(label: string, href: string) {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-  const [pipDialog, setPipDialog] = useState(false);
+  const [driftDialog, setDriftDialog] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -71,7 +71,7 @@ export function Navbar() {
     if (href !== "/drift") return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
-    setPipDialog(true);
+    setDriftDialog(true);
   };
 
   if (pathname.startsWith("/work/") || pathname === "/drift" || pathname.startsWith("/drift/")) return null;
@@ -150,11 +150,11 @@ export function Navbar() {
         </div>
       )}
 
-      <PipEntryDialog
-        open={pipDialog}
-        onClose={() => setPipDialog(false)}
+      <DriftEntryDialog
+        open={driftDialog}
+        onClose={() => setDriftDialog(false)}
         onEnter={() => {
-          setPipDialog(false);
+          setDriftDialog(false);
           void setMusic(true).catch(() => {});
           router.push("/drift");
         }}

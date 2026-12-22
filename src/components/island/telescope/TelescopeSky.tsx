@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { ScopeTimeline } from "@/lib/island/skills/eyepiece";
 import { ArrowLeft, Check, ChevronDown, Compass, Minus, Plus } from "lucide-react";
 import { playCue } from "@/lib/island/game/audio";
 import { PIP_ATLAS, zodiacImage } from "@/lib/island/assets";
@@ -18,9 +17,9 @@ import { createSkySparks, paintOuterStars } from "./sky-sparks";
 import { animatedZodiac } from "./zodiac-motion";
 import styles from "./telescope.module.css";
 
-export type SkyTimeline = ScopeTimeline & { center?: Offset };
+export type SkyTimeline = { progress: number; ready: boolean; diameter: number; center?: Offset };
 type Props = {
-  backLabel?: string;
+  backLabel: string;
   found: readonly string[];
   onFound: (id: string) => void;
   reducedMotion: boolean;
@@ -65,7 +64,7 @@ function traceSkills(ctx: CanvasRenderingContext2D, v: View, w: number, h: numbe
   ctx.restore();
 }
 
-export default function TelescopeSky({ backLabel = "Back to cottage", found, onFound, reducedMotion, onClose, active, timeline }: Props) {
+export default function TelescopeSky({ backLabel, found, onFound, reducedMotion, onClose, active, timeline }: Props) {
   const [unavailable, setUnavailable] = useState(false);
   const [selected, setSelected] = useState<SkillStar | null>(null);
   const [aimedRegion, setAimedRegion] = useState<string | null>(null);

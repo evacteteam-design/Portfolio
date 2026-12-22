@@ -13,13 +13,9 @@ const imageSizes: Record<string, { width: number; height: number }> = {
   "/images/rad-old.png": { width: 1573, height: 529 },
   "/images/rad-new.png": { width: 2000, height: 1256 },
   "/images/axiom-ci-case-study/Screenshot 2026-09-14 104638.png": { width: 1917, height: 955 },
-  "/images/axiom-ci-case-study/Screenshot 2026-09-14 104745.png": { width: 1914, height: 954 },
   "/images/axiom-ci-case-study/Screenshot 2026-09-14 104822.png": { width: 1907, height: 952 },
   "/images/axiom-ci-case-study/Screenshot 2026-09-14 105311.png": { width: 1916, height: 956 },
-  "/images/axiom-ci-case-study/Screenshot 2026-09-14 105326.png": { width: 856, height: 695 },
-  "/images/axiom-ci-case-study/Screenshot 2026-09-14 104707.png": { width: 1916, height: 956 },
   "/images/axiom-ci-case-study/Screenshot 2026-09-14 105033.png": { width: 1916, height: 953 },
-  "/images/axiom-ci-case-study/Screenshot 2026-09-14 105212.png": { width: 1917, height: 956 },
   "/images/axiom-ci-case-study/Screenshot 2026-09-14 105351.png": { width: 1916, height: 956 },
 };
 

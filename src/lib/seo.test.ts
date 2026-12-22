@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { AnimatedCounter } from "../components/AnimatedCounter";
+import nextConfig from "../../next.config";
 import { caseStudies } from "../content/caseStudies";
 import sitemap from "../app/sitemap";
 import { createPageMetadata, SITE_DESCRIPTION, SITE_URL } from "./seo";
@@ -38,17 +36,15 @@ describe("search metadata", () => {
     assert.ok(entries.every((entry) => !entry.lastModified));
   });
 
-  it("includes the Drift page in the sitemap", () => {
-    assert.ok(sitemap().some(({ url }) => url === `${SITE_URL}/drift`));
-  });
-});
-
-describe("server-rendered counters", () => {
-  it("renders final values before hydration, with stable accessible text", () => {
-    for (const end of [12, 82]) {
-      const html = renderToStaticMarkup(createElement(AnimatedCounter, { end, suffix: "+" }));
-      assert.ok(html.includes(`<span class="sr-only">${end}+</span>`));
-      assert.ok(html.includes(`<span aria-hidden="true">${end}+</span>`));
+  it("publishes one Drift URL and redirects earlier island links to it", async () => {
+    const urls = sitemap().map(({ url }) => url);
+    const redirects = await nextConfig.redirects!();
+    assert.ok(urls.includes(`${SITE_URL}/drift`));
+    for (const source of ["/pip", "/drift/coast", "/drift/arrival"]) {
+      assert.ok(!urls.includes(SITE_URL + source));
+      assert.ok(redirects.some(rule =>
+        rule.source === source && rule.destination === "/drift" && rule.permanent
+      ), source);
     }
   });
 });

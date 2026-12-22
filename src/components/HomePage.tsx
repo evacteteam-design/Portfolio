@@ -2,279 +2,564 @@
 
 import { useEffect, useState, useRef } from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, Copy, Plus } from "lucide-react";
+import { DataTable, type DataTableColumn } from "@akhil-vanga/design-system";
 import { Reveal } from "@/components/Reveal";
 import { ProjectCard } from "@/components/ProjectCard";
+import { ARRIVAL_ART } from "@/lib/island/assets";
+import { SampleScreens } from "@/components/BriefPreview";
+import product from "./product-story.module.css";
 import { featuredProjects } from "@/content/projects";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
-const skills = [
-  { category: "Design", items: ["Figma", "Prototyping", "Design Systems", "Wireframing", "User Flows", "Interaction Design"] },
-  { category: "Research", items: ["User Interviews", "Usability Testing", "Heuristic Evaluation", "Journey Mapping", "A/B Testing"] },
-  { category: "Tools", items: ["Figma", "FigJam", "Miro", "Jira", "Confluence", "Notion", "VS Code"] },
-  { category: "Technical", items: ["HTML/CSS", "React", "TypeScript", "Accessibility (WCAG)", "Responsive Design"] },
+const capabilities = [
+  {
+    title: "Research and testing",
+    summary: "I ask people to walk me through the last time they did the job.",
+    detail: "I’m curious about the spreadsheet they keep open or the number they write down before switching screens. When I test a prototype, I give them that same task and watch for the workaround.",
+  },
+  {
+    title: "Setting priorities",
+    summary: "When we need to cut scope, I ask what people would have to do by hand.",
+    detail: "I walk through the shorter version with the team. If it leaves someone copying figures into a spreadsheet every day, I’ll make the case for keeping that step and finding a different cut.",
+  },
+  {
+    title: "Designing with AI",
+    summary: "I start by asking what a wrong answer would cost the person using it.",
+    detail: "That changes how much the software should do on its own. When someone needs to check a suggestion, I want them to see where it came from, correct it and carry on with their work.",
+  },
+  {
+    title: "Working with engineers",
+    summary: "When a design is hard to explain in a mockup, I build a small working version.",
+    detail: "If you edit a row in a long table and press Escape, where should the keyboard focus go? I like to try those interactions with an engineer while we can still change the design.",
+  },
 ];
 
+function CapabilityRow({ capability }: { capability: (typeof capabilities)[number] }) {
+  return (
+    <details className="capability-row group border-b border-[var(--border)]">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_1.5rem] items-start gap-x-3 py-6 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:gap-x-5 sm:py-7 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="home-heading block text-[var(--black)] transition-colors group-hover:text-[var(--accent)]">{capability.title}</span>
+          <span className="home-copy mt-1.5 block max-w-[68ch] text-[var(--ink2)]">{capability.summary}</span>
+        </span>
+        <Plus aria-hidden="true" className="mt-1 size-5 text-[var(--accent)] transition-transform duration-200 group-open:rotate-45 motion-reduce:transition-none" />
+      </summary>
+      <p className="home-copy max-w-[68ch] pb-7 pr-3 text-[var(--ink)] sm:pr-11">{capability.detail}</p>
+    </details>
+  );
+}
+
+type PreviewMember = { id: number; name: string; role: string };
+const previewMembers: PreviewMember[] = [
+  { id: 1, name: "Maya Chen", role: "Designer" },
+  { id: 2, name: "Jordan Lee", role: "Engineer" },
+  { id: 3, name: "Priya Shah", role: "Product manager" },
+  { id: 4, name: "Noah Williams", role: "Researcher" },
+  { id: 5, name: "Amara Okafor", role: "Engineer" },
+];
+const previewColumns: DataTableColumn<PreviewMember>[] = [
+  { key: "id", header: "ID", compact: true, align: "center" },
+  { key: "name", header: "Member" },
+  { key: "role", header: "Role" },
+];
+
+interface TrailParticle {
+  x: number; y: number;
+  radius: number; maxRadius: number;
+  opacity: number;
+  type: "drop" | "ring";
+  vx: number; vy: number;
+}
+
 export default function HomePage() {
-  const [mousePos, setMousePos] = useState({ x: 0.5, y: 0.5 });
-  const [scrollY, setScrollY] = useState(0);
+  const [emailCopyState, setEmailCopyState] = useState<"idle" | "copied" | "error">("idle");
   const heroRef = useRef<HTMLElement>(null);
+  const heroBackgroundRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const particlesRef = useRef<TrailParticle[]>([]);
+  const moveCountRef = useRef(0);
+  const rafRef = useRef<number>(0);
+  const reduceMotion = usePrefersReducedMotion();
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText("akhil.vang@gmail.com");
+      setEmailCopyState("copied");
+    } catch {
+      setEmailCopyState("error");
+    }
+  };
 
   useEffect(() => {
-    const handleMove = (e: MouseEvent) => {
-      if (!heroRef.current) return;
-      const rect = heroRef.current.getBoundingClientRect();
-      setMousePos({
-        x: (e.clientX - rect.left) / rect.width,
-        y: (e.clientY - rect.top) / rect.height,
+    if (reduceMotion) return;
+    const hero = heroRef.current;
+    const background = heroBackgroundRef.current;
+    if (!hero || !background) return;
+    let heroVisible = true;
+    let scrollFrame = 0;
+    let lastScroll = -1;
+    let lastDraw = 0;
+
+    const handleMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !heroVisible || document.hidden) return;
+      const rect = hero.getBoundingClientRect();
+      // Only trail while mouse is inside the hero
+      if (e.clientY > rect.bottom || e.clientY < rect.top) return;
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      // Droplet
+      particlesRef.current.push({
+        x, y,
+        radius: 1.5 + Math.random() * 2,
+        maxRadius: 3 + Math.random() * 3,
+        opacity: 0.45 + Math.random() * 0.2,
+        type: "drop",
+        vx: (Math.random() - 0.5) * 0.7,
+        vy: (Math.random() - 0.5) * 0.7 - 0.4,
       });
+
+      // Ring every 5 moves
+      moveCountRef.current++;
+      if (moveCountRef.current % 5 === 0) {
+        particlesRef.current.push({
+          x, y,
+          radius: 3,
+          maxRadius: 40,
+          opacity: 0.28,
+          type: "ring",
+          vx: 0, vy: 0,
+        });
+      }
+
+      if (particlesRef.current.length > 150) {
+        particlesRef.current = particlesRef.current.slice(-150);
+      }
+      if (!rafRef.current) rafRef.current = requestAnimationFrame(drawCanvas);
     };
 
-    const handleScroll = () => setScrollY(window.scrollY);
+    const drawCanvas = (now: number) => {
+      // Advance at the same apparent speed on standard and high refresh displays.
+      const frames = lastDraw ? Math.min(3, (now - lastDraw) * .06) : 1;
+      lastDraw = now;
+      rafRef.current = 0;
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const ratio = Math.min(2, window.devicePixelRatio);
+        const width = Math.round(canvas.offsetWidth * ratio);
+        const height = Math.round(canvas.offsetHeight * ratio);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+          ctx.clearRect(0, 0, width / ratio, height / ratio);
+          particlesRef.current = particlesRef.current.filter(p => p.opacity > 0.01);
+          for (const p of particlesRef.current) {
+            if (p.type === "drop") {
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(160, 220, 255, ${p.opacity})`;
+              ctx.fill();
+              p.x += p.vx * frames;
+              p.y += p.vy * frames;
+              p.vy += 0.04 * frames;
+              p.radius = Math.min(p.radius + 0.04 * frames, p.maxRadius);
+              p.opacity *= 0.93 ** frames;
+            } else {
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+              ctx.strokeStyle = `rgba(160, 220, 255, ${p.opacity})`;
+              ctx.lineWidth = 0.8;
+              ctx.stroke();
+              p.radius += (p.maxRadius - p.radius) * (1 - 0.93 ** frames);
+              p.opacity *= 0.91 ** frames;
+            }
+          }
+        }
+      }
+      if (particlesRef.current.length > 0) {
+        rafRef.current = requestAnimationFrame(drawCanvas);
+      } else lastDraw = 0;
+    };
 
-    window.addEventListener("mousemove", handleMove);
+    const stopTrail = () => {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      particlesRef.current = [];
+      lastDraw = 0;
+      const canvas = canvasRef.current;
+      canvas?.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+    };
+    const updateParallax = () => {
+      scrollFrame = 0;
+      const scroll = Math.min(window.scrollY, hero.offsetHeight);
+      if (scroll === lastScroll) return;
+      lastScroll = scroll;
+      background.style.transform = `translate3d(0, ${scroll * .31}px, 0)`;
+    };
+    const handleScroll = () => {
+      if (!scrollFrame) scrollFrame = requestAnimationFrame(updateParallax);
+    };
+    const handleVisibility = () => {
+      if (document.hidden) stopTrail();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      heroVisible = entry.isIntersecting;
+      if (!heroVisible) stopTrail();
+    });
+    observer.observe(hero);
+    hero.addEventListener("pointermove", handleMove);
     window.addEventListener("scroll", handleScroll, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibility);
+    updateParallax();
     return () => {
-      window.removeEventListener("mousemove", handleMove);
+      observer.disconnect();
+      hero.removeEventListener("pointermove", handleMove);
       window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      cancelAnimationFrame(scrollFrame);
+      stopTrail();
+      background.style.transform = "";
     };
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <>
-      {/* ═══════════════════════════════════════
-          HERO
-          ═══════════════════════════════════════ */}
       <section
         ref={heroRef}
-        className="relative min-h-screen flex flex-col justify-center px-6 md:px-14 pt-24 pb-32 overflow-hidden"
+        className="home-intro relative flex items-center overflow-hidden px-4 sm:px-6 md:px-14"
       >
         {/* Hero background image with parallax */}
         <div
-          className="absolute inset-0 will-change-transform"
-          style={{
-            transform: `translateY(${scrollY * 0.35}px) scale(1.1)`,
-            transition: "transform 0.05s linear",
-          }}
+          ref={heroBackgroundRef}
+          className="absolute inset-0 motion-safe:will-change-transform"
         >
           <Image
             src="/images/hero-bg.png"
-            alt="Hero background"
+            alt=""
             fill
-            className="object-cover"
-            priority
-            quality={90}
+            className="hero-image-drift object-cover"
+            sizes="100vw"
+            preload
+            quality={75}
           />
         </div>
 
-        {/* Dark overlay fades on scroll */}
-        <div
-          className="absolute inset-0 transition-opacity duration-300"
-          style={{
-            background: `linear-gradient(to bottom, rgba(10,10,20,${0.52 + scrollY * 0.0004}) 0%, rgba(10,10,20,${0.38 + scrollY * 0.0004}) 60%, rgba(10,10,20,${0.7 + scrollY * 0.0004}) 100%)`,
-          }}
+        <div className="hero-ambient hero-ambient--one" aria-hidden="true" />
+        <div className="hero-ambient hero-ambient--two" aria-hidden="true" />
+
+        <div className="hero-light-source" aria-hidden="true" />
+        <div className="hero-light-rays" aria-hidden="true" />
+        <div className="absolute inset-0 home-hero-shade" aria-hidden="true" />
+
+        {/* Water trail canvas */}
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          style={{ zIndex: 3 }}
         />
 
-        {/* Subtle mouse-follow light spot */}
-        <div
-          className="absolute inset-0 pointer-events-none transition-all duration-[1800ms] ease-out"
-          style={{
-            background: `radial-gradient(ellipse 55% 45% at ${mousePos.x * 100}% ${mousePos.y * 100}%, rgba(75,163,227,0.12) 0%, transparent 70%)`,
-          }}
-        />
-
-        {/* Grain texture */}
-        <div
-          className="absolute inset-0 pointer-events-none opacity-[0.025] mix-blend-overlay"
-          style={{
-            backgroundImage: "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E\")",
-            backgroundRepeat: "repeat",
-            backgroundSize: "128px 128px",
-          }}
-        />
-
-        <div className="relative z-10 max-w-[var(--max-w)] mx-auto w-full">
-          <h1 className="hero-anim-1 text-[clamp(3rem,8vw,7rem)] leading-[0.95] tracking-[-0.03em] text-white mb-8 max-w-4xl">
-            I design enterprise
-            <br />
-            experiences that users{" "}
-            <em className="italic text-[#4BA3E3]">trust.</em>
+        <div className="relative z-10 mx-auto w-full max-w-[100rem]">
+          <h1 className="portfolio-hero-title text-white">
+            <span className="intro-line">I design software for</span>{" "}
+            <em className="intro-line portfolio-hero-accent">complex decisions.</em>
           </h1>
-
-          <p className="hero-anim-2 text-lg md:text-xl text-white/55 font-light leading-relaxed max-w-xl mb-12">
-            Product designer specializing in complex internal tools, scheduling systems, and high-stakes enterprise interfaces where clarity directly impacts outcomes.
+          <p className="hero-anim-2 mt-6 max-w-[55ch] text-pretty text-white/95 sm:mt-7">
+            I’m Akhil Vanga, a senior product designer with 12+ years of experience.
+            At United Airlines, I led the redesign of a tool pilots use to compare
+            trips and place bids, sometimes with just five minutes to decide.
           </p>
-
-          <div className="hero-anim-3 flex flex-wrap gap-4">
-            <a
-              href="#work"
-              className="inline-flex items-center gap-2 px-7 py-3.5 bg-white text-[var(--black)] text-[13px] font-medium tracking-[0.04em] rounded-full hover:bg-white/90 transition-colors duration-300"
-            >
-              View work
-              <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                <path d="M7 1v12M2 8l5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
+          <div className="intro-actions hero-anim-3 mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-10">
+            <a href="#work" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-[var(--black)] transition-colors hover:text-[var(--accent-dark)] sm:px-7 sm:py-3.5">
+              View my work <ArrowDown className="size-4" aria-hidden="true" />
             </a>
-            <a
-              href="mailto:akhil.vang@gmail.com"
-              className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/25 text-white/80 text-[13px] font-medium tracking-[0.04em] rounded-full hover:border-white/50 hover:text-white backdrop-blur-sm bg-white/5 transition-all duration-300"
-            >
-              Get in touch
+            <a href="#contact" className="inline-flex min-h-12 items-center gap-2 font-semibold text-white underline-offset-4 hover:underline">
+              Get in touch <ArrowDown className="size-4" aria-hidden="true" />
             </a>
           </div>
         </div>
-
-        {/* Scroll indicator */}
-        <div className="hero-anim-5 absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-          <span className="text-sm text-white/75">Scroll</span>
-          <div className="w-px h-8 bg-gradient-to-b from-white/30 to-transparent" />
-        </div>
       </section>
 
-      {/* ═══════════════════════════════════════
-          FEATURED WORK
-          ═══════════════════════════════════════ */}
-      <section id="work" className="py-24 md:py-32 px-6 md:px-14 bg-[var(--surface)]">
-        <div className="max-w-[var(--max-w)] mx-auto">
-          <Reveal>
-            <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-16">
-              Case studies in{" "}
-              <em className="italic text-[var(--accent)]">enterprise UX.</em>
-            </h2>
-          </Reveal>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <section id="work" tabIndex={-1} aria-labelledby="selected-work" className="home-section-light home-section-work px-4 sm:px-6 md:px-14">
+        <div className="mx-auto max-w-[100rem]">
+          <h2 id="selected-work" className="home-title text-[var(--black)] mb-8 md:mb-11">
+            Selected <em className="italic text-[var(--accent)]">work.</em>
+          </h2>
+          <div className="work-list">
             {featuredProjects.map((project, i) => (
               <ProjectCard key={project.slug} project={project} index={i} />
             ))}
-
-            {/* Coming soon placeholder */}
-            <Reveal delay={2}>
-              <div className="rounded-xl border border-dashed border-[var(--border)] bg-white/50 flex items-center justify-center min-h-[500px]">
-                <div className="text-center px-8">
-                  <p className="text-2xl text-[var(--ink3)]/40 italic mb-3">
-                    More coming soon
-                  </p>
-                  <p className="text-[13px] text-[var(--ink3)]/60">
-                    Additional case studies are being prepared.
-                  </p>
-                </div>
-              </div>
-            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════
-          ABOUT
-          ═══════════════════════════════════════ */}
-      <section id="about" className="py-24 md:py-32 px-6 md:px-14 border-t border-[var(--border)]">
-        <div className="max-w-[var(--max-w)] mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-16">
-            <div className="lg:col-span-3">
-              <Reveal>
-                <h2 className="text-[clamp(2rem,3.8vw,3.375rem)] leading-[1.07] tracking-[-0.025em] text-[var(--black)] mb-8">
-                  Designing for systems
-                  <br />
-                  people <em className="italic text-[var(--accent)]">depend on.</em>
-                </h2>
-              </Reveal>
-
-              <Reveal delay={2}>
-                <div className="space-y-5 text-[16px] text-[var(--ink2)] leading-[1.85]">
-                  <p>
-                    I&apos;m Akhil Vanga, a product designer focused on enterprise UX. At United Airlines,
-                    I worked on scheduling tools used by more than 10,000 pilots, where clear information
-                    and reliable interactions matter every day.
-                  </p>
-                  <p>
-                    Good enterprise design starts with the work people need to do. I aim to build
-                    <strong className="text-[var(--ink)] font-semibold"> clear, dependable tools</strong> that
-                    fit the way experienced teams work.
-                  </p>
-                </div>
-              </Reveal>
-            </div>
-
-            {/* Skills column */}
-            <div className="lg:col-span-2">
-              <Reveal delay={3}>
-                <div className="space-y-8">
-                  {skills.map((group) => (
-                    <div key={group.category}>
-                      <h3 className="mb-3 text-base font-semibold text-[var(--ink)]">{group.category}</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {group.items.map((item) => (
-                          <span
-                            key={item}
-                            className="text-[12px] px-3 py-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] text-[var(--ink2)] hover:bg-white hover:border-[var(--ink3)] transition-all duration-200"
-                          >
-                            {item}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Reveal>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════
-          CONTACT
-          ═══════════════════════════════════════ */}
-      <section
-        id="contact"
-        className="relative py-24 md:py-32 px-6 md:px-14 overflow-hidden"
-        style={{ background: "var(--accent-dark)" }}
-      >
-        {/* Dot grid */}
-        <div
-          className="absolute inset-0 pointer-events-none"
-          style={{
-            backgroundImage: "radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px)",
-            backgroundSize: "24px 24px",
-          }}
-        />
-
-        <div className="relative z-10 max-w-[var(--max-w)] mx-auto text-center">
+      <section id="how-i-work" aria-labelledby="approach-title" className="home-section-light border-t border-[var(--border)] px-4 py-14 sm:px-6 md:px-14 lg:py-20">
+        <div className="mx-auto grid max-w-[100rem] gap-10 lg:grid-cols-[minmax(0,.9fr)_minmax(0,1.1fr)] lg:gap-16 2xl:gap-24">
           <Reveal>
-            <h2 className="text-[clamp(2rem,5vw,4rem)] leading-[1.05] tracking-[-0.02em] text-white mb-6">
-              Let&apos;s build something
-              <br />
-              <em className="italic text-[var(--accent-light)]">people trust.</em>
+            <div className="max-w-3xl">
+              <h2 id="approach-title" className="mb-6 home-title text-[var(--black)]">
+                How I <em className="italic text-[var(--accent)]">work.</em>
+              </h2>
+              <p className="home-copy max-w-[54ch] text-[var(--ink)]">
+                A detail that looks like clutter to one person can be the first
+                thing someone else checks. I spend time with both before I decide
+                what to simplify.
+              </p>
+              <p className="home-copy mt-5 max-w-[54ch] text-[var(--ink2)]">
+                I work with product managers and engineers from the first interviews
+                through release. Before we ship, I try the task again in the working
+                product, using the same examples people showed me.
+              </p>
+            </div>
+          </Reveal>
+
+          <Reveal delay={1} className="min-w-0 max-w-5xl">
+            <div className="border-t border-[var(--border)]">
+              {capabilities.map((capability) => (
+                <CapabilityRow key={capability.title} capability={capability} />
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      <section id="independent-projects" aria-labelledby="projects-title" className={`home-section-projects border-t border-[var(--border)] px-4 sm:px-6 md:px-14 ${product.story}`}>
+        <div className="mx-auto max-w-[100rem]">
+          <Reveal>
+            <h2 id="projects-title" className="home-title text-[var(--black)]">
+              Independent <em className="text-[var(--accent)]">projects.</em>
             </h2>
           </Reveal>
 
-          <Reveal delay={1}>
-            <p className="text-lg text-white/50 font-light max-w-lg mx-auto mb-10 leading-relaxed">
-              Currently open to senior product design roles and consulting engagements
-              in enterprise UX, AI-driven tools, and complex system design.
-            </p>
-          </Reveal>
+          <article id="product-ownership" className={product.project}>
+            <Reveal className={product.copy}>
+              <h3 className="home-heading">Product Planner</h3>
+              <p className="home-copy">
+                I built Planner to help product owners and teams decide what to try first.
+                Bring a customer complaint, a slow handoff or a feature request that’s
+                still a little vague.
+              </p>
+              <p className="home-copy">
+                Talk it through, paste your notes or attach a document. Planner can
+                help you test a process change, work through a technical issue or
+                try an interactive prototype. You can edit the plan and share it
+                with your team.
+              </p>
+              <div className={product.links}>
+                <Link href="/planner">Open Planner <ArrowUpRight /></Link>
+                <Link href="/planner#sample-brief">Try a sample plan <ArrowUpRight /></Link>
+              </div>
+            </Reveal>
+            <Reveal delay={1} className={product.example}>
+              <figure>
+                <p>Sample prototype for tracking a refund</p>
+                <SampleScreens />
+                <figcaption>
+                  <span>Find the order</span><span>Check progress</span><span>Report a delay</span>
+                </figcaption>
+              </figure>
+            </Reveal>
+          </article>
 
-          <Reveal delay={2}>
-            <div className="flex flex-wrap justify-center gap-4">
+          <article className={product.project}>
+            <Reveal className={product.copy}>
+              <h3 className="home-heading">React design system</h3>
+              <p className="home-copy">
+                I built a library of React and TypeScript components that teams
+                can use across products. A form field shows errors and handles
+                keyboard focus the same way on a sign-up page or in an internal tool.
+              </p>
+              <p className="home-copy">
+                Try a component, copy the code and adapt it to your app. You can
+                change the colors, type and spacing in one place. I use the same
+                library here and in Planner’s interactive prototypes.
+              </p>
+              <div className={product.links}>
+                <Link href="/design-system">Explore the design system <ArrowUpRight /></Link>
+                <Link href="/design-system#data-table">Try the full table <ArrowUpRight /></Link>
+              </div>
+            </Reveal>
+            <Reveal delay={1} className="av-root team-preview min-w-0">
+              <DataTable
+                caption="Sample team members"
+                searchPlaceholder="Search names, roles or IDs"
+                columns={previewColumns}
+                rows={previewMembers}
+                columnsToggleable={false}
+                pageSizeOptions={[3, 5]}
+                initialPageSize={3}
+              />
+            </Reveal>
+          </article>
+
+          <article className={product.project}>
+            <Reveal className={product.copy}>
+              <h3 className="home-heading">Drift</h3>
+              <p className="home-copy">
+                I turned a design review into a short island game. At each stop,
+                you see what someone is trying to do and choose between two designs.
+                Then I show you what I chose and why.
+              </p>
+              <p className="home-copy">
+                Try it with a teammate. Pick independently, then compare what each
+                of you noticed. If you disagree, what would you watch for in a
+                usability test to settle the question?
+              </p>
+              <div className={product.links}>
+                <Link href="/drift#decisions" prefetch={false}>Try the decisions <ArrowUpRight /></Link>
+                <Link href="/drift" prefetch={false}>Start at sea <ArrowUpRight /></Link>
+              </div>
+            </Reveal>
+            <Reveal delay={1} className={product.island}>
+              <Image src={ARRIVAL_ART.haven} alt="Drift’s island, with paths from the pier to the cottage, telescope and lighthouse." fill sizes="(min-width: 1600px) 740px, (min-width: 1024px) 46vw, 100vw" />
+            </Reveal>
+          </article>
+        </div>
+      </section>
+
+      <section id="about" aria-labelledby="about-title" className="home-section-light scroll-mt-16 overflow-hidden border-t border-[var(--border)] px-4 py-12 sm:px-6 md:px-14 lg:py-16">
+        <div className="mx-auto max-w-[100rem]">
+          <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+            <Reveal>
+              <h2 id="about-title" className="home-title mb-7 text-[var(--black)]">
+                A little <em className="text-[var(--accent)]">about me.</em>
+              </h2>
+              <div className="home-copy max-w-[60ch] space-y-5 text-[var(--ink)]">
+                <p>
+                  I live in Sacramento, California. I’ve designed tools for United Airlines,
+                  Quest Diagnostics and the Australian government. On several teams I was
+                  the only designer, working directly with the people using the software
+                  and the engineers building it.
+                </p>
+                <p>
+                  I have a master’s in computer science, and I still like to write code.
+                  It’s how I try out an interaction I can’t quite picture yet.
+                  It’s also how I ended up building a game for my portfolio.
+                </p>
+                <p>
+                  I’m looking for a senior product design role where I can stay
+                  close to users and help decide what the team builds next.
+                </p>
+              </div>
+            </Reveal>
+
+            {/* Portrait photo */}
+            <div className="mx-auto w-full max-w-sm lg:max-w-[30rem]">
+              <Reveal delay={3}>
+                <div className="relative">
+                  {/* Hidden SVG with clip-path definition */}
+                  <svg className="absolute w-0 h-0" aria-hidden="true">
+                    <defs>
+                      <clipPath id="blobClip" clipPathUnits="objectBoundingBox">
+                        <path d="M 0.8798 0.4263 Q 0.9039 0.5000 0.9123 0.5871 Q 0.9208 0.6743 0.8785 0.7553 Q 0.8363 0.8363 0.7387 0.8385 Q 0.6411 0.8407 0.5706 0.8762 Q 0.5000 0.9117 0.4133 0.9150 Q 0.3267 0.9184 0.2393 0.8833 Q 0.1518 0.8482 0.1564 0.7443 Q 0.1610 0.6404 0.0830 0.5702 Q 0.0050 0.5000 0.0523 0.4171 Q 0.0997 0.3342 0.1757 0.2929 Q 0.2517 0.2517 0.3031 0.2003 Q 0.3546 0.1489 0.4273 0.1251 Q 0.5000 0.1014 0.5840 0.0979 Q 0.6680 0.0944 0.7397 0.1415 Q 0.8113 0.1887 0.8335 0.2707 Q 0.8558 0.3526 0.8798 0.4263 Z" />
+                      </clipPath>
+                    </defs>
+                  </svg>
+                  {/* Blob background (slightly larger, peeks out) */}
+                  <div
+                    className="absolute inset-[-16px] bg-gradient-to-br from-[var(--accent-light)]/30 via-[var(--color-portrait-blue)]/20 to-[var(--accent-dark)]/25"
+                    style={{ clipPath: "url(#blobClip)" }}
+                  />
+                  {/* Image clipped to same blob shape */}
+                  <div
+                    className="relative z-10 aspect-square w-full"
+                    style={{ clipPath: "url(#blobClip)" }}
+                  >
+                    <Image
+                      src="/images/my-image.jpeg"
+                      alt="Akhil Vanga, UX and product designer"
+                      fill
+                      sizes="(min-width: 1024px) 480px, (min-width: 416px) 384px, 100vw"
+                      className="home-portrait object-cover object-[50%_25%]"
+                    />
+                  </div>
+                </div>
+              </Reveal>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="contact"
+        className="home-contact relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 md:px-14 md:py-24"
+      >
+        {/* Dot grid */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.06]"
+          style={{
+            backgroundImage: "radial-gradient(rgba(75,163,227,0.4) 1px, transparent 1px)",
+            backgroundSize: "28px 28px",
+          }}
+        />
+
+        {/* Gradient accent */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: "radial-gradient(ellipse 60% 40% at 30% 70%, rgba(75,163,227,0.12) 0%, transparent 60%)",
+          }}
+        />
+
+        <div className="relative z-10 max-w-[100rem] mx-auto">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:items-center lg:gap-16 xl:gap-24">
+            <div>
+              <Reveal>
+                <h2 className="mb-6 max-w-3xl home-title text-white">
+                  Let&apos;s <em className="italic text-[var(--accent-light)]">talk.</em>
+                </h2>
+              </Reveal>
+              <Reveal delay={1}>
+                <p className="max-w-prose home-copy text-white/80">
+                  If you’re hiring a senior product designer, I’d love to hear
+                  what your team is working on.
+                </p>
+                <p className="home-detail mt-4 max-w-[55ch] text-white/75">
+                  For full-time roles, I need E-3 sponsorship. I’m also available
+                  for contract work through my current employer on a corp-to-corp basis.
+                </p>
+              </Reveal>
+            </div>
+            <Reveal delay={1} className="min-w-0 border-t border-white/20 pt-7 lg:border-l lg:border-t-0 lg:py-2 lg:pl-10">
               <a
                 href="mailto:akhil.vang@gmail.com"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-white text-[var(--accent-dark)] text-[13px] font-semibold tracking-[0.04em] rounded-full hover:bg-white/90 transition-colors duration-300"
+                className="group inline-flex min-h-11 max-w-full items-center gap-3 home-heading text-white transition-colors hover:text-[var(--accent-light)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]"
               >
-                akhil.vang@gmail.com
+                <span className="break-all">akhil.vang@gmail.com</span>
+                <ArrowUpRight className="size-5 shrink-0 text-[var(--accent-light)]" aria-hidden="true" />
               </a>
-              <a
-                href="https://www.linkedin.com/in/akvanga/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-8 py-4 border border-white/20 text-white/70 text-[13px] font-medium tracking-[0.04em] rounded-full hover:border-white/40 hover:text-white transition-all duration-300"
-              >
-                LinkedIn
-              </a>
-            </div>
-          </Reveal>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+                <button
+                  type="button"
+                  onClick={copyEmail}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-5 home-detail font-semibold text-white transition-colors hover:border-white/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]"
+                >
+                  <Copy className="size-4" aria-hidden="true" />
+                  Copy email
+                </button>
+                <div className="flex flex-wrap items-center gap-x-6">
+                  <a href="tel:+13413457337" className="inline-flex min-h-11 items-center home-detail font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]">
+                    +1 (341) 345-7337
+                  </a>
+                  <a href="https://www.linkedin.com/in/akvanga/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (opens in a new tab)" className="inline-flex min-h-11 items-center home-detail font-semibold text-white/85 underline decoration-white/40 underline-offset-4 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--accent-light)]">
+                    LinkedIn
+                  </a>
+                </div>
+              </div>
+              <p role="status" className="mt-3 text-[length:var(--type-size-caption)] text-white/85">
+                {emailCopyState === "copied" && "Email address copied."}
+                {emailCopyState === "error" && "Could not copy. Select the email address above to copy it."}
+              </p>
+            </Reveal>
+          </div>
         </div>
       </section>
     </>
   );
 }
-
-

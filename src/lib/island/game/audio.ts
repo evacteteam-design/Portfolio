@@ -259,7 +259,7 @@ export function playBowWash(speed: number) {
 }
 
 /** Short, filtered grains with a different heel resonance for each surface. */
-export function playStep(surface: "grass" | "stone" | "sand" | "wood") {
+export function playStep(surface: "sand" | "wood") {
   if (!context || !master || state !== "on" || document.hidden) return;
   const ctx = context;
   const now = ctx.currentTime;
@@ -275,8 +275,8 @@ export function playStep(surface: "grass" | "stone" | "sand" | "wood") {
   const gain = ctx.createGain();
   source.buffer = grain;
   const pitch = .88 + Math.random() * .24;
-  const soft = surface === "grass" || surface === "sand";
-  const cutoff = { grass: 1740, stone: 1020, sand: 820, wood: 460 }[surface] * pitch;
+  const soft = surface === "sand";
+  const cutoff = (soft ? 820 : 460) * pitch;
   filter.type = "lowpass";
   filter.frequency.setValueAtTime(cutoff, now);
   filter.frequency.exponentialRampToValueAtTime(190, now + .13);
@@ -287,37 +287,7 @@ export function playStep(surface: "grass" | "stone" | "sand" | "wood") {
   filter.connect(gain);
   gain.connect(master);
   source.start(now, Math.random() * .18, .25);
-  if (!soft) tone((surface === "wood" ? 108 : 162) * pitch, .026, .005, .13);
-}
-
-/** Plays Pip's short chirp in response to a user interaction. */
-export async function playPipChirp() {
-  const ctx = ensureContext();
-  const resumed = ctx.resume();
-  if (!master) throw new Error("Audio is not available.");
-
-  const now = ctx.currentTime;
-  const oscillator = ctx.createOscillator();
-  const envelope = ctx.createGain();
-  oscillator.connect(envelope);
-  envelope.connect(master);
-  oscillator.type = "triangle";
-  oscillator.frequency.setValueAtTime(930, now);
-  oscillator.frequency.linearRampToValueAtTime(1420, now + 0.09);
-  oscillator.frequency.setValueAtTime(1120, now + 0.14);
-  oscillator.frequency.linearRampToValueAtTime(1660, now + 0.23);
-  envelope.gain.setValueAtTime(0.0001, now);
-  envelope.gain.linearRampToValueAtTime(0.055, now + 0.025);
-  envelope.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
-  oscillator.start(now);
-  oscillator.stop(now + 0.35);
-  try {
-    await resumed;
-    if (ctx.state !== "running") throw new Error("Audio is not available.");
-  } catch (error) {
-    envelope.disconnect();
-    throw error;
-  }
+  if (!soft) tone(108 * pitch, .026, .005, .13);
 }
 
 /** Short, spatially panned surface sounds. All share the user's music mute bus. */

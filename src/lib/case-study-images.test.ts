@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { getImageSize } from "next/dist/server/image-optimizer/get-image-size";
@@ -35,13 +35,16 @@ function studyScreens() {
   return screens;
 }
 
-test("case study screenshots use their actual dimensions", async () => {
-  const images = new Set([
-    "/images/trips tab.png",
-    "/images/category summary.png",
-    ...studyScreens().map(screen => screen.image),
-  ]);
+test("every published Axiom screenshot appears in the portfolio", () => {
+  const folder = "images/axiom-ci-case-study";
+  const screens = new Set(studyScreens().map(screen => screen.image));
+  for (const file of readdirSync(path.join(process.cwd(), "public", folder))) {
+    assert.ok(screens.has(`/${folder}/${file}`), file);
+  }
+});
 
+test("case study screenshots use their actual dimensions", async () => {
+  const images = new Set(studyScreens().map(screen => screen.image));
   for (const src of images) {
     const data = readFileSync(path.join(process.cwd(), "public", ...src.split("/").filter(Boolean)));
     assert.deepEqual(caseStudyImageSize(src), await getImageSize(data), src);

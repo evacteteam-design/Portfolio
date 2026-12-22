@@ -1,4 +1,4 @@
-import HomePage from "@/components/HomePageNew";
+import HomePage from "@/components/HomePage";
 import { createPageMetadata, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
 export const metadata = {

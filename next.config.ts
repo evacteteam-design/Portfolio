@@ -12,7 +12,6 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
-  // GLTFLoader fetches embedded textures through local blob URLs.
   `connect-src 'self' blob: https://challenges.cloudflare.com${isDev ? " ws: wss:" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
@@ -49,6 +48,9 @@ const nextConfig: NextConfig = {
         destination: "https://www.akhilvanga.com/:path*",
         permanent: true,
       },
+      { source: "/pip", destination: "/drift", permanent: true },
+      { source: "/drift/coast", destination: "/drift", permanent: true },
+      { source: "/drift/arrival", destination: "/drift", permanent: true },
       { source: "/ux-architect", destination: "/planner", permanent: true },
       { source: "/ai-lab", destination: "/planner", permanent: true },
       { source: "/ai-lab/ai-ux-research-to-prd", destination: "/planner", permanent: true },

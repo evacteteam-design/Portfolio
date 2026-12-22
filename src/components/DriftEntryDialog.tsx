@@ -3,7 +3,7 @@
 import { Button, Modal } from "@akhil-vanga/design-system";
 import { ArrowRight } from "lucide-react";
 import { ARRIVAL_ART } from "@/lib/island/assets";
-import styles from "./pip-entry.module.css";
+import styles from "./drift-entry.module.css";
 
 type Props = {
   open: boolean;
@@ -11,7 +11,7 @@ type Props = {
   onEnter: () => void;
 };
 
-export function PipEntryDialog({ open, onClose, onEnter }: Props) {
+export function DriftEntryDialog({ open, onClose, onEnter }: Props) {
   return <div className={styles.entry} onKeyDown={(event) => {
     if (open && event.key === "Escape") {
       event.preventDefault();

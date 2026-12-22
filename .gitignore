@@ -62,5 +62,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# Full-size Tripo exports, inputs for scripts/models/optimize-kit.mjs
+# Local, full-resolution source artwork
 /assets-src/

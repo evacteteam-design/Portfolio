@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-const { getMusicState, playCue, playPipChirp, setMusic, releaseAudio } =
+const { getMusicState, playCue, setMusic, releaseAudio } =
   await import(new URL("./audio.ts", import.meta.url).href) as typeof import("./audio");
 
 class FakeParam {
@@ -62,7 +62,7 @@ class FakeAudioContext {
   }
 }
 
-test("music and chirps start their sources within the gesture and handle resume failures", async () => {
+test("music starts within the gesture and recovers from resume failures", async () => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
   Object.defineProperty(globalThis, "window", { configurable: true, value: { AudioContext: FakeAudioContext } });
@@ -84,13 +84,8 @@ test("music and chirps start their sources within the gesture and handle resume 
     await assert.rejects(failing, /blocked/);
     assert.equal(getMusicState(), "off");
 
-    const chirp = playPipChirp();
-    assert.equal(ctx.starts, 13);
-    ctx.pending.shift()!.resolve();
-    await chirp;
-
     const restarting = setMusic(true);
-    assert.equal(ctx.starts, 19);
+    assert.equal(ctx.starts, 18);
     ctx.pending.shift()!.resolve();
     await restarting;
     assert.equal(getMusicState(), "on");
@@ -99,7 +94,7 @@ test("music and chirps start their sources within the gesture and handle resume 
     ctx.onstatechange?.();
     assert.equal(getMusicState(), "resume");
     const resuming = setMusic(true);
-    assert.equal(ctx.starts, 25);
+    assert.equal(ctx.starts, 24);
     ctx.pending.shift()!.resolve();
     await resuming;
     assert.equal(getMusicState(), "on");

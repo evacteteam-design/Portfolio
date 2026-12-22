@@ -32,8 +32,6 @@
   --color-study-axiom-background: #061A2E;
   --color-portrait-blue: #1A7DD4;
   --color-home-navy: #0e253e;
-  --color-section-start: #EFF6FD;
-  --color-section-middle: #F7FBFF;
   --color-page-middle: #F2F7FD;
   --color-drift-nav-ink: #174c70;
   --color-drift-nav-glow-inner: #79d9ff;
@@ -41,50 +39,8 @@
   --color-drift-nav-glow-light: #80d9ff;
 
   /* Drift controls and sky chart */
-  --drift-color-ink: #173a53;
-  --drift-color-muted: #3d6279;
-  --drift-color-action: #235d82;
-  --drift-color-chip: #174e67;
-  --drift-color-panel: #fafdff;
-  --drift-color-panel-border: #c8d6dd;
-  --drift-color-background: #b7e5f7;
   --drift-color-preview: #102947;
-  --drift-color-welcome-ink: #fffaf0;
-  --drift-color-notice-background: #edf9fc;
-  --drift-color-map-player: #e8553d;
-  --drift-color-map-found: #17684f;
-  --drift-color-map-special: #fff6c9;
-  --drift-color-map-special-border: #79500f;
-  --drift-color-pressed: #ffe2a6;
-  --drift-color-pressed-border: #e4c487;
-  --drift-color-pressed-background: #242d49;
-  --drift-color-icon: #ffd98a;
   --drift-color-dialog-note: #465e70;
-  --drift-color-divider: #90acbc;
-  --drift-color-gaze-background: #14283bee;
-  --drift-color-gaze-border: #ffffff50;
-  --drift-color-fade: #eaf7fc;
-  --drift-color-link: #195779;
-  --drift-color-hover-surface: #f2f9fd;
-  --drift-color-setting-border: #d6e4ec;
-  --drift-color-setting-surface: #edf3f7;
-  --drift-color-focus: #163f59;
-  --drift-color-control-focus: #256c9b;
-  --drift-color-panel-outline: #718690;
-  --drift-color-joystick-border: #587b8c;
-  --drift-color-joystick-knob-border: #35576b;
-  --drift-color-border-rgb: 32 93 120;
-  --drift-color-pill-border-rgb: 37 91 112;
-  --drift-color-shadow-rgb: 25 80 110;
-  --drift-color-minimap-shadow-rgb: 10 40 60;
-  --drift-color-segment-surface: rgba(35, 93, 130, .06);
-  --drift-color-marker-shadow: rgba(0, 0, 0, .35);
-  --drift-cover-floor: linear-gradient(0deg, #08293bf5, #08293ba8 40%, transparent 78%);
-  --drift-cover-floor-mobile: linear-gradient(0deg, #08293b, #08293bd9 45%, transparent 85%);
-  --drift-cover-wash: linear-gradient(105deg, rgba(5,8,18,.78), rgba(5,8,18,.60) 38%, transparent 80%);
-  --drift-arrival-wash: linear-gradient(transparent, rgb(9 29 45 / 86%) 2.8rem, #091d2d);
-  --drift-panel-backdrop: rgba(23, 58, 83, .38);
-  --drift-prompt-shadow: #162a4233;
   --sky-color-ink: #eaf1fa;
   --sky-color-muted: #a7b6c9;
   --sky-color-line: #91abc82f;
@@ -108,13 +64,10 @@
   --sky-color-tooltip-surface: #10151de8;
   --sky-color-chart-highlight: #ffffff0e;
   --sky-color-chart-shadow: #0003;
-  --sky-gradient-background: radial-gradient(ellipse at 68% 28%, #15202d 0, transparent 56%), linear-gradient(160deg, #090e16, #090c13 70%, #101823);
   --sky-gradient-chart: linear-gradient(150deg, #1b2633eb, #101722eb);
   --sky-gradient-plot: radial-gradient(ellipse, #19263a, #0a121f);
 
   /* Portfolio surface treatments */
-  --gradient-section: linear-gradient(160deg, var(--color-section-start) 0%, var(--color-section-middle) 40%, var(--surface) 100%);
-  --gradient-light-panel: linear-gradient(160deg, var(--white) 0%, var(--surface) 100%);
   --gradient-page: linear-gradient(175deg, var(--white) 0%, var(--color-page-middle) 50%, var(--white) 100%);
 
   /* Typography scale */
@@ -126,9 +79,6 @@
   --type-size-compact: 0.75rem;
   --type-size-dialog-note: 0.8rem;
   --type-size-dialog-copy: 0.94rem;
-  --type-size-drift-intro: clamp(1rem, 1.4vw, 1.125rem);
-  --type-size-drift-arrival: clamp(1.75rem, 3.2vw, 3rem);
-  --type-size-drift-panel: clamp(22px, 6vw, 28px);
   --type-size-caption: var(--av-text-caption);
   --type-size-body-sm: var(--av-text-sm);
   --type-size-body-md: var(--av-text-md);
@@ -352,10 +302,6 @@ body:has(.home-intro) {
 .home-section-projects {
   background: #f6f8fa;
 }
-.home-section-faq {
-  background: color-mix(in srgb, var(--accent) 16%, var(--av-color-on-brand));
-  --border: color-mix(in srgb, var(--accent) 30%, var(--av-color-on-brand));
-}
 .home-contact {
   --accent-light: #90d5ff;
   background: var(--color-home-navy);
@@ -525,8 +471,6 @@ body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
 .hero-anim-1 { animation: hero-up 0.7s 0.1s var(--ease-out-expo) both; }
 .hero-anim-2 { animation: hero-up 0.75s 0.25s var(--ease-out-expo) both; }
 .hero-anim-3 { animation: hero-up 0.7s 0.4s var(--ease-out-expo) both; }
-.hero-anim-4 { animation: hero-up 0.7s 0.55s var(--ease-out-expo) both; }
-.hero-anim-5 { animation: hero-up 0.75s 0.7s var(--ease-out-expo) both; }
 
 @keyframes intro-line-enter {
   from { clip-path: inset(0 -1em 100%); transform: translateY(.48em); }
@@ -582,16 +526,6 @@ body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
     }
     .capability-row[open]::details-content { block-size: auto; opacity: 1; }
   }
-}
-
-/* Draw-in rule line */
-@keyframes draw-line {
-  from { transform: scaleX(0); }
-  to   { transform: scaleX(1); }
-}
-.hero-rule {
-  transform-origin: left;
-  animation: draw-line 0.9s 0.45s var(--ease-out-expo) both;
 }
 
 @keyframes hero-image-drift {
@@ -681,13 +615,6 @@ body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
   background: radial-gradient(circle, rgba(52, 124, 201, 0.38), rgba(28, 89, 153, 0.1) 45%, transparent 72%);
   animation: hero-ambient-drift-reverse 15s ease-in-out 1s infinite;
 }
-/* ══════════════════════════════════════
-   PARALLAX UTILITY
-   ══════════════════════════════════════ */
-.parallax-slow {
-  will-change: transform;
-}
-
 /* ══════════════════════════════════════
    UX BRIEF LOADING SCENE
    Base styles are the finished still illustration; keyframes only add motion
