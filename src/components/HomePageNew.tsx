@@ -270,9 +270,9 @@ export default function HomePage() {
             <em className="intro-line portfolio-hero-accent">complex decisions.</em>
           </h1>
           <p className="hero-anim-2 mt-6 max-w-[55ch] text-pretty text-white/95 sm:mt-7">
-            I’m Akhil Vanga, a senior product designer with 12+ years of experience
-            in aviation, healthcare and government. At United Airlines, I led the
-            redesign of the tool pilots use to trade trips.
+            I’m Akhil Vanga, a senior product designer with 12+ years of experience.
+            At United Airlines, I led the redesign of a tool pilots use to compare
+            trips and place bids, sometimes with just five minutes to decide.
           </p>
           <div className="intro-actions hero-anim-3 mt-8 flex flex-wrap items-center gap-x-7 gap-y-3 sm:mt-10">
             <a href="#work" className="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-[var(--black)] transition-colors hover:text-[var(--accent-dark)] sm:px-7 sm:py-3.5">
