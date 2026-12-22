@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { isSavedPlan, PlanLibrary } from "./PlanLibrary";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
 import { BriefComposer, type BriefRequest } from "./BriefComposer";
@@ -18,6 +17,59 @@ type View = "editor" | "loading" | "sample" | "result";
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
+
+function PlannerBuildNotes() {
+  return (
+    <div className={pageFrame}>
+      <details id="inside-planner" className={`${styles.more} ${styles.buildNotes}`} onToggle={event => {
+        const section = event.currentTarget;
+        if (section.open && section.getBoundingClientRect().bottom > window.innerHeight) {
+          section.scrollIntoView({
+            block: "nearest",
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          });
+        }
+      }}>
+        <summary>
+          <span>How I built Planner <ChevronDown size={17} aria-hidden="true" /></span>
+          <span className={styles.byline}>Designed and built by Akhil Vanga</span>
+        </summary>
+        <div className={styles.buildStory}>
+          <div>
+            <h2>Building the editor</h2>
+            <p>
+              I built Planner with Next.js, React and TypeScript, using my own design system
+              and Tailwind CSS. I deployed it on Vercel.
+            </p>
+            <p>
+              I brought dictation, pasted notes and attachments into one editor. It reads
+              documents in your browser and checks for personal details before sending text to AI.
+            </p>
+          </div>
+          <div>
+            <h2>Turning notes into an editable plan</h2>
+            <ul>
+              <li><strong>Response rules.</strong> I defined when a short answer is enough
+                and when a full plan would help.</li>
+              <li><strong>AI drafts.</strong> I wrote the prompts and connected Planner to the
+                OpenAI Responses API. I gave the model separate fields for what to try first,
+                what can wait and how to test the idea.</li>
+              <li><strong>Editing.</strong> The server checks the fields it gets back. I mapped
+                them to controls so you can move a feature to a later release or revise a test
+                without generating the whole plan again.</li>
+            </ul>
+          </div>
+          <div className={styles.safeguards}>
+            <p><strong>Handling uncertainty.</strong> I limited Planner to one follow-up question.
+              If you’re still unsure, it suggests what to check next.</p>
+            <p><strong>Keeping your work.</strong> If the AI service is down or returns an incomplete
+              plan, your draft stays intact. You can continue with the built-in guide.</p>
+          </div>
+        </div>
+      </details>
+    </div>
+  );
+}
 
 export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [view, setView] = useState<View>("editor");
@@ -42,6 +94,13 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     function followLink() {
       if (window.location.hash === "#sample-brief") { setExample(0); setView("sample"); }
       if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");
+      if (window.location.hash === "#inside-planner") {
+        const notes = document.getElementById("inside-planner");
+        if (notes instanceof HTMLDetailsElement) {
+          notes.open = true;
+          notes.scrollIntoView({ block: "start", behavior: "instant" });
+        }
+      }
     }
     followLink();
     window.addEventListener("hashchange", followLink);
@@ -196,9 +255,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
           </div>
         )}
       </div>
-      <div className={`${pageFrame} ${styles.credit}`}>
-        Designed and built by Akhil Vanga. <Link href="/#product-ownership">How I built Planner</Link>
-      </div>
+      <PlannerBuildNotes />
     </div>
   );
 }

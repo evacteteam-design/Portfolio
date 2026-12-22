@@ -46,9 +46,52 @@
 .more summary:hover, .policy button:hover { text-decoration: underline; text-underline-offset: .18em; }
 .policy button { min-height: 34px; }
 .problem button { margin-right: .9rem; text-align: left; }
-.credit { text-align: center; padding-block: 1.4rem; color: var(--av-color-muted); font-size: .94rem; }
-.credit a { color: var(--av-color-brand); font-weight: 600; white-space: nowrap; text-underline-offset: .2em; }
-.credit a:hover { text-decoration: underline; }
+.buildNotes {
+  margin: 0 auto;
+  max-width: 96rem;
+  border-top: 1px solid var(--av-color-border);
+  scroll-margin-block: 5rem 1rem;
+}
+.buildNotes summary {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .15rem 1.5rem;
+  padding-block: 1.1rem;
+  font-size: 1.05rem;
+}
+.buildNotes summary:focus-visible { outline: 2px solid var(--av-color-brand); outline-offset: 2px; }
+.buildNotes summary:hover { text-decoration: none; }
+.buildNotes summary > span:first-child { display: inline-flex; align-items: center; gap: .6rem; }
+.buildNotes summary:hover > span:first-child { text-decoration: underline; text-underline-offset: .18em; }
+.byline { color: var(--av-color-muted); font-weight: 400; font-size: .95rem; }
+.buildStory {
+  display: grid;
+  gap: 1.6rem;
+  padding-block: .65rem 2rem;
+  color: var(--av-color-ink);
+  font-size: 1rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.buildStory h2 { font-size: var(--type-size-heading); font-weight: 600; line-height: 1.25; margin-bottom: .8rem; }
+.buildStory > div:not(.safeguards), .safeguards p { max-width: 66ch; }
+.buildStory ul { list-style: disc; padding-inline-start: 1.1rem; }
+.buildStory li::marker { color: var(--av-color-brand); }
+.buildStory strong { font-weight: 600; }
+.buildStory li + li, .buildStory > div:first-child p + p { margin-top: .8rem; }
+.safeguards {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: .8rem;
+  border-top: 1px solid var(--av-color-border);
+  padding-top: 1.1rem;
+}
+@media (min-width: 60rem) {
+  .buildStory { grid-template-columns: .86fr 1.14fr; column-gap: clamp(2.5rem, 6vw, 7rem); }
+  .buildStory > div:first-child { max-width: 54ch; }
+}
 @media (max-width: 40rem) {
   .masthead { padding: 5rem 0 1.25rem; }
   .masthead:has(.pitch[hidden]) { padding-block: 4.1rem .4rem; }
