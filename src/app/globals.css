@@ -31,7 +31,7 @@
   --color-study-ccs-background: #002244;
   --color-study-axiom-background: #061A2E;
   --color-portrait-blue: #1A7DD4;
-  --color-contact-mid: #0F2847;
+  --color-home-navy: #0e253e;
   --color-section-start: #EFF6FD;
   --color-section-middle: #F7FBFF;
   --color-page-middle: #F2F7FD;
@@ -115,7 +115,6 @@
   /* Portfolio surface treatments */
   --gradient-section: linear-gradient(160deg, var(--color-section-start) 0%, var(--color-section-middle) 40%, var(--surface) 100%);
   --gradient-light-panel: linear-gradient(160deg, var(--white) 0%, var(--surface) 100%);
-  --gradient-contact: linear-gradient(165deg, var(--black) 0%, var(--color-contact-mid) 50%, var(--accent-dark) 100%);
   --gradient-page: linear-gradient(175deg, var(--white) 0%, var(--color-page-middle) 50%, var(--white) 100%);
 
   /* Typography scale */
@@ -238,6 +237,11 @@ body {
 
 .portfolio-hero-accent { color: #75c8fc; }
 .intro-line { display: block; }
+body:has(.home-intro) {
+  --ink2: #364b5f;
+  --ink3: var(--ink2);
+  --border: #d7e0e8;
+}
 .home-intro {
   isolation: isolate;
   background: #0c223c;
@@ -248,8 +252,8 @@ body {
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(100deg, rgb(5 14 29 / 89%), rgb(5 18 35 / 69%) 47%, rgb(5 18 35 / 10%) 86%),
-    linear-gradient(0deg, rgb(5 14 29 / 66%), transparent 55%);
+    linear-gradient(100deg, #051425df, #071d36b5 47%, #06182c25 88%),
+    linear-gradient(0deg, #081a30a6, transparent 55%);
 }
 .home-intro .portfolio-hero-title {
   font-size: clamp(2rem, 7vw, 7.25rem);
@@ -263,10 +267,6 @@ body {
 @media (max-width: 48rem) {
   .home-intro { min-height: auto; padding-block: 7.5rem 4rem; }
   .home-intro .portfolio-hero-title { font-size: clamp(2rem, 9.9vw, 3.5rem); }
-  .home-hero-shade {
-    background: linear-gradient(110deg, rgb(5 14 29 / 85%), rgb(5 18 35 / 55%)),
-                linear-gradient(0deg, rgb(5 14 29 / 55%), transparent 60%);
-  }
 }
 @media (max-width: 24rem) {
   .home-intro .intro-actions { gap: 1rem; font-size: .9375rem; }
@@ -301,7 +301,6 @@ body {
   /* Meet the bottom of the fixed nav without leaving a strip of the hero. */
   scroll-margin-top: 3.5rem;
   padding-block: clamp(2.5rem, 4.5vw, 5rem);
-  background-image: linear-gradient(to bottom, #e9f4fc, transparent clamp(10rem, 20vw, 20rem));
 }
 @media (min-width: 40rem) {
   .home-section-work { scroll-margin-top: 4rem; }
@@ -346,16 +345,25 @@ body {
 .home-section-light {
   background-color: var(--av-color-on-brand);
 }
-.home-section-blue {
-  background: color-mix(in srgb, var(--accent) 12%, var(--av-color-on-brand));
+.home-section-projects {
+  background: #f6f8fa;
 }
 .home-section-faq {
   background: color-mix(in srgb, var(--accent) 16%, var(--av-color-on-brand));
-}
-.home-section-blue,
-.home-section-faq,
-.home-section-work {
   --border: color-mix(in srgb, var(--accent) 30%, var(--av-color-on-brand));
+}
+.home-contact {
+  --accent-light: #90d5ff;
+  background: var(--color-home-navy);
+}
+.site-footer {
+  background: linear-gradient(to bottom, var(--surface), var(--white));
+}
+body:has(.home-intro) .site-footer {
+  --ink2: #f0f5fa;
+  --ink3: #c6d4e3;
+  --border: #334860;
+  background: var(--color-home-navy);
 }
 
 /* Keep the three-column preview readable without horizontal scrolling. */
@@ -508,6 +516,8 @@ html.lenis, html.lenis body {
 body:has(.home-intro) .portfolio-nav-wash {
   background-image: linear-gradient(to bottom, rgba(5, 8, 18, .8), rgba(5, 8, 18, .46) 68%, transparent);
 }
+body:has(.home-intro) .portfolio-nav-wash div a { color: white; }
+body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
 .hero-anim-1 { animation: hero-up 0.7s 0.1s var(--ease-out-expo) both; }
 .hero-anim-2 { animation: hero-up 0.75s 0.25s var(--ease-out-expo) both; }
 .hero-anim-3 { animation: hero-up 0.7s 0.4s var(--ease-out-expo) both; }

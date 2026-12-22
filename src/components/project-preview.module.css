@@ -4,11 +4,7 @@
   overflow: hidden;
   width: 100%;
   aspect-ratio: 2;
-  background: linear-gradient(125deg, #dceefc, #9ec5ec);
-}
-
-.preview[data-project="axiom-ci"] {
-  background: linear-gradient(115deg, #becde2, #e0e7f6);
+  background: #e5ecf2;
 }
 
 .context, .focus {

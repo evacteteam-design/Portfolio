@@ -328,7 +328,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section id="independent-projects" aria-labelledby="projects-title" className={`home-section-blue border-t border-[var(--border)] px-4 sm:px-6 md:px-14 ${product.story}`}>
+      <section id="independent-projects" aria-labelledby="projects-title" className={`home-section-projects border-t border-[var(--border)] px-4 sm:px-6 md:px-14 ${product.story}`}>
         <div className="mx-auto max-w-[100rem]">
           <Reveal>
             <h2 id="projects-title" className="home-title text-[var(--black)]">
@@ -488,8 +488,7 @@ export default function HomePage() {
 
       <section
         id="contact"
-        className="relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 md:px-14 md:py-24"
-        style={{ background: "var(--gradient-contact)" }}
+        className="home-contact relative overflow-hidden px-4 py-16 sm:px-6 sm:py-20 md:px-14 md:py-24"
       >
         {/* Dot grid */}
         <div
