@@ -22,6 +22,8 @@ for (const [idea, expected] of [
   ["As a product manager, why did retention drop 15% last week?", "answer"],
   ["As a product owner, how do we prioritize late orders? Process only.", "process"],
   ["I manage the team. What is system design?", "answer"],
+  ["As an architect, what's the difference between a system design diagram and a process flow?", "answer"],
+  ["I need a prototype for a checkout address form and a diagram of the services behind it.", "combined"],
   ["Compare the tradeoffs of a queue and a synchronous architecture for our support team.", "auto"],
   ["My kid is not listening, what can I do?", "outside"],
 ]) test("Planner intent: " + idea, () => {

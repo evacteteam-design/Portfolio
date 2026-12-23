@@ -126,7 +126,7 @@ const vagueQuestion = note("question", "Start with what happened",
 export type IntakeResult = { direction: Direction; reply?: PlannerReply };
 
 // Route explicit deliverables here. Ambiguous requests stay open to the model.
-const diagram = /\b(?:architecture|system design|system diagram|(?:entity relationship|sequence|infrastructure|deployment|service|integration|component|workflow|data[ -]?flow|process flow|backend|api|network) diagrams?|data flow|erd|how (?:the |these |our )?(?:systems|services|components|tools) (?:connect|communicate|work together))\b/;
+const diagram = /\b(?:architecture|system design|system diagram|diagram (?:of|showing|for) (?:the |our |its )?(?:services|systems?|components|infrastructure|back[ -]?end|apis?|network)|(?:entity relationship|sequence|infrastructure|deployment|service|integration|component|workflow|data[ -]?flow|process flow|backend|api|network) diagrams?|data flow|erd|how (?:the |these |our )?(?:systems|services|components|tools) (?:connect|communicate|work together))\b/;
 const designVerb = /\b(?:sketch|diagram|design|map|connect|architect|show|draw|propose|build|visuali[sz]e|model|integrate|structure|lay out)\b/;
 const systemRequest = /\b(?:design|architect|diagram|build|propose|map|draw|show|sketch) (?:me |us |a |an |the |our |better |new |scalable |reliable )*(?:system|pipeline|architecture|integration|backend)\b/;
 const inventory = /\b(?:i have|i've got|we have|we use|we've got|i use|our stack|available tools|resources|stack includes)\b/;
@@ -189,6 +189,9 @@ export function assessIntake(input: Intake): IntakeResult {
       return stop(note("question", "What should change for someone?", "A new app is one option. A change to an existing tool or a different handoff might be enough.",
         "Who would use this, and what can’t they do today?"));
   }
+  const asksForDefinition = /\b(?:what(?:'s| is) (?:the (?:difference|distinction) between|an? (?:system design|architecture|sequence|data flow) diagram)|define (?:an? )?(?:system design|architecture))\b/.test(problem);
+  const addsDeliverable = /\b(?:show|draw|include|build|create|give me|map out|sketch|provide)\b/.test(text);
+  if (requested === "auto" && asksForDefinition && !addsDeliverable) return { direction: "answer" };
   if (requested === "auto" && /(?:^|[.!?]\s+)(?:what (?:is|does) |define |how (?:do i|to) (?:calculate|measure) |what's )/.test(problem) && problem.length <= 180
       && !systemRequest.test(problem) && !/\b(?:diagram|draw|prototype|wireframe|better architecture)\b/.test(problem))
     return { direction: "answer" };
