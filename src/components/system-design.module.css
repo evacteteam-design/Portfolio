@@ -21,6 +21,8 @@ html:has(.shell:modal,.editor[open]) { overflow:hidden; }
 .scroll[data-zoomed=true] { cursor:grab; }
 .scroll>div { margin:auto; }
 .scroll svg { display:block; width:100%; height:auto; }
+.scroll[data-zoomed=false]>div>svg[data-overview=true] { max-height:65dvh; }
+.scroll g[role=button]:focus:not(:focus-visible) { outline:none; }
 .scroll svg svg { width:21px; height:21px; }
 .scroll g[role=button] { cursor:pointer; }
 .scroll g[role=button]:hover rect:nth-of-type(2),.scroll g[role=button]:focus-visible rect:nth-of-type(2) { stroke:#1478c4; stroke-width:3; }

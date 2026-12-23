@@ -26,14 +26,15 @@ function Diagram({system, selection, flow, index, choose, trace, svg, narrow}: {
   svg: RefObject<SVGSVGElement | null>; narrow:boolean;
 }) {
   const prefix = useId().replace(/[^a-z0-9_-]/gi,"");
-  const layout = systemLayout(system,narrow);
+  const focused = narrow && flow;
+  const layout = systemLayout(system,narrow,focused ? index : undefined);
   const link = system.links[index];
   function target(action:()=>void) {
     return {role:"button", tabIndex:0, onClick:action, onKeyDown:(e: React.KeyboardEvent)=>{
       if (e.key==="Enter"||e.key===" ") {e.preventDefault(); action();}
     }};
   }
-  return <svg ref={svg} width={layout.width} height={layout.height} viewBox={"0 0 "+layout.width+" "+layout.height}
+  return <svg ref={svg} data-overview={!narrow} width={layout.width} height={layout.height} viewBox={"0 0 "+layout.width+" "+layout.height}
     role="group" aria-label={system.title} xmlns="http://www.w3.org/2000/svg" fontFamily="Arial, sans-serif">
     <defs>
       {["#7894ac","#0967ae"].map((color,i)=><marker id={prefix+"end"+i} key={color} markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 8 8">
@@ -43,7 +44,8 @@ function Diagram({system, selection, flow, index, choose, trace, svg, narrow}: {
     </defs>
     <rect width="100%" height="100%" fill="#f6faff"/>
     <rect width="100%" height="100%" fill={"url(#"+prefix+"dots)"}/>
-    {layout.links.map(({path,tag},i)=>{
+    {layout.links.map(({path,tag},position)=>{
+      const i=focused?index:position;
       const l=system.links[i], active = flow ? i===index : l.from===selection||l.to===selection;
       const color = active ? "#0967ae" : "#7894ac";
       return <g key={i} {...target(()=>trace(i))} aria-label={"Step "+(i+1)+". "+l.action} aria-pressed={flow&&i===index}>
@@ -79,6 +81,7 @@ function Diagram({system, selection, flow, index, choose, trace, svg, narrow}: {
 
 async function saveDiagram(svg: SVGSVGElement, system: SystemDesign, format: "svg"|"png"|"mmd") {
   const copy = svg.cloneNode(true) as SVGSVGElement;
+  copy.removeAttribute("data-overview");
   copy.querySelectorAll("[tabindex]").forEach(el=>el.removeAttribute("tabindex"));
   const xml = new XMLSerializer().serializeToString(copy);
   let blob = format==="mmd" ? new Blob([mermaid(system)],{type:"text/plain"}) : new Blob([xml],{type:"image/svg+xml;charset=utf-8"});
@@ -124,6 +127,7 @@ export function SystemDiagram({system,onChange,initialStep,visible}:Props & {ini
   const [error,fail]=useState(false);
   const dialog=useRef<HTMLDialogElement>(null);
   const graph=useRef<SVGSVGElement>(null);
+  const exportGraph=useRef<SVGSVGElement>(null);
   const scroll=useRef<HTMLDivElement>(null);
   const info=useRef<HTMLElement>(null);
   const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);
@@ -171,7 +175,8 @@ export function SystemDiagram({system,onChange,initialStep,visible}:Props & {ini
   function trace(i:number) {play(false);setMode("Data flow");setStep(i);show();}
   function download(format:"svg"|"png"|"mmd") {
     fail(false);
-    if(graph.current)void saveDiagram(graph.current,system,format).catch(()=>fail(true));
+    const source=exportGraph.current??graph.current;
+    if(source)void saveDiagram(source,system,format).catch(()=>fail(true));
   }
   return <dialog ref={dialog} open className={styles.shell} aria-label="System diagram" data-lenis-prevent={expanded?"":undefined}
     onCancel={event=>{event.preventDefault();if(expanded)toggle();}}>
@@ -196,6 +201,10 @@ export function SystemDiagram({system,onChange,initialStep,visible}:Props & {ini
               <IconButton label="Zoom in" size="sm" variant="ghost" disabled={zoom>=2} onClick={()=>setZoom(zoom+.25)}><Plus size={16}/></IconButton>
             </div>
           </div>
+          {narrow && <div hidden>
+            <Diagram system={system} selection={selected} flow={flow} index={index} svg={exportGraph} narrow={false}
+              choose={select} trace={trace}/>
+          </div>}
           <div className={styles.scroll} ref={scroll} data-lenis-prevent="" data-zoomed={zoom>1}
             onPointerDown={e=>{
               if(e.pointerType!=="mouse"||e.button!==0||zoom<=1||(e.target as Element).closest("[role=button]"))return;

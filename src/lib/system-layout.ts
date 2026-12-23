@@ -17,14 +17,20 @@ function path(points: Point[]) {
 }
 
 // Follow the first-use order. Long transfers travel through gutters outside the nodes.
-export function systemLayout(system: SystemDesign, narrow: boolean) {
-  const count = system.nodes.length;
+export function systemLayout(system: SystemDesign, narrow: boolean, transfer?: number) {
+  // A phone can't fit the endpoints of a long transfer and its explanation.
+  // Show that pair in travel order during playback. The overview keeps every node.
+  const focused = narrow && transfer !== undefined ? system.links[transfer] : undefined;
+  const components = focused
+    ? [focused.from, focused.to].map(id => system.nodes.find(n => n.id === id)!)
+    : system.nodes;
+  const count = components.length;
   const columns = narrow ? 1 : count < 5 && count !== 3 ? 2 : 3;
   const rows = Math.ceil(count/columns);
   const w = narrow ? 254 : 218, h = narrow ? 90 : 116;
   const dx = w + 78, dy = h + (narrow ? 56 : 92);
   const mx = narrow ? 36 : 52, my = narrow ? 18 : 55;
-  const nodes = system.nodes.map((node,i) => {
+  const nodes = components.map((node,i) => {
     const row = Math.floor(i/columns);
     const col = row % 2 ? columns - 1 - i % columns : i % columns;
     return { ...node, x: mx + col*dx, y: my + row*dy, w, h };
@@ -36,7 +42,8 @@ export function systemLayout(system: SystemDesign, narrow: boolean) {
     lanes.set(id, n+1);
     return [0, -1, 1, -2, 2][n % 5];
   }
-  const links = system.links.map(link => {
+  const markers: Point[] = [];
+  const links = (focused ? [focused] : system.links).map(link => {
     const a = refs.get(link.from)!, b = refs.get(link.to)!;
     const midA = at(a.x + w/2, a.y + h/2), midB = at(b.x + w/2,b.y + h/2);
     const key = [a.id,b.id].sort().join(":");
@@ -48,18 +55,32 @@ export function systemLayout(system: SystemDesign, narrow: boolean) {
       return { path: path([start,end]), tag: middle(midA,midB) };
     }
     if (a.x === b.x) {
-      const side = (offset < 0 || (!offset && a.x === mx && !narrow)) ? -1 : 1;
+      const side = narrow ? (yDir < 0 ? -1 : 1) : (offset < 0 || (!offset && a.x === mx)) ? -1 : 1;
       const x = midA.x + side*w/2;
-      const via = x + side * ((narrow ? 19 : 27) + lane("v"+x)*6);
-      const y = midA.y + lane("source"+a.id)*17;
-      const targetY = midB.y + lane("dest"+b.id)*17;
-      return { path: path([at(x,y),at(via,y),at(via,targetY),at(x+side*5,targetY)]), tag: at(via,y+Math.sign(targetY-y)*32) };
+      const via = x + side * ((narrow ? 18 : 27) + lane("v"+x)*(narrow ? 2 : 6));
+      const y = midA.y + lane("out"+a.id)*16;
+      const targetY = midB.y + lane("in"+b.id)*16;
+      const sign = Math.sign(targetY-y);
+      let tag = at(via, y+sign*32);
+      if (narrow) {
+        // Stagger labels in the gutter for fans of inputs and responses.
+        const clear = (p:Point) => markers.every(m=>Math.hypot(p.x-m.x,p.y-m.y)>30);
+        for (let pos=y+32*sign; (targetY-pos)*sign>18; pos+=32*sign) {
+          tag=at(via,pos);
+          if (clear(tag)) break;
+        }
+        markers.push(tag);
+      }
+      return { path: path([at(x,y),at(via,y),at(via,targetY),at(x+side*5,targetY)]), tag };
     }
     const side = yDir || (a.y === my ? -1 : 1);
     const y = midA.y + side*h/2;
     const via = y + side*(31 + lane("h"+y)*8);
-    const x = midA.x + lane("source"+a.id)*29;
-    const ex = midB.x + lane("dest"+b.id)*29;
+    // Keep the centre port free for vertical neighbours. A response should
+    // never hide the outbound arrow by entering at the same point.
+    const port = (id:string) => [36, -36, 66, -66, 84][(lane("port"+id)+5)%5];
+    const x = midA.x + port(a.id);
+    const ex = midB.x + port(b.id);
     if (Math.abs(b.y-a.y) <= dy) {
       const ty = midB.y + (yDir ? -side : side)*(h/2+5);
       return { path: path([at(x,y),at(x,via),at(ex,via),at(ex,ty)]), tag: at(x+xDir*48,via) };

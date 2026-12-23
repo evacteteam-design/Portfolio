@@ -109,3 +109,25 @@ test("desktop and mobile layouts preserve branches, callbacks and safe download 
     }
   }
 });
+
+test("mobile playback puts the selected endpoints together even for a coordinator with many callbacks", () => {
+  const graph = structuredClone(audio.system!);
+  const transfers = [[0,1],[1,2],[2,1],[1,3],[3,1],[1,4],[4,1],[1,5]];
+  graph.links = transfers.map(([a,b],i)=>({
+    ...graph.links[0], from:graph.nodes[a].id, to:graph.nodes[b].id, action:"Transfer "+i,
+  }));
+  assert.ok(isSystemDesign(graph));
+  for (const [i,link] of graph.links.entries()) {
+    const view=systemLayout(graph,true,i);
+    assert.deepEqual(view.nodes.map(n=>n.id),[link.from,link.to]);
+    assert.equal(view.links.length,1);
+    assert.ok(view.links[0].tag.y>view.nodes[0].y+view.nodes[0].h);
+    assert.ok(view.links[0].tag.y<view.nodes[1].y);
+  }
+  for (const narrow of [true,false]) {
+    const all=systemLayout(graph,narrow).links;
+    assert.equal(all.length,transfers.length);
+    all.forEach(({tag},i)=>all.slice(0,i).forEach(({tag:other})=>
+      assert.ok(Math.hypot(tag.x-other.x,tag.y-other.y)>26)));
+  }
+});
