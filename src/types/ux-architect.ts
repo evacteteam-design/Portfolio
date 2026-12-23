@@ -1,4 +1,4 @@
-import { isSystemDesign, type SystemDesign } from "./system-design";
+import { isSystemDesign, maxLinks, type SystemDesign } from "./system-design";
 
 export const UX_PLATFORMS = [
   "Mobile app",
@@ -81,7 +81,19 @@ export const SCREEN_LAYOUTS = ["flow", "tracker", "inbox", "store", "compare", "
 export type ScreenLayout = typeof SCREEN_LAYOUTS[number];
 export type ScreenOutcome = (typeof SCREEN_OUTCOMES)[number];
 
+// One-based diagram numbers, matching the numbered transfers in the editor and export.
+export const tracePoints = ["action", "failure", "timeout", "result"] as const;
+export type ScreenTrace = Record<typeof tracePoints[number], number>;
+export function isScreenTrace(value: unknown, count = maxLinks): value is ScreenTrace {
+  if (!isRecord(value)) return false;
+  return tracePoints.every(key => {
+    const n = value[key];
+    return typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= count;
+  });
+}
+
 export interface WireframeScreen {
+  trace?: ScreenTrace;
   layout?: ScreenLayout;
   outcome?: ScreenOutcome;
   screenName: string;
@@ -278,6 +290,7 @@ export function isWireframeScreen(value: unknown): value is WireframeScreen {
   return (
     isRecord(value) &&
     hasTextFields(value, UX_TEXT_LIMITS.screen) &&
+    (value.trace === undefined || isScreenTrace(value.trace)) &&
     (value.layout === undefined || SCREEN_LAYOUTS.some(layout => layout === value.layout)) &&
     (value.outcome === undefined || SCREEN_OUTCOMES.some(action => action === value.outcome)) &&
     (value.confirmation === undefined || isBoundedString(value.confirmation, UX_TEXT_LIMITS.confirmation)) &&
@@ -330,9 +343,11 @@ export function isUXArchitectureResponse(
   if (!isRecord(value)) return false;
   const onlySystem = value.platform === "System design";
   const trial = value.platform === "No new software";
+  const system = value.system;
+  if (system !== undefined && (trial || !isSystemDesign(system))) return false;
   return (
     (onlySystem || trial || UX_PLATFORMS.some(p => p === value.platform)) &&
-    (value.system === undefined ? !onlySystem : !trial && isSystemDesign(value.system)) &&
+    (!onlySystem || system !== undefined) &&
     isRecord(value.decision) && hasTextFields(value.decision, UX_TEXT_LIMITS.decision) &&
     validScope(value.scope) && validDelivery(value.delivery) &&
     isQuickAnswer(value.quickAnswer) &&
@@ -350,6 +365,7 @@ export function isUXArchitectureResponse(
     Array.isArray(value.wireframes) &&
     (trial || onlySystem ? value.wireframes.length === 0 : value.wireframes.length >= 1 && value.wireframes.length <= UX_COUNTS.screens) &&
     value.wireframes.every(isWireframeScreen) &&
+    value.wireframes.every(screen => !screen.trace || isScreenTrace(screen.trace, system?.links.length ?? 0)) &&
     distinct(value.wireframes.map(screen => screen.screenName))
   );
 }

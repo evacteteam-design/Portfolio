@@ -5,9 +5,10 @@ import { buildUXSystemPrompt, plannerResponseSchema, readPlannerResponse } from 
 import { isUXArchitectureResponse } from "@/types/ux-architect";
 import { isSystemDesign } from "@/types/system-design";
 import { workingPlan } from "./working-plan";
-import { recordingProblem, systemExamples } from "./system-guide";
+import { recordingProblem, studioExample, systemExamples } from "./system-guide";
 import { mermaid, systemLayout } from "./system-layout";
 import { toMarkdown } from "./brief-presentation";
+import { relatedTransfer, remapScreens } from "./prototype-trace";
 
 for (const [idea, expected] of [
   [recordingProblem, "architecture"],
@@ -43,8 +44,56 @@ test("resource lists ask for the missing outcome once, without assuming a UI", (
 });
 
 const [audio, refund] = systemExamples.map(e => e.plan);
+test("combined responses bind each screen state to an existing transfer and retain old imports", () => {
+  const schema = JSON.stringify(plannerResponseSchema("combined"));
+  assert.match(schema, /"trace"/);
+  assert.doesNotMatch(JSON.stringify(plannerResponseSchema("prototype")), /"trace"/);
+  const original = structuredClone(refund);
+  const screen = original.wireframes[2];
+  screen.trace = { action: 2, failure: 3, timeout: 4, result: 6 };
+  const parse = () => readPlannerResponse({ reply: { ...original, kind:"combined" } }, "combined", false)?.result;
+  const parsed = parse()!;
+  assert.deepEqual(parsed.wireframes[2].trace, screen.trace);
+  assert.equal(relatedTransfer(parsed.system!, parsed.wireframes[2], "timeout"), 3);
+  screen.trace.timeout = 999;
+  const legacy = parse()!;
+  assert.equal(legacy.wireframes[2].trace, undefined);
+  assert.equal(relatedTransfer(legacy.system!, legacy.wireframes[2], "action"), 4);
+  const system = parsed.system!;
+  const shifted = remapScreens(parsed.wireframes, system, {...system, links:system.links.slice(1)});
+  assert.equal(shifted[2].trace?.action, 1);
+  assert.equal(shifted[2].trace?.result, 5);
+  assert.equal(remapScreens(parsed.wireframes, system, {...system, links:system.links.slice(2)})[2].trace, undefined);
+});
+
+test("diagram badges stay separated for repeated requests, callbacks and dense fan-outs", () => {
+  const paths = [
+    [[0,1],[1,2],[2,1],[1,0],[0,1],[1,2],[2,1],[1,0]],
+    Array.from({length:12},(_,i) => [i%2,1-i%2]),
+    [[0,1],[1,2],[2,3],[3,4],[4,5],[5,0],[0,5],[0,2],[0,3],[0,4],[2,0],[4,0]],
+  ];
+  for (const pairs of paths) {
+    const nodes = refund.system!.nodes.slice(0,Math.max(...pairs.flat())+1);
+    const links = pairs.map(([a,b],i) => ({ ...refund.system!.links[0], from:nodes[a].id, to:nodes[b].id, action:"Transfer "+i }));
+    for (const narrow of [true,false]) {
+      const graph = systemLayout({...refund.system!,nodes,links},narrow);
+      for (const [i,{tag}] of graph.links.entries()) {
+        assert.ok(tag.x >= 16 && tag.x <= graph.width-16 && tag.y >= 16 && tag.y <= graph.height-16);
+        for (const n of graph.nodes) assert.ok(tag.x <= n.x-16 || tag.x >= n.x+n.w+16 || tag.y <= n.y-16 || tag.y >= n.y+n.h+16);
+        for(const {tag:b} of graph.links.slice(i+1)) assert.ok(Math.hypot(tag.x-b.x,tag.y-b.y)>=32);
+      }
+    }
+  }
+});
+test("screen references survive export and cannot point outside an imported diagram", () => {
+  const plan = structuredClone(studioExample);
+  assert.match(toMarkdown(plan), /Action 5 .*Failure 6 .*Timeout 7 .*Result 8/);
+  plan.wireframes[1].trace!.timeout = 9;
+  assert.equal(isUXArchitectureResponse(plan), false);
+});
+
 test("architect and app plans round trip through the AI response reader and exports", () => {
-  for (const plan of [audio, refund]) {
+  for (const plan of [audio, refund, studioExample]) {
     assert.ok(isUXArchitectureResponse(plan));
     const systemOnly = plan.platform === "System design";
     const kind = systemOnly ? "architecture" : "combined";

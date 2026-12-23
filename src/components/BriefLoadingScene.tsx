@@ -300,8 +300,8 @@ function Decorations() {
   );
 }
 
-const STATUS = "Working through your question. This usually takes under a minute.";
-const STATUS_LONG = "Still working through your question. Detailed plans can take a little longer.";
+const STATUS = "Working through your question. You can return to your draft at any time.";
+const STATUS_LONG = "Still working. Detailed plans can take a couple of minutes. Your draft is safe.";
 
 /** Playful loading state: the three deliverables get sketched by an imaginary design crew. */
 export function BriefLoadingScene({ run }: { run: number }) {
@@ -375,9 +375,7 @@ export function BriefLoadingScene({ run }: { run: number }) {
           </div>
         )}
         <p className="max-w-sm text-xs text-[var(--av-color-muted)]">
-          {longWait
-            ? "Still working. Detailed ideas can take a little longer."
-            : "Usually under a minute. Hang tight."}
+          {longWait ? STATUS_LONG : "You can stop without losing your draft."}
         </p>
       </div>
     </div>

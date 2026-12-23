@@ -1,6 +1,7 @@
 import type { SystemComponent, SystemDesign, SystemLink } from "@/types/system-design";
 import type { UXArchitectureResponse } from "@/types/ux-architect";
 import { sampleBrief } from "./sample-brief";
+import { bookingPlan } from "./sample-workflows";
 
 function component(id: string, label: string, kind: SystemComponent["kind"], status: SystemComponent["status"],
   purpose: string, implementation: string, tradeoff: string): SystemComponent {
@@ -123,7 +124,48 @@ export function withSystem(base: UXArchitectureResponse, text: string, combined:
   };
 }
 
+// Use the same screen-to-transfer references as a generated combined plan.
+export const studioExample: UXArchitectureResponse = {
+  ...bookingPlan,
+  wireframes: bookingPlan.wireframes.map((screen, index) => ({
+    ...screen,
+    trace: index === 0
+      ? { action: 4, failure: 2, timeout: 1, result: 4 }
+      : { action: 5, failure: 6, timeout: 7, result: 8 },
+  })),
+  system: {
+    title: "How two desks share one studio schedule",
+    summary: "Both desks can see the same opening. Only the first reservation can claim it. If the reply is lost, staff can check the original request.",
+    assumptions: [
+      "Confirm how long a desk can hold a studio and who can release the hold.",
+      "Check that every desk uses the same reservation service, including during a shift change.",
+    ],
+    nodes: [
+      component("desk", "Front desk", "interface", "Add", "Show rooms, holds and confirmed bookings for the selected hour.", "Keep the staff member’s group reference if the room is taken.", "A displayed opening can change before staff confirm it."),
+      component("service", "Reservation service", "service", "Add", "Handle availability checks and booking requests for both desks.", "Give each attempt a unique ID. Look up that ID if the reply is lost.", "An extra status check takes time but avoids a second booking."),
+      component("calendar", "Shared schedule", "storage", "Confirm", "Keep one record of every hold and reservation.", "Check the hold and claim the room in one transaction. Enforce one reservation per room and hour.", "A busy desk may need to wait for the other desk’s update."),
+    ],
+    links: [
+      link("desk", "service", "Request the schedule", "Send the date and hour chosen at the desk.", "If the request times out, refresh availability before promising a room."),
+      link("service", "calendar", "Check rooms and holds", "Read current reservations and holds for that hour.", "If the schedule is unavailable, mark availability as unknown."),
+      link("calendar", "service", "Return the latest openings", "Include the expiry time for each active hold.", "If a hold has just expired, verify that the room is still free."),
+      link("service", "desk", "Show available studios", "Staff can review an open room before reserving it.", "Keep the last update time visible if the list is stale."),
+      link("desk", "service", "Request a reservation", "Send the room, hour, group reference and a unique request ID.", "Keep the request ID if the response times out."),
+      link("service", "calendar", "Claim the room", "Save the reservation only if the room is still free for the selected hour.", "If the other desk got there first, keep the group reference and offer another room."),
+      link("calendar", "service", "Check the original request", "Look up the request ID to see if the reservation went through.", "If there’s no answer yet, keep the request pending. Check again before making a new reservation."),
+      link("service", "desk", "Return the booking reference", "Show the confirmed studio, hour and reference so staff can tell the customer.", "If the reply is lost, retrieve the existing reference using the request ID."),
+    ],
+  },
+};
+
 export const systemExamples = [
   { name: "Audio to Jira", hash: "#system-design", plan: withSystem(sampleBrief, recordingProblem, false) },
-  { name: "Refund app and system", hash: "#refund-system", plan: withSystem(sampleBrief, "Refund tracking", true) },
+  { name: "Refund app and system", hash: "#refund-system", plan: withSystem({
+    ...sampleBrief,
+    wireframes: sampleBrief.wireframes.map((screen,i) => ({ ...screen, trace: [
+      { action: 3, failure: 3, timeout: 4, result: 4 },
+      { action: 4, failure: 4, timeout: 4, result: 4 },
+      { action: 5, failure: 5, timeout: 5, result: 6 },
+    ][i] })),
+  }, "Refund tracking", true) },
 ];

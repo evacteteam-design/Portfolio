@@ -11,7 +11,7 @@ import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { sampleBrief, receiptTrial } from "@/lib/sample-brief";
 import { recordingProblem, systemExamples } from "@/lib/system-guide";
 import { consumeDailyBudget, consumeVisitorLimit, visitorGroup } from "@/lib/ux-architect-limits";
-import { POST } from "./route";
+import { POST, maxDuration } from "./route";
 
 const envNames = [
   "OPENAI_API_KEY",
@@ -471,6 +471,15 @@ test("doesn't count attempts against the usage caps on the local dev server", as
   }
   assert.equal(services.generations(), 3);
   assert.equal(services.counters.size, 0);
+});
+
+test("a long plan gets past the previous cutoff with room for verification and transport", async () => {
+  const timeout = mock.method(AbortSignal, "timeout");
+  mock.method(globalThis, "fetch", async () => Response.json(completedOutput(brief())));
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+  const budget = Math.max(...timeout.mock.calls.map(call => Number(call.arguments[0])));
+  assert.ok(budget > 70_000 && budget + 15_000 < maxDuration * 1000);
 });
 
 test("returns a timeout error instead of a successful or incomplete brief", async () => {

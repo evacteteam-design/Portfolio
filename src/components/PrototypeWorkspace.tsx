@@ -4,7 +4,7 @@ import { Activity, ArrowUpDown, CalendarDays, Check, CheckCheck, ChevronRight, C
 import { basketLines, compareLines, initialWork, totals, type WorkItem, type Workspace } from "@/lib/prototype-workspace";
 import styles from "./prototype-workspace.module.css";
 
-type SurfaceProps = { data: Workspace; commit: () => boolean };
+type SurfaceProps = { data: Workspace; commit: (apply: () => void) => void };
 const symbols = { tracker: ClipboardList, store: ShoppingBag, inbox: Inbox, compare: FileCheck2, analytics: Activity, trend: Activity };
 
 function Frame({ data, actions, children }: { data: Workspace; actions?: ReactNode; children: ReactNode }) {
@@ -79,20 +79,22 @@ function Tracker({ data, commit }: SurfaceProps) {
     addButton.current?.focus({ preventScroll: true });
   }
   function save(task: WorkItem) {
-    if (!commit()) return;
-    const adding = task.id < 0;
-    setTasks(adding ? [{ ...task, id: tasks.length }, ...tasks] : tasks.map(t => t.id === task.id ? task : t));
-    setNotice(task.title + (adding ? " added." : " updated."));
-    if (task.day) setRange("Next 7 days");
-    setSearch(""); setFilter("All");
-    close();
+    commit(() => {
+      const adding = task.id < 0;
+      setTasks(adding ? [{ ...task, id: tasks.length }, ...tasks] : tasks.map(t => t.id === task.id ? task : t));
+      setNotice(task.title + (adding ? " added." : " updated."));
+      if (task.day) setRange("Next 7 days");
+      setSearch(""); setFilter("All");
+      close();
+    });
   }
   function toggle(task: WorkItem) {
-    if (!commit()) return;
-    const reopening = task.progress === 100;
-    const progress = reopening ? task.previousProgress ?? 0 : 100;
-    setTasks(tasks.map(t => t.id === task.id ? { ...t, progress, previousProgress: reopening ? undefined : t.progress } : t));
-    setNotice(task.title + (reopening ? " reopened." : " completed."));
+    commit(() => {
+      const reopening = task.progress === 100;
+      const progress = reopening ? task.previousProgress ?? 0 : 100;
+      setTasks(tasks.map(t => t.id === task.id ? { ...t, progress, previousProgress: reopening ? undefined : t.progress } : t));
+      setNotice(task.title + (reopening ? " reopened." : " completed."));
+    });
   }
   return <Frame data={data} actions={<>
     <Filter name="Date range" options={["Today", "Next 7 days"]} value={range} change={setRange} />
@@ -190,7 +192,7 @@ function Store({ data, commit }: SurfaceProps) {
         <div className={styles.heading} role="status">Total <strong>{money.format(total)}</strong></div>
         {ordered ? <><Alert tone="success" title="Demo order placed">No payment was taken.</Alert>
           <Button variant="secondary" onClick={() => { setOrdered(false); setCounts({}); }}>Start another order</Button></> :
-          <Button disabled={!lines.length} onClick={() => { if (commit()) setOrdered(true); }}><ShoppingBag size={16} aria-hidden />{data.action || "Place order"}</Button>}
+          <Button disabled={!lines.length} onClick={() => commit(() => setOrdered(true))}><ShoppingBag size={16} aria-hidden />{data.action || "Place order"}</Button>}
       </aside>
     </div>
   </Frame>;
@@ -218,11 +220,10 @@ function InboxView({ data, commit }: SurfaceProps) {
       </div>
       {thread ? <div className={styles.body}>
         <div className={styles.heading}><h5>{thread.label}</h5>
-          <Button variant="secondary" size="sm" disabled={!!thread.blockedReason || !!thread.draft.trim()} onClick={() => {
-            if (!commit()) return;
+          <Button variant="secondary" size="sm" disabled={!!thread.blockedReason || !!thread.draft.trim()} onClick={() => commit(() => {
             update({ done: !thread.done });
             setSelected(thread.id); setBucket(thread.done ? "Open" : "Resolved");
-          }}><CheckCheck size={17} aria-hidden />{thread.done ? "Reopen" : "Resolve"}</Button>
+          })}><CheckCheck size={17} aria-hidden />{thread.done ? "Reopen" : "Resolve"}</Button>
         </div>
         <div role="log" className={styles.thread}>
           <p><strong>Customer</strong>{thread.detail}</p>
@@ -232,7 +233,7 @@ function InboxView({ data, commit }: SurfaceProps) {
           thread.done ? <Alert tone="success" title="Resolved">Reopen the conversation to reply.</Alert> :
             <form className={styles.reply} onSubmit={e => {
               e.preventDefault();
-              if (thread.draft.trim() && commit()) update({ replies: [...thread.replies, thread.draft.trim()], draft: "" });
+              if (thread.draft.trim()) commit(() => update({ replies: [...thread.replies, thread.draft.trim()], draft: "" }));
             }}>
               <TextArea label="Your reply" rows={3} value={thread.draft} maxLength={1200} onChange={e => update({ draft: e.target.value })} />
               <Button type="submit" disabled={!thread.draft.trim()}>{data.action || "Send reply"} <Send size={16} aria-hidden /></Button>
@@ -254,7 +255,7 @@ function Compare({ data, commit }: SurfaceProps) {
   const price = (n?: number) => n == null ? "Missing" : money.format(n);
   const blocked = row && (row.item.blockedReason || row.reference?.blockedReason);
   function decide(result: string) {
-    if (commit()) setDecisions(prev => ({ ...prev, [row.id]: result }));
+    commit(() => setDecisions(prev => ({ ...prev, [row.id]: result })));
   }
   return <Frame data={data} actions={<Badge tone="brand">{rows.filter(r => !decisions[r.id]).length} to review</Badge>}>
     <div className={styles.split}>

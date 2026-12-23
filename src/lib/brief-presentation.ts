@@ -40,7 +40,12 @@ export function planSections(data: UXArchitectureResponse): PlanSection[] {
         entry((i + 1) + ". " + name(edge.from) + " → " + name(edge.to), edge.action, edge.detail, edge.recovery)) },
     ] : []),
     ...(!wireframes.length ? [] : [{ title: "Prototype", entries: wireframes.map(screen => entry(screen.screenName,
-      screen.purpose, ...screen.blocks.flatMap((block, i) => [
+      screen.purpose,
+      ...(system && screen.trace ? [
+        "Data flow · Action " + screen.trace.action + " · Failure " + screen.trace.failure +
+        " · Timeout " + screen.trace.timeout + " · Result " + screen.trace.result,
+      ] : []),
+      ...screen.blocks.flatMap((block, i) => [
         (i + 1) + ". " + block.label + " (" + block.type + (block.required ? ", required" : "") + ") · " + block.annotation,
         ...(screen.layout && screen.layout !== "flow" ? (block.items ?? []).map(item =>
           [item.label, item.amount != null ? String(item.amount) + (screen.layout === "tracker" ? "%" : "") :

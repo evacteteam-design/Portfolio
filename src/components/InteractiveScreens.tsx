@@ -1,9 +1,11 @@
 import { useId, useRef, useState, useMemo } from "react";
 import {
-  ActionRow, SearchField, SegmentedControl, Alert, Badge, BarChart, Button, Checkbox, DateField, SelectField, TextArea, TextField,
+  ActionRow, SearchField, SegmentedControl, Alert, Badge, BarChart, Button, DateField, SelectField, TextArea, TextField,
 } from "@akhil-vanga/design-system";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, LockKeyhole, RotateCcw, Maximize2, Minimize2, NotebookText } from "lucide-react";
 import { upgradeTaskPlan, workspaceFor } from "@/lib/prototype-workspace";
+import { relatedTransfer } from "@/lib/prototype-trace";
+import type { SystemDesign } from "@/types/system-design";
 import { PrototypeWorkspace } from "./PrototypeWorkspace";
 import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
@@ -12,6 +14,8 @@ import { PrototypeSelection } from "./PrototypeSelection";
 import styles from "./interactive-screens.module.css";
 
 type Props = {
+  system?: SystemDesign;
+  showTransfer?: (index: number | undefined, label: string, origin: HTMLButtonElement) => void;
   screens: WireframeScreen[];
   platform: UXPlatform;
   onUpdate: (screens: WireframeScreen[]) => void;
@@ -48,13 +52,16 @@ function Records({ block, answer, onChange, query, status, clear, unavailable }:
   </div>;
 }
 
-function Chat({ block }: { block: WireframeBlock }) {
+type Commit = (apply: () => void) => void;
+function Chat({ block, commit }: { block: WireframeBlock; commit: Commit }) {
   const [messages, setMessages] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   function send() {
     if (!draft.trim()) return;
-    setMessages([...messages, draft.trim()]);
-    setDraft("");
+    commit(() => {
+      setMessages([...messages, draft.trim()]);
+      setDraft("");
+    });
   }
   return <div className={styles.chat}>
     {block.items?.map((line, index) => <p key={index}><strong>{line.label}</strong> {line.detail}</p>)}
@@ -72,7 +79,7 @@ function Summary({ entries }: { entries: ReturnType<typeof recap> }) {
   </dl>;
 }
 
-function Playground({ screens, platform, onUpdate, initial, onRestart, nextReference, expanded, toggle }: Props & {
+function Playground({ screens, platform, system, showTransfer, onUpdate, initial, onRestart, nextReference, expanded, toggle }: Props & {
   expanded: boolean;
   toggle: () => void;
   initial: number;
@@ -85,15 +92,20 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
   const [views, setViews] = useState<Record<number, { query: string; filter: string }>>({});
   const { query = "", filter = "" } = views[step] ?? {};
   const [taken, setTaken] = useState<TakenSlot | null>(null);
-  const [loseSlot, setLoseSlot] = useState(false);
+  const [scenario, setScenario] = useState("normal");
+  const [pending, setPending] = useState<{ apply: () => void; uncertain: boolean; checked: boolean } | null>(null);
+  const [recovered, setRecovered] = useState(false);
+  const [inlineResult, setInlineResult] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const [reference, setReference] = useState("");
   const flow = prototypeFlow(screens);
   const preview = withConflict(screens, flow, answers, taken);
-  const [failNext, setFailNext] = useState(false);
   const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(false);
   const [notes, setNotes] = useState(false);
   const workspace = workspaceFor(screens);
+  const readOnly = workspace?.layout === "analytics" || workspace?.layout === "trend";
   const frame = useRef<HTMLDivElement>(null);
   const hint = useId();
   const screen = preview[step];
@@ -112,6 +124,51 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
     || (lookup && !answers[lookup.key] ? "Select an item to continue." : "")
     || (flow.slot?.step === step && !answers[flow.slot.key] ? "Choose an available option." : "");
   const previous = recap(screens, answers, finished ? screens.length : step);
+  const conflict = lostHere && taken && !answers[taken.key];
+  const moment = pending ? "timeout" : conflict || failed ? "failure" : finished || inlineResult || (readOnly && recovered) ? "result" : "action";
+  const source = conflict ? screens[screens.length - 1] : screen;
+  const transfer = system ? relatedTransfer(system, source, moment) : undefined;
+
+  function announce() {
+    requestAnimationFrame(() => {
+      feedback.current?.focus({preventScroll:true});
+      const target = controls.current?.offsetHeight ? controls.current : feedback.current;
+      target?.scrollIntoView({block:"start", behavior:"instant"});
+    });
+  }
+
+  // Keep the original action, including form values, until its simulated status
+  // is known. Checking the result never calls submit or creates another request.
+  function commit(apply: () => void) {
+    if (pending) return;
+    setScenario("normal");
+    setFailed(false);
+    setRecovered(false);
+    setInlineResult(false);
+    if (scenario === "timeout" || scenario === "unknown") {
+      setPending({ apply, uncertain: scenario === "unknown", checked: false });
+      announce();
+    } else if (scenario === "reject") {
+      setFailed(true);
+      announce();
+    } else {
+      setInlineResult(true);
+      apply();
+    }
+  }
+
+  function checkStatus() {
+    if (!pending) return;
+    if (pending.uncertain && !pending.checked) {
+      setPending({ ...pending, checked: true });
+    } else {
+      setPending(null);
+      setInlineResult(true);
+      pending.apply();
+      setRecovered(true);
+    }
+    announce();
+  }
 
   function reveal(restore: boolean) {
     const panel = frame.current;
@@ -129,24 +186,28 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
       }
     }
     panel.focus({ preventScroll: true });
-    const top = panel.getBoundingClientRect().top;
-    if (top < parseFloat(getComputedStyle(panel).scrollMarginTop) || top > window.innerHeight * .45)
-      panel.scrollIntoView({ block: "start", behavior: "instant" });
+    // A step can change the scenario and its linked transfer. Keep both visible
+    // below the sticky tabs when moving forward, especially on a phone.
+    const start = controls.current?.offsetHeight ? controls.current : panel;
+    const top = start.getBoundingClientRect().top;
+    if (top < parseFloat(getComputedStyle(start).scrollMarginTop) || top > window.innerHeight * .45)
+      start.scrollIntoView({ block: "start", behavior: "instant" });
   }
 
   function go(index: number) {
     const restore = index < step;
     setStep(index);
+    setInlineResult(false);
     setFinished(false);
     setFailed(false);
-    setFailNext(false);
-    setLoseSlot(false);
+    setScenario("normal");
+    setRecovered(false);
     requestAnimationFrame(() => reveal(restore));
   }
 
   function submit() {
     if (issue) return;
-    const conflict = loseSlot && simulateConflict ? takeSlot(flow, answers) : null;
+    const conflict = scenario === "conflict" && simulateConflict ? takeSlot(flow, answers) : null;
     if (conflict && flow.slot) {
       const slotStep = flow.slot.step;
       setTaken(conflict);
@@ -154,11 +215,12 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
       setViews(prev => ({ ...prev, [slotStep]: { query: "", filter: "" } }));
       setReached(slotStep);
       go(slotStep);
-      requestAnimationFrame(() => frame.current?.querySelector<HTMLElement>("[data-conflict]")?.focus());
-    } else if (failNext) {
-      setFailNext(false);
-      setFailed(true);
-    } else if (!last) {
+      requestAnimationFrame(() => frame.current?.querySelector<HTMLElement>("[data-conflict]")?.focus({preventScroll:true}));
+    } else commit(advance);
+  }
+
+  function advance() {
+    if (!last) {
       setReached(Math.max(reached, step + 1));
       go(step + 1);
     } else if (flow.target !== null) {
@@ -194,6 +256,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
     const change = (next: string) => {
       setReached(Math.min(reached, step));
       setFailed(false);
+      setRecovered(false);
       setAnswers(prev => {
         const updated = updateAnswer(prev, screen, step, index, next, unavailable !== undefined ? screens : undefined);
         // A date change can bring back a previously lost slot.
@@ -212,7 +275,7 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
         value={value} required={block.required} onChange={e => change(e.target.value)} maxLength={120} />;
       case "note": return <TextArea label={caption} value={value} required={block.required}
         onChange={e => change(e.target.value)} rows={3} maxLength={360} />;
-      case "chat": return <Chat block={block} />;
+      case "chat": return <Chat block={block} commit={commit} />;
       case "search": if (rows.length) return <SearchField label={label} value={query}
         onChange={value => filterRows(value, filter)} />; break;
       case "tabs": if (statuses.length) {
@@ -233,6 +296,49 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
       </dl>; break;
     }
     return <div><h5>{label}</h5><p>{block.annotation}</p></div>;
+  }
+
+  function testControls() {
+    const transferLabel = transfer !== undefined && system ? system.links[transfer].action : "";
+    return <>
+      <div className={styles.testBar} ref={controls}>
+        {!pending && !finished && (readOnly
+          ? !failed && <Button size="sm" variant="secondary" onClick={() => {setFailed(true);announce();}}>Simulate a loading error</Button>
+          : <SelectField label="Test the next action" value={scenario} onChange={event => {
+            setScenario(event.target.value); setFailed(false); setRecovered(false); setInlineResult(false);
+          }}>
+            <option value="normal">Normal response</option>
+            {simulateConflict && <option value="conflict">Someone takes this slot</option>}
+            <option value="reject">Request fails</option>
+            <option value="timeout">Response times out</option>
+            <option value="unknown">Status check delayed</option>
+          </SelectField>)}
+        {showTransfer && system && <button type="button" className={styles.traceLink}
+          onClick={event => {
+            if (expanded) toggle();
+            showTransfer(transfer, source.screenName, event.currentTarget);
+          }}>
+          <strong>{transfer === undefined ? "Explore the system" : "See how this works"} <ArrowRight size={16} aria-hidden /></strong>
+          {transfer !== undefined && <span>Step {transfer + 1} · {transferLabel}</span>}
+        </button>}
+      </div>
+      {(pending || failed || recovered) && <div tabIndex={-1} ref={feedback} className={styles.feedback}>
+        {pending ? <>
+          <Alert tone="warning" title={pending.checked ? "Still waiting for confirmation" : "The response timed out"}>
+            {pending.checked ? "There’s no update yet. Check again in a moment. You don’t need to send another request."
+              : "Your request may have gone through. Check its status before trying again."}
+          </Alert>
+          <Button onClick={checkStatus}>{pending.checked ? "Check again" : "Check status"}</Button>
+        </> : failed ? <>
+          <Alert tone="danger" title={readOnly ? "The data couldn’t load" : "The request failed"}>
+            {readOnly ? "Try loading this view again." : "Nothing changed. Your entries are still here. Try the action again."}
+          </Alert>
+          {readOnly && <Button onClick={()=>{setFailed(false);setRecovered(true);announce();}}>Reload data</Button>}
+        </> : <Alert tone="success" title={readOnly ? "Data restored" : "Request confirmed"}>
+          {readOnly ? "You can use the filters again." : "The original request went through. Nothing was sent twice."}
+        </Alert>}
+      </div>}
+    </>;
   }
 
   return <section aria-label="Interactive prototype" className={styles.workspace} data-phone={platform === "Mobile app"} data-notes={notes}>
@@ -261,14 +367,10 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
     <p className={styles.notice}>Sample data. Edits stay in the preview.</p>
     <div className={styles.layout}>
       {workspace ? <div className={styles.main}>
-        {failed && <Alert tone="danger" title="Simulated error">Your changes haven’t been applied. Try that action again.</Alert>}
-        <PrototypeWorkspace data={workspace} commit={() => {
-          setFailed(failNext);
-          setFailNext(false);
-          return !failNext;
-        }} />
+        {testControls()}
+        <div hidden={!!pending || (readOnly && failed)}><PrototypeWorkspace data={workspace} commit={commit} /></div>
       </div> : <div className={styles.main}>
-        {screens.length > 1 && <>
+        {screens.length > 1 && !pending && <>
         <nav aria-label="Prototype screens" className={styles.sequence}>
           {screens.map((s, i) => <button type="button" key={s.screenName} onClick={() => go(i)}
             aria-current={step === i ? "step" : undefined}>
@@ -281,7 +383,8 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
           </SelectField>
         </div>
         </>}
-        <div className={styles.device} data-booking={flow.booking} ref={frame} tabIndex={-1} role="region" aria-label={finished ? "Demo complete" : title}>
+        {testControls()}
+        <div hidden={!!pending} className={styles.device} data-booking={flow.booking} ref={frame} tabIndex={-1} role="region" aria-label={finished ? "Demo complete" : title}>
           {finished ? <div className={styles.done} role="status">
             <CheckCircle2 size={38} aria-hidden="true" />
             <h4>{flow.booking ? "Booking confirmed" : screen.confirmation || "You’ve finished the demo."}</h4>
@@ -307,7 +410,6 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
                 const content = renderBlock(block, index);
                 return content && <div key={index} data-block={block.type}>{content}</div>;
               })}
-              {failed && <Alert tone="danger" title="Simulated error">Your entries are still here. Try the action again to continue.</Alert>}
               <div className={styles.footer}>
                 <div role="status" id={hint}>{issue && <p className={styles.issue}><LockKeyhole size={16} aria-hidden="true" />{issue}</p>}</div>
                 <div className={styles.ctas}>
@@ -318,10 +420,6 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
                     </Button>}
                 </div>
               </div>
-              {simulateConflict && <div className={styles.simulation}>
-                <Checkbox label="Simulate someone else booking this slot" checked={loseSlot}
-                  onChange={e => { setFailNext(false); setFailed(false); setLoseSlot(e.target.checked); }} />
-              </div>}
             </form>
           </>}
         </div>
@@ -336,10 +434,6 @@ function Playground({ screens, platform, onUpdate, initial, onRestart, nextRefer
         <div className={styles.recovery}>
           <h4>When something goes wrong</h4>
           <p>{screen.recovery}</p>
-          {!finished && workspace?.layout !== "analytics" && workspace?.layout !== "trend" && <div className={styles.scenarios}>
-            <Checkbox label="Simulate an error on the next action" checked={failNext}
-              onChange={e => { setLoseSlot(false); setFailed(false); setFailNext(e.target.checked); }} />
-          </div>}
         </div>
       </aside>
     </div>

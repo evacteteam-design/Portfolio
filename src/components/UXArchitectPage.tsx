@@ -2,15 +2,16 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
+import { Button } from "@akhil-vanga/design-system";
 import { isSavedPlan, PlanLibrary } from "./PlanLibrary";
 import { BriefLoadingScene } from "@/components/BriefLoadingScene";
 import { BriefComposer, type BriefRequest } from "./BriefComposer";
 import { isPlannerReply } from "@/lib/planner-intake";
 import { BriefReader } from "./BriefReader";
 import { briefIssue, type BriefIssue } from "@/lib/brief-presentation";
-import { systemExamples } from "@/lib/system-guide";
+import { studioExample, systemExamples } from "@/lib/system-guide";
 import { receiptTrial, sampleBrief } from "@/lib/sample-brief";
-import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
+import { laptopPlan } from "@/lib/sample-workflows";
 import { workingPlan } from "@/lib/working-plan";
 import { workspaceExamples } from "@/lib/workspace-examples";
 import { isUXArchitectureResponse, type UXArchitectureResponse } from "@/types/ux-architect";
@@ -81,7 +82,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [view, setView] = useState<View>("editor");
   const [result, setResult] = useState<UXArchitectureResponse | null>(null);
   const [drafts, setDrafts] = useState<UXArchitectureResponse[]>([]);
-  const [examples, setExamples] = useState(() => [sampleBrief, laptopPlan, bookingPlan,
+  const [examples, setExamples] = useState(() => [sampleBrief, laptopPlan, studioExample,
     ...workspaceExamples.map(e => workingPlan(e.problem, {}, "Web SaaS", e.title, "", "new")), ...systemExamples.map(e => e.plan)]);
   const [example, setExample] = useState(0);
   const [error, setError] = useState<BriefIssue | null>(null);
@@ -93,6 +94,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [draftKey, setDraftKey] = useState(0);
   const [startingProblem, setStartingProblem] = useState("");
   const lastView = useRef(view);
+  const generation = useRef<AbortController | null>(null);
+  useEffect(() => () => generation.current?.abort(), []);
   const editing = view === "editor";
   const trialSelected = example === 0 && !updates;
   const brief = view === "sample" ? (trialSelected ? trial : examples[example]) : result;
@@ -152,7 +155,11 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   }
 
   async function requestBrief(request: BriefRequest) {
-    if (!editing) return;
+    if (!editing || generation.current) return;
+    const controller = new AbortController();
+    generation.current = controller;
+    // The server has up to 180s including verification. Allow transport overhead.
+    const deadline = AbortSignal.timeout(195_000);
     setError(null);
     setView("loading");
     try {
@@ -160,14 +167,18 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(request),
-        signal: AbortSignal.timeout(70_000),
+        signal: AbortSignal.any([controller.signal, deadline]),
       });
       if (!response.ok) {
         setError(briefIssue(response.status, response.headers.get("Retry-After")));
         setView("editor");
         return;
       }
-      const payload: unknown = await response.json().catch(() => null);
+      const payload: unknown = await response.json().catch(error => {
+        if (controller.signal.aborted || deadline.aborted) throw error;
+        return null;
+      });
+      if (controller.signal.aborted) return;
       if (payload && typeof payload === "object" && "reply" in payload && isPlannerReply(payload.reply)) {
         setView("editor");
         return payload.reply;
@@ -181,9 +192,10 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
       showPlan(payload.result);
       return null;
     } catch (cause) {
-      setError(briefIssue(cause instanceof DOMException && cause.name === "TimeoutError" ? 504 : 0));
+      if (!controller.signal.aborted) setError(briefIssue(deadline.aborted || (cause instanceof DOMException && cause.name === "TimeoutError") ? 504 : 0));
       setView("editor");
     } finally {
+      generation.current = null;
       setCompletedRuns(runs => runs + 1);
     }
   }
@@ -251,6 +263,9 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         {view === "loading" && (
           <div className={`@container/brief ${styles.loading}`} data-loading="" tabIndex={-1}>
             <BriefLoadingScene run={completedRuns} />
+            <div className="flex justify-center">
+              <Button variant="secondary" onClick={() => generation.current?.abort()}>Stop and return to draft</Button>
+            </div>
           </div>
         )}
         {(view === "result" || view === "sample") && brief && (

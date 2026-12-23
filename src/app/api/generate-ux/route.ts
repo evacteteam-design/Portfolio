@@ -23,13 +23,14 @@ import {
 
 export const runtime = "nodejs";
 // The model reasons before it answers, so generation can outlast the default function duration.
-export const maxDuration = 60;
+// Leave room for both rate checks, Turnstile and serializing the validated reply.
+export const maxDuration = 180;
 
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const DEFAULT_OPENAI_MODEL = "gpt-6.1-terra";
 const MAX_OUTPUT_TOKENS = 10_000;
-const PROVIDER_TIMEOUT_MS = 55_000;
+const PROVIDER_TIMEOUT_MS = 150_000;
 const TURNSTILE_TIMEOUT_MS = 5_000;
 // Billing problems also return 429, but retrying won't help until credits or limits change.
 const BILLING_ERROR_CODES = new Set([
@@ -366,6 +367,7 @@ export async function POST(request: NextRequest) {
 
   let providerResponse: Response;
   let providerPayload: unknown;
+  const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
   try {
     providerResponse = await fetch(OPENAI_RESPONSES_URL, {
       method: "POST",
@@ -391,13 +393,14 @@ export async function POST(request: NextRequest) {
           },
         },
       }),
-      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+      signal: AbortSignal.any([request.signal, deadline]),
     });
     providerPayload = parseJson(await providerResponse.text());
   } catch (error) {
-    const timedOut =
-      error instanceof DOMException && error.name === "TimeoutError";
-    console.error("UX Architect: OpenAI API request failed:", error);
+    if (request.signal.aborted) return new NextResponse(null, { status: 499 });
+    // A deadline during the response body can surface as AbortError instead.
+    const timedOut = deadline.aborted || (error instanceof Error && error.name === "TimeoutError");
+    console.error("Planner generation interrupted", { direction, timedOut });
     return NextResponse.json(
       {
         error: timedOut

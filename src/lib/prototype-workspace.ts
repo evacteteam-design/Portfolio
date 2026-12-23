@@ -101,6 +101,7 @@ export function upgradeTaskPlan(screens: WireframeScreen[]): WireframeScreen[] {
   if (!items.length) return screens;
   return [{
     screenName: list.screenName, layout: "tracker",
+    ...((editor.trace ?? list.trace) && { trace: editor.trace ?? list.trace }),
     purpose: "Update a task and check how the daily totals change. Partial progress is illustrative.",
     recovery: "Reopen a task to change its details or correct its progress.",
     blocks: [

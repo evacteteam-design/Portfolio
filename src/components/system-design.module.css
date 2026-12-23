@@ -2,6 +2,9 @@
 .shell:modal { position:fixed; inset:0; height:100dvh; overflow:auto; overscroll-behavior:contain; padding:clamp(.9rem,2vw,2rem); background:var(--av-color-surface); }
 html:has(.shell:modal,.editor[open]) { overflow:hidden; }
 .wrap { max-width:96rem; margin:auto; container: map / inline-size; color:var(--av-color-ink); line-height:1.5; overflow-wrap:anywhere; }
+.back { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem .85rem; margin-bottom:1rem; color:#3d5770; }
+.back button { padding-inline:0; scroll-margin-top:calc(var(--nav) + var(--tab-height) + .75rem); }
+.shell:modal .back button { scroll-margin-top:0; }
 .heading,.buttons,.controls,.editor header,.editor footer,.assumptions h4,.transfers li>div:first-child,.connection { display:flex; align-items:center; gap:.55rem; }
 .heading,.controls,.editor header,.editor .buttons,.info .buttons { justify-content:space-between; }
 .heading,.controls,.buttons { flex-wrap:wrap; }

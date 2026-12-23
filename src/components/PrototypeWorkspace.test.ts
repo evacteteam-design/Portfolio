@@ -5,13 +5,14 @@ import { act, createElement } from "react";
 import { workspaceExamples, workspaceWorkflow } from "@/lib/workspace-examples";
 import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { sampleBrief } from "@/lib/sample-brief";
+import { systemExamples } from "@/lib/system-guide";
 import { workspaceFor } from "@/lib/prototype-workspace";
 
 const { window } = new JSDOM("<body></body>", { pretendToBeVisual: true });
 for (const key of ["window", "document", "navigator", "Element", "Node", "HTMLElement", "MutationObserver", "HTMLInputElement", "HTMLTextAreaElement"] as const) {
   Object.defineProperty(globalThis, key, { configurable: true, value: window[key] });
 }
-Object.assign(globalThis, { requestAnimationFrame: window.requestAnimationFrame.bind(window),
+Object.assign(globalThis, { getComputedStyle: window.getComputedStyle.bind(window), requestAnimationFrame: window.requestAnimationFrame.bind(window),
   cancelAnimationFrame: window.cancelAnimationFrame.bind(window), IS_REACT_ACT_ENVIRONMENT: true });
 window.HTMLElement.prototype.scrollIntoView = () => {};
 const { createRoot } = await import("react-dom/client");
@@ -26,7 +27,7 @@ after(() => window.close());
 async function start(layout: string, commit = () => true) {
   const data = workspaceFor(workspaceWorkflow(workspaceExamples.find(e => e.layout === layout)!).screens)!;
   root = createRoot(document.body.appendChild(document.createElement("div")));
-  await act(() => root!.render(createElement(PrototypeWorkspace, { data, commit })));
+  await act(() => root!.render(createElement(PrototypeWorkspace, { data, commit: apply => { if (commit()) apply(); } })));
 }
 function find(pattern: RegExp) {
   const button = Array.from(document.querySelectorAll("button")).find(el => pattern.test((el.getAttribute("aria-label") || el.textContent || "").trim()));
@@ -34,6 +35,55 @@ function find(pattern: RegExp) {
   return button;
 }
 const click = (pattern: RegExp) => act(async () => find(pattern).click());
+
+async function simulate(value:string) {
+  const select = [...document.querySelectorAll("select")].find(el => [...el.options].some(o=>o.value===value));
+  assert.ok(select);
+  await act(() => {
+    select.value=value;
+    select.dispatchEvent(new window.Event("change", {bubbles:true}));
+  });
+}
+
+test("a lost response checks the original action once, keeping a tracker unchanged until confirmed", async () => {
+  const screens = workspaceWorkflow(workspaceExamples.find(e => e.layout === "tracker")!).screens;
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(() => root!.render(createElement(InteractiveScreens, {screens,platform:"Web SaaS",onUpdate(){}})));
+  const percent = () => document.querySelector(".av-ring")?.getAttribute("aria-valuenow");
+  await simulate("unknown");
+  await click(/^Complete Prepare/);
+  assert.ok(find(/^Complete Prepare/).closest("[hidden]"));
+  await click(/^Check status/);
+  assert.match(document.body.textContent!, /Still waiting for confirmation/);
+  assert.equal(percent(),"50");
+  await click(/^Check again/);
+  assert.equal(percent(),"67");
+  assert.equal(document.querySelectorAll("[aria-label^='Reopen Prepare']").length,1);
+  assert.doesNotMatch(document.body.textContent!, /Check again/);
+});
+
+test("a non-booking action links to its matching diagram step before and during a timeout", async () => {
+  const {system,wireframes} = systemExamples[1].plan;
+  const screens = [{ ...wireframes[0], trace:{action:2,failure:3,timeout:4,result:5},blocks:[
+    {type:"header" as const,label:"Send a request",annotation:"Preview a request."},
+    {type:"hero" as const,label:"Documents",annotation:"One document selected."},
+    {type:"cta" as const,label:"Submit documents",annotation:"Submit the request."},
+  ]}];
+  const visits:number[] = [];
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  await act(() => root!.render(createElement(InteractiveScreens, {screens,system,platform:"Web SaaS",onUpdate(){},showTransfer(i){visits.push(i!);}})));
+  await click(/^See how this works/);
+  await simulate("reject");
+  await click(/^Submit documents/);
+  await click(/^See how this works/);
+  await simulate("timeout");
+  await click(/^Submit documents/);
+  await click(/^See how this works/);
+  await click(/^Check status/);
+  await click(/^See how this works/);
+  assert.deepEqual(visits,[1,2,3,4]);
+  assert.match(document.body.textContent!, /Request confirmed/);
+});
 
 test("design system coverage of rendered prototype controls in the nine initial examples", t => {
   const sets = [sampleBrief.wireframes, laptopPlan.wireframes, bookingPlan.wireframes,
@@ -43,7 +93,7 @@ test("design system coverage of rendered prototype controls in the nine initial 
   for (const screens of sets) {
     const surface = workspaceFor(screens);
     const html = renderToStaticMarkup(surface
-      ? createElement(PrototypeWorkspace, { data: surface, commit: () => true })
+      ? createElement(PrototypeWorkspace, { data: surface, commit: apply => apply() })
       : createElement(InteractiveScreens, { screens, platform: "Web SaaS", onUpdate() {} }));
     const div = document.createElement("div");
     div.innerHTML = html;

@@ -44,14 +44,22 @@ function Diagram({system, selection, flow, index, choose, trace, svg, narrow}: {
     </defs>
     <rect width="100%" height="100%" fill="#f6faff"/>
     <rect width="100%" height="100%" fill={"url(#"+prefix+"dots)"}/>
-    {layout.links.map(({path,tag},position)=>{
+    {layout.links.map(({path},position)=>{
+      const i=focused?index:position;
+      const l=system.links[i], active = flow ? i===index : l.from===selection||l.to===selection;
+      const color = active ? "#0967ae" : "#7894ac";
+      return <g key={i} aria-hidden="true" onClick={()=>trace(i)} style={{cursor:"pointer"}}>
+        <path d={path} fill="none" stroke={color} strokeWidth={active?2.8:2} markerEnd={"url(#"+prefix+"end"+Number(active)+")"}/>
+        {active && flow && <path className={styles.trace} d={path} fill="none" stroke="#89dafa" strokeWidth="2.5" strokeDasharray="5 14"/>}
+        <path d={path} stroke="transparent" strokeWidth="20" fill="none"/>
+      </g>;
+    })}
+    {/* Keep hit targets and numbers above every path, even on busy diagrams. */}
+    {layout.links.map(({tag},position)=>{
       const i=focused?index:position;
       const l=system.links[i], active = flow ? i===index : l.from===selection||l.to===selection;
       const color = active ? "#0967ae" : "#7894ac";
       return <g key={i} {...target(()=>trace(i))} aria-label={"Step "+(i+1)+". "+l.action} aria-pressed={flow&&i===index}>
-        <path d={path} fill="none" stroke={color} strokeWidth={active?2.8:2} markerEnd={"url(#"+prefix+"end"+Number(active)+")"}/>
-        {active && flow && <path className={styles.trace} d={path} fill="none" stroke="#89dafa" strokeWidth="2.5" strokeDasharray="5 14"/>}
-        <path d={path} stroke="transparent" strokeWidth="20" fill="none"/>
         <circle data-transfer={i} cx={tag.x} cy={tag.y} r={16} fill="transparent"/>
         <circle cx={tag.x} cy={tag.y} r={12.5} stroke={color} strokeWidth="1.5" fill={active ? color : "white"}/>
         <text x={tag.x} y={tag.y+4.5} fontSize="13" textAnchor="middle" fill={active?"white":"#405c76"} fontWeight="bold">{i+1}</text>
@@ -114,7 +122,9 @@ export function TransferList({system, open}: {system:SystemDesign;open:(i:number
   </li>)}</ol>;
 }
 
-export function SystemDiagram({system,onChange,initialStep,visible}:Props & {initialStep?:number;visible:boolean}) {
+export function SystemDiagram({system,onChange,initialStep,visible,returnTo}:Props & {
+  initialStep?:number;visible:boolean;returnTo?:{label:string;open:()=>void};
+}) {
   const [step,setStep]=useState(initialStep??0);
   const [mode,setMode]=useState(initialStep===undefined?"Components":"Data flow");
   const [playing,play]=useState(false);
@@ -130,6 +140,16 @@ export function SystemDiagram({system,onChange,initialStep,visible}:Props & {ini
   const exportGraph=useRef<SVGSVGElement>(null);
   const scroll=useRef<HTMLDivElement>(null);
   const info=useRef<HTMLElement>(null);
+  const back=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if (!back.current) return;
+    const button=back.current;
+    const frame=requestAnimationFrame(()=>{
+      button.focus({preventScroll:true});
+      button.scrollIntoView({behavior:"instant",block:"start"});
+    });
+    return ()=>cancelAnimationFrame(frame);
+  },[]);
   const drag=useRef<{x:number;y:number;left:number;top:number}|null>(null);
   const index=Math.min(step,system.links.length-1);
   const link=system.links[index];
@@ -181,6 +201,12 @@ export function SystemDiagram({system,onChange,initialStep,visible}:Props & {ini
   return <dialog ref={dialog} open className={styles.shell} aria-label="System diagram" data-lenis-prevent={expanded?"":undefined}
     onCancel={event=>{event.preventDefault();if(expanded)toggle();}}>
     <div className={styles.wrap}>
+      {returnTo && <div className={styles.back}>
+        <Button variant="ghost" size="sm" ref={back} onClick={()=>{if(expanded)toggle();play(false);returnTo.open();}}>
+          <ArrowLeft size={16} aria-hidden/>Back to prototype
+        </Button>
+        <span>{returnTo.label}</span>
+      </div>}
       <header className={styles.heading}>
         <h3>{system.title}</h3>
         <div className={styles.buttons}>

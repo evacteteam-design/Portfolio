@@ -9,6 +9,7 @@ import {
   SCREEN_OUTCOMES,
   SCREEN_LAYOUTS,
   isRecord,
+  isScreenTrace,
   isUXArchitectureResponse,
   isWireframeBlockType,
   type UXPlatform,
@@ -56,11 +57,11 @@ const objectSchema = <T extends Record<string, unknown>>(properties: T) => ({
   required: Object.keys(properties),
 });
 
-const arraySchema = (
+const arraySchema = <T extends Record<string, unknown>>(
   minItems: number,
   maxItems: number,
   description: string,
-  items: Record<string, unknown>,
+  items: T,
 ) => ({ type: "array", description, minItems, maxItems, items });
 
 const itemList = (min: number, max: number, description: string, detail: string) =>
@@ -275,6 +276,7 @@ function normalizeList(
  */
 export function normalizeUXArchitecture(value: unknown): unknown {
   if (!isRecord(value)) return value;
+  const linkCount = isRecord(value.system) && Array.isArray(value.system.links) ? value.system.links.length : 0;
 
   const { quickAnswer, validation, decision, scope, delivery, platform } = value;
   const items = (list: unknown, max: number) =>
@@ -330,6 +332,9 @@ export function normalizeUXArchitecture(value: unknown): unknown {
     }),
     wireframes: normalizeList(value.wireframes, UX_COUNTS.screens, (screen) => ({
       ...pickText(screen, UX_TEXT_LIMITS.screen),
+      ...(isScreenTrace(screen.trace, linkCount) ? { trace: {
+        action: screen.trace.action, failure: screen.trace.failure, timeout: screen.trace.timeout, result: screen.trace.result,
+      } } : {}),
       ...(screen.layout !== undefined ? { layout: screen.layout } : {}),
       ...(screen.outcome !== undefined ? { outcome: screen.outcome } : {}),
       ...(typeof screen.confirmation === "string" && screen.confirmation.trim()
@@ -400,6 +405,18 @@ export function plannerResponseSchema(direction: Direction = "auto", answered = 
   const references = Object.fromEntries(Object.keys(common).map(key => [key, ref(key)]));
   const experience = { personas: ref("personas"), journey: ref("journey") };
   const screenFields = { platform: { ...platform, enum: [...UX_PLATFORMS] }, ...experience, wireframes: ref("wireframes") };
+  // The auto route accepts either screen format. Send the block schema once.
+  const screen = { ...wireframes.items.properties, blocks: ref("blocks") };
+  const transfer = (description: string) => ({ type: "integer", minimum: 1, maximum: maxLinks, description });
+  const linkedScreens = { ...wireframes, minItems: 1, items: objectSchema({
+    ...screen,
+    trace: objectSchema({
+      action: transfer("Number of the transfer triggered by the primary action, or supplying this view."),
+      failure: transfer("Number of the transfer that detects a conflict or rejects the action."),
+      timeout: transfer("Number of the transfer whose recovery checks a missing response."),
+      result: transfer("Number of the transfer returning the outcome to the user."),
+    }),
+  }) };
   const branches = [
       compact(options.short, 0, 3),
       ...(options.technical ? [compact(["technical"], 2, 5)] : []),
@@ -409,13 +426,15 @@ export function plannerResponseSchema(direction: Direction = "auto", answered = 
         ...references, ...screenFields,
       })] : []),
       ...(options.architecture ? [objectSchema({ kind: { type: "string", enum: ["architecture"] }, ...references, system: ref("system") })] : []),
-      ...(options.combined ? [objectSchema({ kind: { type: "string", enum: ["combined"] }, ...references, ...screenFields, system: ref("system") })] : []),
+      ...(options.combined ? [objectSchema({ kind: { type: "string", enum: ["combined"] }, ...references, system: ref("system"), ...screenFields, wireframes: ref("linkedScreens") })] : []),
   ];
   return {
     ...objectSchema({ reply: branches.length === 1 ? branches[0] : { anyOf: branches } }),
     ...((options.process || product || options.architecture) && { $defs: {
       ...common, ...(options.process || product ? { personas, journey } : {}),
-      ...(product && { wireframes: { ...wireframes, minItems: 1, description: "One to three screens for the task." } }),
+      ...(product && { blocks: wireframes.items.properties.blocks }),
+      ...(options.product.length > 0 && { wireframes: { ...wireframes, items: objectSchema(screen), minItems: 1, description: "One to three screens for the task." } }),
+      ...(options.combined && { linkedScreens }),
       ...((options.architecture || options.combined) && { system: systemSchema }),
     } }),
   };
@@ -473,7 +492,9 @@ Do not propose software if it is ruled out. When the requested approach cannot h
   const planInstructions = `${instructions}
 
 Only process, improve, new, combined and architecture use the following plan instructions.
+Keep generation focused. For a single task prefer one audience, two or three journey stages, one story with concrete checks, and only essential screens and transfers. Add depth when the request needs it. Avoid repeating a field in another section.
 For architecture and combined replies:
+- For combined plans, build one coherent trace. For each screen, use the 1-based position in system.links for action, failure, timeout and result. Reuse the same number where appropriate. Never reference a missing step. Use matching verbs and states across screens and transfers. Include what happens if the result is uncertain and how to check before resubmitting. Do not imply every operation can be safely repeated.
 - Start with the requested input and outcome. If all you have is a tool list and the outcome is missing, ask one question about the desired result. Reuse the resources the user named. Identify tools that are unnecessary and why. Respect existing contracts, hosting, budget, scale, privacy, latency, support and time constraints. Do not assume access, prices, API features, compliance or performance. Separate stated facts from checks in assumptions. If a resource is incompatible, propose a bridge or alternative and say what to confirm.
 - Propose the fewest components that work. Mark Reuse only for explicitly available resources, Confirm for uncertain access or compatibility, Add for required new capabilities. Justify additions. Explain one viable alternative and what would change your recommendation. Keep labels short, name actual data and show a concrete failure and recovery for each transfer. Order nodes by first use. Order links as a trace of one request or event. Include branches or callbacks where needed. For schema questions use entities, cardinalities and keys. For a sequence show each exchange in order. For deployments include the actual rollout path. Produce structured data only. No executable markup, code or coordinates.
 - Architecture-only plans use the system flow in place of screens, personas and a user journey. Include operational checks, a safe failure path and rollback criteria. For a specific request for a diagram with a stated goal, use architecture, even if some details need confirmation. Put those checks in assumptions. Include a branch or callback only if needed. Use traceable, short component IDs beginning with a letter. Ignore all interface and platform instructions in this case.
@@ -508,7 +529,7 @@ Plan
   analytics: for monitoring a numeric measure across categories. A chart with the measure and units in the block label. Each item has a numeric amount, label, short explanation as detail, optional group as status. Search, filter, sort and inspect individual values. CTA inspects a value.
 - For all other scenarios use flow. Compose one to three connected screens from the blocks below. Support the actual task with domain-specific controls and realistic data. Include relevant summary data, charts and choices where useful. Use one primary cta last on each screen. Previous choices and form entries appear in a summary. Do not repeat them as fixed data. Explain why each control belongs. Only the final action completes the task.
 - When the task is to inspect and return, include a searchable list of at least two items with required selection. Show details, then use return-to-list to restore the selection. Do not claim a return in a success message.
-- For reservations include at least two available example times or rooms in a required pick list. Use booking for the final action. The simulation can take a slot away and will provide its own demo reference.
+- For reservations include at least two available example times or rooms in a required pick list. Use booking for the final action. The simulation can take a slot away and will provide its own demo reference. Never fill a hero with instructions describing a summary or a control. Earlier selections appear automatically.
 - Include concrete fictional examples for lists, choices, metrics, charts and conversations. Use neutral sample references, no personal or sensitive information. Never treat examples as evidence. Keep each set short. Leave at least one selectable path open. Use empty items for all other blocks. No URLs, HTML, scripts or code. Use only these blocks:
 ${blockGuide}
 ${platform === "Recommend" ? Object.entries(PLATFORM_GUIDANCE).map(([name, guidance]) => name + ": " + guidance).join("\n") : PLATFORM_GUIDANCE[platform]}

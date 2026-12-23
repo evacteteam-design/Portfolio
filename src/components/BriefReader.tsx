@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, LayoutPanelT
 import { DropdownMenu, SelectControl, SegmentedControl } from "@akhil-vanga/design-system";
 import { PlanEditor, type PlanProps } from "./PlanEditor";
 import { InteractiveScreens } from "./InteractiveScreens";
+import { remapScreens } from "@/lib/prototype-trace";
 import { SystemDiagram, TransferList } from "./SystemDiagram";
 import { systemExamples } from "@/lib/system-guide";
 import { workspaceExamples } from "@/lib/workspace-examples";
@@ -286,7 +287,22 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
   const both = !!data.system && !systemOnly;
   const sections = planSections(trial, systemOnly, both);
   const [design, setDesign] = useState("Prototype");
-  const [trace, setTrace] = useState<{ step: number; visit: number }>();
+  const [trace, setTrace] = useState<{ step?: number; visit: number; label?: string }>();
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  function showTransfer(step: number | undefined, label: string, origin: HTMLButtonElement) {
+    trigger.current = origin;
+    setTrace(previous => ({step, label, visit: (previous?.visit ?? 0) + 1}));
+    setDesign("System design");
+  }
+  function resumePrototype() {
+    setDesign("Prototype");
+    requestAnimationFrame(() => {
+      const button = trigger.current;
+      if (!button?.isConnected) return;
+      button.focus({preventScroll:true});
+      button.scrollIntoView({block:"center",behavior:"instant"});
+    });
+  }
   const [active, setActive] = useState(() => Math.max(0, sections.findIndex(section => section.name === initialSection)));
 
   function goTo(target: SectionName) {
@@ -361,17 +377,21 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
                 setTrace(previous=>({step,visit:(previous?.visit ?? 0)+1})); focusTab(2);
               }} />}
               {section === "Design" && <div className={styles.designMode}>
-                <SegmentedControl label="Design view" options={["Prototype","System design"]} value={design} onChange={setDesign}/>
+                <SegmentedControl label="Design view" options={["Prototype","System design"]} value={design}
+                  onChange={view => { setTrace(undefined); setDesign(view); }}/>
               </div>}
               {(section === "System design" || section === "Design") && data.system &&
                 <div hidden={both && design !== "System design"}>
                   <SystemDiagram key={example + "-" + String(trace?.visit)} system={data.system}
                     visible={active===index && (!both || design==="System design")}
-                    initialStep={trace?.step} onChange={system=>onChange({...data,system})} />
+                    initialStep={trace?.step}
+                    returnTo={both && trace?.label ? {label:trace.label, open:resumePrototype} : undefined}
+                    onChange={system=>onChange({...data,system,wireframes:remapScreens(data.wireframes,data.system!,system)})} />
                 </div>}
               {(section === "Prototype" || section === "Design") && !systemOnly && !trial &&
                 <div hidden={both && design !== "Prototype"}>
                   <InteractiveScreens key={example} screens={data.wireframes} platform={platform}
+                    system={data.system} showTransfer={both ? showTransfer : undefined}
                     onUpdate={wireframes => onChange({ ...data, wireframes })} />
                 </div>}
               {section === "Delivery" && <Delivery data={data} />}
