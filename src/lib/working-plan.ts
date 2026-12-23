@@ -1,3 +1,4 @@
+import { withSystem } from "./system-guide";
 import { guideWorkflow } from "./guide-workflows";
 import { exampleFor } from "./workspace-examples";
 import { trialRules } from "./trial-rules";
@@ -8,6 +9,34 @@ import type { WireframeScreen, PlanContext, PlatformPreference, UXArchitectureRe
 // Built-in exercises keep the planner useful without a model. Only match the
 // specific problems these exercises address. Other notes start with discovery.
 function startingPoint(problem: string) {
+  if (/\b(?:recordings?|audio|transcripts?)\b/i.test(problem) && /\b(?:tickets?|jira)\b/i.test(problem)) return {
+    title: "Review meeting decisions",
+    prototype: {
+      change: "Show the proposed ticket with its source timestamp. Let the meeting lead approve it once or flag it for clarification.",
+      screens: [{
+        screenName: "Check a draft", purpose: "Choose a draft supported by the recording and decide whether to publish it.",
+        recovery: "If the recording is unclear, hold the draft for review.",
+        confirmation: "Review recorded. Only approved drafts can be published.",
+        blocks: [
+          { type: "header", label: "Meeting decisions", annotation: "Keep the draft next to its source." },
+          { type: "list", label: "Draft ticket", control: "pick", required: true, annotation: "An existing ticket blocks a second submission.", items: [
+            example("Check delivery dates", "04:22 · Check dates before release", "Draft"),
+            example("Share the rollout plan", "08:16 · Send the plan to the team", "Published", "This ticket already exists. Choose a draft."),
+          ] },
+          { type: "form", label: "Decision", control: "choice", required: true, annotation: "Keep uncertain decisions out of the backlog.", items: [
+            example("Approve for publication"), example("Hold for clarification"),
+          ] },
+          { type: "cta", label: "Record decision", annotation: "Save the review against this revision." },
+        ],
+      }] satisfies WireframeScreen[],
+    },
+    action: "Check one proposed ticket against the source before publishing.",
+    goal: "Turn confirmed decisions into tickets without assigning work twice.",
+    next: "Choose a recording the team has permission to use. Mark each commitment by hand.",
+    alternative: "Let the lead create tickets manually if meetings rarely produce action items.",
+    test: "Compare one draft with its source, approve it and repeat the same request.",
+    measure: "Count missed decisions and duplicate tickets per meeting.",
+  };
   if (/refund/i.test(problem) && /status|arriv|track|call|updat|when|wait/i.test(problem)) return {
     title: "Refund updates",
     prototype: {
@@ -118,7 +147,8 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
   const fit = (text: string, limit: number) => text.length > limit ? text.slice(0, limit - 1).trimEnd() + "…" : text;
   const evidence = [problem, context.today, context.audience, context.success].filter(Boolean).join("\n");
   const matched = exampleFor(evidence);
-  const process = direction === "process" || (preference === "Recommend" && !matched);
+  const design = direction === "architecture" || direction === "combined";
+  const process = direction === "process" || (!design && direction !== "prototype" && preference === "Recommend" && !matched);
   const { critical, other } = trialRules(evidence);
   const workflow = process || change ? undefined : guideWorkflow(evidence, Boolean(critical));
   const start = workflow ? { ...workflow, prototype: workflow, action: workflow.change } : startingPoint(evidence);
@@ -148,7 +178,7 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
     "The person can explain the next step without coaching.",
     "If the task stalls, the person can reach someone who can help without starting over.",
   ]);
-  return {
+  const plan: UXArchitectureResponse = {
     projectTitle: title || start.title,
     platform: process ? "No new software" : preference === "Recommend" ? "Web SaaS" : preference,
     valueProposition: goal,
@@ -211,6 +241,7 @@ export function workingPlan(problem: string, context: PlanContext, preference: P
         ...(critical ? [{ title: "Review compliance", detail: critical.measure }] : [])],
     },
   };
+  return design ? withSystem(plan, evidence, direction === "combined") : plan;
 }
 
 export function starterScreen(screenName: string, purpose = "Describe what someone needs to do on this screen."): WireframeScreen {

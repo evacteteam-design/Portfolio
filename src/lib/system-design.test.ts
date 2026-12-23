@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { assessIntake } from "./planner-intake";
+import { buildUXSystemPrompt, plannerResponseSchema, readPlannerResponse } from "./ux-architect";
+import { isUXArchitectureResponse } from "@/types/ux-architect";
+import { isSystemDesign } from "@/types/system-design";
+import { workingPlan } from "./working-plan";
+import { recordingProblem, systemExamples } from "./system-guide";
+import { mermaid, systemLayout } from "./system-layout";
+import { toMarkdown } from "./brief-presentation";
+
+for (const [idea, expected] of [
+  [recordingProblem, "architecture"],
+  ["As a system architect, diagram how the backend of our existing dashboard connects to billing.", "architecture"],
+  ["Design a system using our existing tools to sync stock. No new software.", "architecture"],
+  ["Give me a system diagram for the new loan portal, no screens.", "architecture"],
+  ["Design an approval UI and its backend architecture, with the data flow.", "combined"],
+  ["Prototype a returns screen and show the system design for handling duplicate reports.", "combined"],
+  ["Create an interactive prototype for daily tasks and progress. No diagram.", "prototype"],
+  ["Design a screen to check warehouse inventory.", "prototype"],
+  ["I'm a deployment engineer. Our webhook creates duplicate tickets on retries. How do we roll back?", "technical"],
+  ["As a product manager, why did retention drop 15% last week?", "answer"],
+  ["As a product owner, how do we prioritize late orders? Process only.", "process"],
+  ["I manage the team. What is system design?", "answer"],
+  ["Compare the tradeoffs of a queue and a synchronous architecture for our support team.", "auto"],
+  ["My kid is not listening, what can I do?", "outside"],
+]) test("Planner intent: " + idea, () => {
+  const route = assessIntake({ idea });
+  assert.equal(route.reply?.kind ?? route.direction, expected);
+});
+
+test("resource lists ask for the missing outcome once, without assuming a UI", () => {
+  for (const idea of ["I have audio and Claude.", "I have audio, Claude. Build a better architecture."]) {
+    const first = assessIntake({ idea });
+    assert.equal(first.reply?.kind, "question");
+    const followUp = { question: first.reply!.next, answer: "Produce reviewed summaries from recordings" };
+    assert.deepEqual(assessIntake({ idea, followUp }), { direction: "architecture" });
+    assert.equal(assessIntake({ idea, followUp: { ...followUp, answer: "Not sure" } }).reply?.kind, "answer");
+  }
+  assert.equal(assessIntake({ idea: recordingProblem, materials: ["contact@example.com"] }).reply?.kind, "private");
+});
+
+const [audio, refund] = systemExamples.map(e => e.plan);
+test("architect and app plans round trip through the AI response reader and exports", () => {
+  for (const plan of [audio, refund]) {
+    assert.ok(isUXArchitectureResponse(plan));
+    const systemOnly = plan.platform === "System design";
+    const kind = systemOnly ? "architecture" : "combined";
+    const reply: Record<string, unknown> = { ...plan, kind };
+    if (systemOnly) for (const field of ["platform","wireframes","personas","journey"]) delete reply[field];
+    for (const mode of ["auto",kind] as const) {
+      const parsed = readPlannerResponse({ reply }, mode, false);
+      assert.ok(parsed?.result);
+      assert.deepEqual(parsed.result.system, plan.system);
+      assert.equal(parsed.result.wireframes.length, plan.wireframes.length);
+      assert.ok(isUXArchitectureResponse(JSON.parse(JSON.stringify(parsed.result))));
+      assert.match(toMarkdown(parsed.result), /System design/);
+      assert.ok(toMarkdown(parsed.result).includes(plan.system!.links[0].recovery));
+    }
+    assert.equal(readPlannerResponse({reply}, "prototype", false), null);
+    assert.equal(readPlannerResponse({reply:{...reply, system:undefined}}, "auto", false), null);
+  }
+});
+
+test("architecture generation excludes UI contracts, including persona and screen instructions", () => {
+  const schema = JSON.stringify(plannerResponseSchema("architecture"));
+  assert.doesNotMatch(schema, /"wireframes"|"personas"|"journey"/);
+  assert.match(schema, /"system"/);
+  assert.doesNotMatch(buildUXSystemPrompt("Recommend","architecture"), /workspace data blocks/);
+  assert.match(JSON.stringify(plannerResponseSchema("combined")), /"wireframes"/);
+});
+
+test("a graph needs valid connections, distinct components and recovery instructions", () => {
+  const graph = audio.system!;
+  const link = graph.links[0];
+  for (const invalid of [{...link,from:"unknown"}, {...link,to:link.from}, {...link,recovery:""}]) {
+    assert.equal(isSystemDesign({...graph, links:[invalid,...graph.links.slice(1)]}),false);
+  }
+  assert.equal(isSystemDesign({...graph, links:graph.links.slice(1)}), false);
+  assert.equal(isSystemDesign({...graph, links:[...graph.links,link]}), false);
+  assert.equal(isSystemDesign({...graph, nodes:[...graph.nodes,graph.nodes[0]]}),false);
+  assert.equal(isSystemDesign({...graph, links:[...graph.links,{...link,from:link.to,to:link.from}]}),true);
+});
+
+test("built-in fallback is editable and respects tool availability", () => {
+  const plan = workingPlan("I have audio and Claude to summarize recordings.", {}, "Recommend", "", "", "architecture");
+  assert.ok(isUXArchitectureResponse(plan));
+  assert.equal(plan.wireframes.length,0);
+  assert.equal(plan.system!.nodes.find(n=>n.label==="Claude")?.status,"Reuse");
+  assert.doesNotMatch(JSON.stringify(plan),/Jira|Drive recordings/);
+  const generic = workingPlan("We use Postgres and Redis. Design a system for stock checks.", {}, "Recommend", "", "", "architecture");
+  assert.ok(isUXArchitectureResponse(generic));
+  assert.match(generic.system!.summary,/editable/);
+});
+
+test("desktop and mobile layouts preserve branches, callbacks and safe download labels", () => {
+  const graph = structuredClone(refund.system!);
+  graph.nodes[0].label = 'Input"] --> bad["injection';
+  assert.doesNotMatch(mermaid(graph),/--> bad/);
+  for (const narrow of [true,false]) {
+    const layout = systemLayout(graph,narrow);
+    assert.equal(layout.links.length,graph.links.length);
+    for (const {tag,path} of layout.links) {
+      assert.doesNotMatch(path,/NaN|Infinity/);
+      assert.ok(tag.x > 0 && tag.x < layout.width && tag.y > 0 && tag.y < layout.height);
+      assert.ok(!layout.nodes.some(n=>tag.x>=n.x && tag.x<=n.x+n.w && tag.y>=n.y && tag.y<=n.y+n.h));
+    }
+  }
+});

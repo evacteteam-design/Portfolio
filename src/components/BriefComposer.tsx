@@ -81,7 +81,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   const details = useRef<HTMLDetailsElement>(null);
   const response = useRef<HTMLElement>(null);
   const asking = reply?.kind === "question";
-  const showPlatform = direction === "auto" || direction === "new" || direction === "improve";
+  const showPlatform = ["auto", "new", "improve", "prototype", "combined"].includes(direction);
   const [answers, setAnswers] = useState<PlanContext>({});
   const picker = useRef<HTMLInputElement>(null);
   const serial = useRef(0);
@@ -92,7 +92,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
   const [preview, setPreview] = useState<number | null>(null);
   const materials = sources.map(source => source.text).filter(text => text.trim());
   const combined = [idea.trim(), ...materials].filter(Boolean).join("\n\n").trim();
-  const questions = planQuestions(combined);
+  const questions = planQuestions(combined, direction);
   const [token, setToken] = useState("");
   const [feedback, setFeedback] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -248,7 +248,7 @@ export function BriefComposer({ onGenerate, onManual, initialProblem, active, vi
         finish(suggestion);
         return;
       }
-      const product = assessment.direction === "new" || assessment.direction === "improve";
+      const product = ["new", "improve", "prototype", "combined"].includes(assessment.direction);
       const problem = [combined, follow?.answer].filter(Boolean).join("\n\n");
       const preference = assessment.direction === "process" ? "Recommend"
         : product && platform === "Recommend" ? (/\bmobile\b/i.test(problem) ? "Mobile app" : "Web SaaS") : platform;

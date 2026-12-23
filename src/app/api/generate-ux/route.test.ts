@@ -9,6 +9,7 @@ import { workingPlan } from "@/lib/working-plan";
 import { workspaceFor } from "@/lib/prototype-workspace";
 import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { sampleBrief, receiptTrial } from "@/lib/sample-brief";
+import { recordingProblem, systemExamples } from "@/lib/system-guide";
 import { consumeDailyBudget, consumeVisitorLimit, visitorGroup } from "@/lib/ux-architect-limits";
 import { POST } from "./route";
 
@@ -941,6 +942,26 @@ test("technical work accepts checks, excludes screens and rejects a full plan fr
   const schema = JSON.parse(String(provider.mock.calls[0].arguments[1]?.body)).text.format.schema;
   assert.deepEqual(schema, plannerResponseSchema("technical"));
   assert.equal((await POST(request({ fields }))).status, 502);
+});
+
+test("automatic selection requests only the relevant design contracts from the provider", async () => {
+  const system: Record<string, unknown> = { ...systemExamples[0].plan, kind: "architecture" };
+  for (const key of ["platform", "wireframes", "personas", "journey"]) delete system[key];
+  const combined = { ...systemExamples[1].plan, kind: "combined" };
+  const replies = [system, combined, { ...system, system: { nodes: [], links: [] } }];
+  const provider = mock.method(globalThis, "fetch", async () =>
+    Response.json(completedOutput({ reply: replies.shift() })));
+  for (const [i, idea] of [recordingProblem, "Design a refund tracking prototype and its backend architecture."].entries()) {
+    const response = await POST(request({ fields: { idea } }));
+    assert.equal(response.status, 200);
+    const { result } = await response.json();
+    assert.ok(isUXArchitectureResponse(result));
+    assert.deepEqual(result.system, systemExamples[i].plan.system);
+    assert.equal(result.wireframes.length, systemExamples[i].plan.wireframes.length);
+    const body = JSON.parse(String(provider.mock.calls[i].arguments[1]?.body));
+    assert.deepEqual(body.text.format.schema, plannerResponseSchema(i ? "combined" : "architecture"));
+  }
+  assert.equal((await POST(request({ fields: { idea: recordingProblem } }))).status, 502);
 });
 
 test("invalid directions or incomplete follow-ups never reach generation", async () => {

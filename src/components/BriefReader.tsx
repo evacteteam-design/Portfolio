@@ -1,8 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, LayoutPanelTop, ListChecks, Users, PanelsTopLeft, ClipboardCheck, FileText } from "lucide-react";
-import { DropdownMenu, SelectControl } from "@akhil-vanga/design-system";
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Download, LayoutPanelTop, ListChecks, Users, PanelsTopLeft, ClipboardCheck, FileText, Workflow, Route } from "lucide-react";
+import { DropdownMenu, SelectControl, SegmentedControl } from "@akhil-vanga/design-system";
 import { PlanEditor, type PlanProps } from "./PlanEditor";
 import { InteractiveScreens } from "./InteractiveScreens";
+import { SystemDiagram, TransferList } from "./SystemDiagram";
+import { systemExamples } from "@/lib/system-guide";
 import { workspaceExamples } from "@/lib/workspace-examples";
 import { briefFile, planFilename, toMarkdown } from "@/lib/brief-presentation";
 import type {
@@ -60,9 +62,12 @@ function Overview({ data, goTo }: PlanData & { goTo: (section: SectionName) => v
         <section className={styles.divided}>
           <h4>Next step</h4>
           <p>{quickAnswer.steps[0].detail}</p>
-          <button type="button" className={styles.editLink} onClick={() => goTo(trial ? "Process" : "Prototype")}>
-            {trial ? "See the trial steps" : "Try the prototype"} <ArrowRight size={16} aria-hidden="true" />
+          <button type="button" className={styles.editLink} onClick={() => goTo(trial ? "Process" : data.system ? "System design" : "Prototype")}>
+            {trial ? "See the trial steps" : data.system ? "Explore the system" : "Try the prototype"} <ArrowRight size={16} aria-hidden="true" />
           </button>
+          {data.system && data.wireframes.length > 0 && <button type="button" className={styles.editLink} onClick={() => goTo("Prototype")}>
+            Try the prototype <ArrowRight size={16} aria-hidden="true" />
+          </button>}
         </section>
       </div>
       <dl className={styles.rationale}>
@@ -258,11 +263,13 @@ function ExportToolbar({ data }: { data: UXArchitectureResponse }) {
   );
 }
 
-const planSections = (trial: boolean) => [
+const planSections = (trial: boolean, systemOnly: boolean, both: boolean) => [
   { name: "Overview", title: "What to try first", Icon: LayoutPanelTop },
   { name: "Scope", title: "Priorities", Icon: ListChecks },
-  { name: "Experience", title: "The user journey", Icon: Users },
-  { name: trial ? "Process" : "Prototype", title: "How to run the trial", Icon: PanelsTopLeft },
+  systemOnly ? { name: "System design", title: "", Icon: Workflow } as const :
+    { name: "Experience", title: "The user journey", Icon: Users } as const,
+  systemOnly ? { name: "Data flow", title: "Follow one request", Icon: Route } as const :
+    { name: trial ? "Process" : both ? "Design" : "Prototype", title: "How to run the trial", Icon: PanelsTopLeft } as const,
   { name: "Delivery", title: "Checks and measures", Icon: ClipboardCheck },
 ] as const;
 
@@ -275,9 +282,21 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
   const panels = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const trial = platform === "No new software";
-  const sections = planSections(trial);
+  const systemOnly = platform === "System design";
+  const both = !!data.system && !systemOnly;
+  const sections = planSections(trial, systemOnly, both);
+  const [design, setDesign] = useState("Prototype");
+  const [trace, setTrace] = useState<{ step: number; visit: number }>();
   const [active, setActive] = useState(() => Math.max(0, sections.findIndex(section => section.name === initialSection)));
 
+  function goTo(target: SectionName) {
+    if (target === "Prototype" || target === "System design") {
+      setDesign(target);
+      setTrace(undefined);
+      if (both) target = "Design";
+    }
+    focusTab(sections.findIndex(s => s.name === target));
+  }
   function focusTab(index: number) {
     buttons.current[index]?.focus({ preventScroll: true });
     setActive(index);
@@ -316,9 +335,9 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
             }}
           >
             <Icon aria-hidden="true" />
-            {name === "Prototype" || name === "Experience" ? <>
+            {name === "System design" || name === "Experience" || name === "Data flow" ? <>
                 <span className={styles.fullLabel}>{name}</span>
-                <span className={styles.shortLabel}>{name === "Prototype" ? "Prototype" : "Journey"}</span>
+                <span className={styles.shortLabel}>{name === "System design" ? "System" : name === "Data flow" ? "Flow" : "Journey"}</span>
               </> : name}
           </button>
         ))}
@@ -328,18 +347,33 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
           return (
             <div key={section} role="tabpanel" id={`${id}-panel-${index}`} aria-labelledby={`${id}-tab-${index}`}
               hidden={active !== index} tabIndex={0} className={styles.panel}>
-              {section !== "Prototype" && (
+              {title && !["Prototype", "Design"].includes(section) && (
                 <div className={styles.sectionTitle}>
                   <h3>{title}</h3>
-                  {active === index && <PlanEditor section={section} data={data} onChange={onChange} />}
+                  {active === index && section !== "Data flow" && <PlanEditor section={section} data={data} onChange={onChange} />}
                 </div>
               )}
-              {section === "Overview" && <Overview data={data} goTo={target => focusTab(sections.findIndex(s => s.name === target))} />}
+              {section === "Overview" && <Overview data={data} goTo={goTo} />}
               {section === "Scope" && <Scope data={data} />}
-              {section === "Experience" && <Experience data={data} onPreview={() => focusTab(3)} />}
+              {section === "Experience" && <Experience data={data} onPreview={() => goTo(trial ? "Process" : "Prototype")} />}
               {section === "Process" && <Trial data={data} />}
-              {section === "Prototype" && !trial && <InteractiveScreens key={example} screens={data.wireframes} platform={platform}
-                onUpdate={wireframes => onChange({ ...data, wireframes })} />}
+              {section === "Data flow" && data.system && <TransferList system={data.system} open={step=>{
+                setTrace(previous=>({step,visit:(previous?.visit ?? 0)+1})); focusTab(2);
+              }} />}
+              {section === "Design" && <div className={styles.designMode}>
+                <SegmentedControl label="Design view" options={["Prototype","System design"]} value={design} onChange={setDesign}/>
+              </div>}
+              {(section === "System design" || section === "Design") && data.system &&
+                <div hidden={both && design !== "System design"}>
+                  <SystemDiagram key={example + "-" + String(trace?.visit)} system={data.system}
+                    visible={active===index && (!both || design==="System design")}
+                    initialStep={trace?.step} onChange={system=>onChange({...data,system})} />
+                </div>}
+              {(section === "Prototype" || section === "Design") && !systemOnly && !trial &&
+                <div hidden={both && design !== "Prototype"}>
+                  <InteractiveScreens key={example} screens={data.wireframes} platform={platform}
+                    onUpdate={wireframes => onChange({ ...data, wireframes })} />
+                </div>}
               {section === "Delivery" && <Delivery data={data} />}
             </div>
           );
@@ -378,6 +412,7 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
             <option value="1">IT laptop requests</option>
             <option value="2">Studio booking</option>
             {workspaceExamples.map((e, i) => <option key={e.layout} value={i + 3}>{e.name}</option>)}
+            {systemExamples.map((e,i)=><option key={e.hash} value={i + 3 + workspaceExamples.length}>{e.name}</option>)}
           </SelectControl>
         {example === 0 && <div className={styles.constraint} role="group" aria-label="Can the bank provide reliable updates?">
           <span>Bank updates available?</span>
@@ -396,8 +431,8 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
           <span>{data.researchNote}</span>
         </div>
       </header>
-      <BriefSections data={data} onChange={onChange} example={example}
-        initialSection={sample && example >= 1 ? "Prototype" : "Overview"} />
+      <BriefSections key={example} data={data} onChange={onChange} example={example}
+        initialSection={sample && example >= 1 ? data.system ? data.wireframes.length ? "Design" : "System design" : "Prototype" : "Overview"} />
     </article>
   );
 }

@@ -8,6 +8,7 @@ import { BriefComposer, type BriefRequest } from "./BriefComposer";
 import { isPlannerReply } from "@/lib/planner-intake";
 import { BriefReader } from "./BriefReader";
 import { briefIssue, type BriefIssue } from "@/lib/brief-presentation";
+import { systemExamples } from "@/lib/system-guide";
 import { receiptTrial, sampleBrief } from "@/lib/sample-brief";
 import { bookingPlan, laptopPlan } from "@/lib/sample-workflows";
 import { workingPlan } from "@/lib/working-plan";
@@ -17,7 +18,7 @@ import styles from "./ux-brief.module.css";
 
 type View = "editor" | "loading" | "sample" | "result";
 
-const sampleLinks = ["#sample-brief", "#laptop-prototype", "#booking-prototype", ...workspaceExamples.map(e => "#" + e.layout + "-prototype")];
+const sampleLinks = ["#sample-brief", "#laptop-prototype", "#booking-prototype", ...workspaceExamples.map(e => "#" + e.layout + "-prototype"), ...systemExamples.map(e => e.hash)];
 const isSampleLink = () => sampleLinks.includes(window.location.hash);
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
@@ -55,7 +56,7 @@ function PlannerBuildNotes() {
             <h2>Turning notes into an editable plan</h2>
             <ul>
               <li><strong>Response rules.</strong> I defined when a short answer is enough
-                and when a full plan would help.</li>
+                and when to show a prototype, a system diagram or both.</li>
               <li><strong>AI drafts.</strong> I wrote the prompts and connected Planner to the
                 OpenAI Responses API. I gave the model separate fields for what to try first,
                 what can wait and how to test the idea.</li>
@@ -81,7 +82,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [result, setResult] = useState<UXArchitectureResponse | null>(null);
   const [drafts, setDrafts] = useState<UXArchitectureResponse[]>([]);
   const [examples, setExamples] = useState(() => [sampleBrief, laptopPlan, bookingPlan,
-    ...workspaceExamples.map(e => workingPlan(e.problem, {}, "Web SaaS", e.title, "", "new"))]);
+    ...workspaceExamples.map(e => workingPlan(e.problem, {}, "Web SaaS", e.title, "", "new")), ...systemExamples.map(e => e.plan)]);
   const [example, setExample] = useState(0);
   const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
@@ -222,8 +223,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
           <div className={styles.pitch} hidden={!editing}>
             <p className={styles.promise}>Decide what to try first.</p>
             <p>
-              Bring a question, customer feedback or meeting notes. Planner helps product owners and teams
-              figure out what’s getting in the way, test a change or try an interactive prototype when a screen would help.{" "}
+              Tell Planner what’s getting in the way and which tools you already use. Get a recommendation,
+              try a prototype or see how the systems would work together.{" "}
               <button type="button" className={styles.sampleAction} onClick={loadSample}>
                 Explore a sample plan <ArrowUpRight size={16} aria-hidden="true" />
               </button>

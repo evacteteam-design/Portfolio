@@ -1,3 +1,5 @@
+import { isSystemDesign, type SystemDesign } from "./system-design";
+
 export const UX_PLATFORMS = [
   "Mobile app",
   "Web SaaS",
@@ -7,7 +9,7 @@ export const UX_PLATFORMS = [
 export type UXPlatform = (typeof UX_PLATFORMS)[number];
 
 export type PlatformPreference = UXPlatform | "Recommend";
-export type PlanPlatform = UXPlatform | "No new software";
+export type PlanPlatform = UXPlatform | "No new software" | "System design";
 
 export const CONTEXT_FIELDS = ["audience", "today", "success"] as const;
 // A byte budget for a single provider request, never a text field limit.
@@ -138,6 +140,7 @@ export interface UXArchitectureResponse {
   personas: UserPersona[];
   journey: JourneyStage[];
   wireframes: WireframeScreen[];
+  system?: SystemDesign;
 }
 
 // Shared by the generation prompt, server normalization, and validation so all three agree.
@@ -324,9 +327,12 @@ function validDelivery(value: unknown) {
 export function isUXArchitectureResponse(
   value: unknown,
 ): value is UXArchitectureResponse {
+  if (!isRecord(value)) return false;
+  const onlySystem = value.platform === "System design";
+  const trial = value.platform === "No new software";
   return (
-    isRecord(value) &&
-    (value.platform === "No new software" || UX_PLATFORMS.some(p => p === value.platform)) &&
+    (onlySystem || trial || UX_PLATFORMS.some(p => p === value.platform)) &&
+    (value.system === undefined ? !onlySystem : !trial && isSystemDesign(value.system)) &&
     isRecord(value.decision) && hasTextFields(value.decision, UX_TEXT_LIMITS.decision) &&
     validScope(value.scope) && validDelivery(value.delivery) &&
     isQuickAnswer(value.quickAnswer) &&
@@ -334,15 +340,15 @@ export function isUXArchitectureResponse(
     hasTextFields(value.validation, UX_TEXT_LIMITS.validation) &&
     hasTextFields(value, UX_TEXT_LIMITS.brief) &&
     Array.isArray(value.personas) &&
-    value.personas.length >= 1 && value.personas.length <= UX_COUNTS.personas &&
+    (onlySystem ? !value.personas.length : value.personas.length >= 1 && value.personas.length <= UX_COUNTS.personas) &&
     value.personas.every(isPersona) &&
     distinct(value.personas.map(persona => persona.archetype)) &&
     Array.isArray(value.journey) &&
-    value.journey.length >= 2 && value.journey.length <= UX_COUNTS.journeyStages &&
+    (onlySystem ? !value.journey.length : value.journey.length >= 2 && value.journey.length <= UX_COUNTS.journeyStages) &&
     value.journey.every(isJourneyStage) &&
     distinct(value.journey.map(stage => stage.stageName)) &&
     Array.isArray(value.wireframes) &&
-    (value.platform === "No new software" ? value.wireframes.length === 0 : value.wireframes.length >= 1 && value.wireframes.length <= UX_COUNTS.screens) &&
+    (trial || onlySystem ? value.wireframes.length === 0 : value.wireframes.length >= 1 && value.wireframes.length <= UX_COUNTS.screens) &&
     value.wireframes.every(isWireframeScreen) &&
     distinct(value.wireframes.map(screen => screen.screenName))
   );

@@ -1,3 +1,4 @@
+import { recordingProblem } from "./system-guide";
 import type { PlanContext } from "@/types/ux-architect";
 
 export const problemExamples = [
@@ -5,10 +6,16 @@ export const problemExamples = [
   { label: "Approvals", idea: "Purchase requests sit in email for days and nobody knows who needs to approve them next." },
   { label: "Onboarding", idea: "New customers leave halfway through account setup and our team has to follow up by phone." },
   { label: "Operations", idea: "Our dispatchers copy delivery updates between spreadsheets and sometimes miss a late shipment." },
+  { label: "System design", idea: recordingProblem },
 ];
 
 // Tailor the questions locally so completing a draft costs no requests.
-export function planQuestions(text: string): Record<keyof PlanContext, string> {
+export function planQuestions(text: string, direction = "auto"): Record<keyof PlanContext, string> {
+  if (["combined", "architecture", "technical"].includes(direction) || /architecture|system design|design a system|data flow|backend|deployment|webhook/i.test(text)) return {
+    audience: "Who uses the result or runs the system?",
+    today: "Which tools, data sources and limits should the design work with?",
+    success: "What should happen from start to finish, even if a step fails?",
+  };
   if (/refund|reimburs|chargeback/i.test(text)) return {
     audience: "Who needs an update about the refund?",
     today: "How do they check the payment today?",

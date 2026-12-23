@@ -122,7 +122,7 @@ test("a second clarification cannot loop and malformed responses cannot create t
   }
 });
 
-test("the four built-in workflows use distinct interactive tasks when a product is requested", () => {
+test("the built-in workflows use distinct interactive tasks when a product is requested", () => {
   const plans = problemExamples.map(({ idea }) => workingPlan(idea, {}, "Web SaaS", "", "", "improve"));
   for (const plan of plans) {
     assert.ok(isUXArchitectureResponse(plan), plan.projectTitle);

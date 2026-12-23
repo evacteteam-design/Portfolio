@@ -4,7 +4,10 @@ export const directions = {
   auto: "Help me decide",
   answer: "A quick answer",
   process: "Improve a process",
-  technical: "Technical work without screens",
+  technical: "Technical guidance",
+  prototype: "Interactive prototype",
+  architecture: "System design diagram",
+  combined: "Prototype and system design",
   improve: "Improve an existing product",
   new: "Explore a new product",
 } as const;
@@ -122,6 +125,34 @@ const vagueQuestion = note("question", "Start with what happened",
 
 export type IntakeResult = { direction: Direction; reply?: PlannerReply };
 
+// Route explicit deliverables here. Ambiguous requests stay open to the model.
+const diagram = /\b(?:architecture|system design|system diagram|(?:entity relationship|sequence|infrastructure|deployment|service|integration|component|workflow|data[ -]?flow|process flow|backend|api|network) diagrams?|data flow|erd|how (?:the |these |our )?(?:systems|services|components|tools) (?:connect|communicate|work together))\b/;
+const designVerb = /\b(?:sketch|diagram|design|map|connect|architect|show|draw|propose|build|visuali[sz]e|model|integrate|structure|lay out)\b/;
+const systemRequest = /\b(?:design|architect|diagram|build|propose|map|draw|show|sketch) (?:me |us |a |an |the |our |better |new |scalable |reliable )*(?:system|pipeline|architecture|integration|backend)\b/;
+const inventory = /\b(?:i have|i've got|we have|we use|we've got|i use|our stack|available tools|resources|stack includes)\b/;
+const goal = /\b(?:for|into|so (?:we|i|that)|to (?!build|design|improve)|need to|goal|want to|must|reduce|automate|summari[sz]\w*|transcrib\w*|transcription|search|classify|publish|route|sync|process \w+|extract|scale)\b/;
+const visual = /\b(?:prototypes?|wireframes?|screens?|ui|ux design|user interface|front[ -]?end|dashboard|admin panel|mobile app|web app|portal|mockups?)\b/;
+const excludeDiagram = /\b(?:skip|without|no|don't (?:need|want|include|show)|do not (?:need|want|include|show)) (?:a |an |any |the )?(?:diagram|architecture|system design)|\b(?:ui|prototype|screens?) only\b/;
+const excludeScreens = /\b(?:no|without|skip|don't (?:want|need|include|show)|do not (?:want|need|include|show)) (?:a |any |the |new )*(?:prototype|mockup|dashboard|ui|screen|front[ -]?end|wireframe)|\b(?:diagram|architecture|backend|system design) only\b/;
+
+function requestedView(text: string): Direction | undefined {
+  const wantsSystem = diagram.test(text) || systemRequest.test(text) || (designVerb.test(text) &&
+    /\b(?:backend|back-end|data pipeline|microservices|integration between|api layer|event pipeline|event-driven system|service topology)\b/.test(text));
+  const wantsScreen = visual.test(text) && !excludeScreens.test(text);
+  if (excludeDiagram.test(text)) return wantsScreen ? "prototype" : undefined;
+  if (!wantsSystem) {
+    if (wantsScreen && /\b(?:design|build|create|show|draw|make|prototype) (?:me |a |an |the |our |interactive |working |mobile |desktop |web )*(?:prototype|wireframe|interface|ui|screen|mockup)\b/.test(text)) return "prototype";
+    return;
+  }
+  if (!systemRequest.test(text) && !/\b(?:draw|sketch|diagram|map|show|propose|build|visuali[sz]e)\b/.test(text)
+    && /\b(?:why|when|compare|difference|pros and cons|should (?:i|we)|explain|choose between|trade-?offs?)\b/.test(text)) return;
+  if (/\b(?:existing|current|our) (?:dashboard|portal|app|ui|screen|front[ -]?end)\b/.test(text)
+    && !/\b(?:prototype|wireframes?|mockups?|redesign)\b/.test(text)) return "architecture";
+  if (wantsScreen && !/\b(?:and|plus|both|alongside|as well as|also|include|including|with its)\b/.test(text)
+      && !/\b(?:prototype|wireframe|mockup)\b/.test(text)) return;
+  return wantsScreen ? "combined" : "architecture";
+}
+
 // Only intercept clear cases. Unfamiliar subjects and document-led requests go
 // to the model, which can still ask a question or return a short answer.
 export function assessIntake(input: Intake): IntakeResult {
@@ -158,9 +189,20 @@ export function assessIntake(input: Intake): IntakeResult {
       return stop(note("question", "What should change for someone?", "A new app is one option. A change to an existing tool or a different handoff might be enough.",
         "Who would use this, and what can’t they do today?"));
   }
-  if (requested === "auto" && /^(?:what (?:is|does) |define |how (?:do i|to) (?:calculate|measure) |what's )/.test(problem) && problem.length <= 180)
+  if (requested === "auto" && /(?:^|[.!?]\s+)(?:what (?:is|does) |define |how (?:do i|to) (?:calculate|measure) |what's )/.test(problem) && problem.length <= 180
+      && !systemRequest.test(problem) && !/\b(?:diagram|draw|prototype|wireframe|better architecture)\b/.test(problem))
     return { direction: "answer" };
   if (requested === "answer") return { direction: "answer" };
+  const resourcesOnly = inventory.test(problem) && /\b(?:audio|recordings?|claude|llms?|servers?|postgres|aws|apis?|our stack|available tools)\b/.test(problem);
+  const view = requested === "auto" ? requestedView([problem, response].join(" ")) ??
+    (resourcesOnly && !goal.test(problem) && !visual.test(problem) && !/\b(?:why|compare|explain|debug|should|error|failed|cost)\b/.test(problem) ? "architecture" : undefined) : requested;
+  if (view === "architecture" || view === "combined" || view === "prototype") {
+    if (view !== "prototype" && !informed && inventory.test(text) && !goal.test(problem))
+      return stop(note("question", "What should the system do?", "I’ll start with the resources you have. The result you need determines which pieces are missing.",
+        "What should go in, and what should someone get out at the end?"));
+    if (view !== "prototype" && (excludeScreens.test(text) || noUI.test(text))) return { direction: "architecture" };
+    if (!limited || view === "architecture") return { direction: view };
+  }
   if (requested === "process" || limited) return { direction: "process" };
   if (requested === "auto" && !technical && (businessQuestion.test(problem) || growthIssue.test(problem)) && !productRequest)
     return { direction: "answer" };

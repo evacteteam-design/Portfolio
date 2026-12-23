@@ -9,6 +9,8 @@ export function planSections(data: UXArchitectureResponse): PlanSection[] {
   const entry = (heading: string, ...lines: string[]) => ({ heading, lines });
   const priority = (item: AdviceStep) => item.title + " · " + item.detail;
   const { decision, scope, delivery, validation, wireframes, quickAnswer } = data;
+  const system = data.system;
+  const name = (id: string) => system?.nodes.find(node => node.id === id)?.label;
   const trial = data.platform === "No new software";
   return [
     { title: "Overview", entries: [
@@ -22,13 +24,22 @@ export function planSections(data: UXArchitectureResponse): PlanSection[] {
         ? scope.later.map(priority) : ["Nothing has been set aside yet."])),
       entry("Confirm before you start", ...scope.dependencies),
     ] },
-    { title: "Experience", entries: data.journey.map(stage => entry(stage.stageName,
+    ...(data.journey.length ? [{ title: "Experience", entries: data.journey.map(stage => entry(stage.stageName,
       "Who · " + (stage.actor ?? data.personas[0].archetype), "Today · " + stage.userAction,
       "Obstacle · " + stage.friction, "Proposed change · " + stage.uxOpportunity,
       ...(stage.handoff ? ["What happens next · " + stage.handoff] : []))) },
     { title: "Who to talk to", entries: data.personas.map(p => entry(p.archetype, p.context,
-      "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Familiarity with the tools · " + p.techComfort)) },
-    ...(trial ? [] : [{ title: "Prototype", entries: wireframes.map(screen => entry(screen.screenName,
+      "Goal · " + p.primaryGoal, "Frustration · " + p.coreFrustration, "Behavior · " + p.keyBehavior, "Familiarity with the tools · " + p.techComfort)) }] : []),
+    ...(system ? [
+      { title: "System design", entries: [
+        entry(system.title, system.summary),
+        ...system.nodes.map(n => entry(n.label + " · " + n.status, n.purpose, n.implementation, n.tradeoff)),
+        entry("Confirm before building", ...system.assumptions),
+      ] },
+      { title: "Data flow", entries: system.links.map((edge, i) =>
+        entry((i + 1) + ". " + name(edge.from) + " → " + name(edge.to), edge.action, edge.detail, edge.recovery)) },
+    ] : []),
+    ...(!wireframes.length ? [] : [{ title: "Prototype", entries: wireframes.map(screen => entry(screen.screenName,
       screen.purpose, ...screen.blocks.flatMap((block, i) => [
         (i + 1) + ". " + block.label + " (" + block.type + (block.required ? ", required" : "") + ") · " + block.annotation,
         ...(screen.layout && screen.layout !== "flow" ? (block.items ?? []).map(item =>
