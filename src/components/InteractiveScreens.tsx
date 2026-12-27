@@ -7,6 +7,7 @@ import { upgradeTaskPlan, workspaceFor } from "@/lib/prototype-workspace";
 import { relatedTransfer } from "@/lib/prototype-trace";
 import type { SystemDesign } from "@/types/system-design";
 import { PrototypeWorkspace } from "./PrototypeWorkspace";
+import { prototypeResults } from "@/lib/prototype-calculations";
 import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
 import { ScreenEditor } from "./ScreenEditor";
@@ -120,10 +121,14 @@ function Playground({ screens, platform, system, showTransfer, onUpdate, initial
   const action = screen.blocks.find(b => b.type === "cta")?.label ?? (last ? "Finish" : "Continue");
   const title = screen.blocks.find(b => b.type === "header")?.label ?? screen.screenName;
   const incomplete = step > reached ? reached : -1;
+  const results = prototypeResults(screens, answers);
+  const calculationIssue = results.find(result => result.step === step && result.error)?.error;
   const issue = incomplete >= 0 ? "Complete “" + screens[incomplete].screenName + "” first." : lostHere && taken && !answers[taken.key] ? "Choose a different available option." : checkStep(preview, step, answers)
     || (lookup && !answers[lookup.key] ? "Select an item to continue." : "")
-    || (flow.slot?.step === step && !answers[flow.slot.key] ? "Choose an available option." : "");
-  const previous = recap(screens, answers, finished ? screens.length : step);
+    || (flow.slot?.step === step && !answers[flow.slot.key] ? "Choose an available option." : "")
+    || calculationIssue || "";
+  const before = finished ? screens.length : step;
+  const previous = [...recap(screens, answers, before), ...results.filter(r => r.step < before && !r.error)];
   const conflict = lostHere && taken && !answers[taken.key];
   const moment = pending ? "timeout" : conflict || failed ? "failure" : finished || inlineResult || (readOnly && recovered) ? "result" : "action";
   const source = conflict ? screens[screens.length - 1] : screen;
@@ -251,6 +256,14 @@ function Playground({ screens, platform, system, showTransfer, onUpdate, initial
     const { type, label, items = [] } = block;
     if (type === "header" || type === "cta") return null;
     const key = fieldKey(step, index);
+    const result = results.find(r => r.id === key);
+    if (result) return <div className={styles.calculation} aria-live="polite">
+      <h5>{label}</h5>
+      {result.error ? <p>{result.error}</p> : <>
+        <strong>{result.value}</strong>
+        <p>{result.explanation}</p>
+      </>}
+    </div>;
     const value = answers[key] ?? "";
     const unavailable = lostHere && taken?.key === key ? taken.value : undefined;
     const change = (next: string) => {
@@ -411,7 +424,7 @@ function Playground({ screens, platform, system, showTransfer, onUpdate, initial
                 return content && <div key={index} data-block={block.type}>{content}</div>;
               })}
               <div className={styles.footer}>
-                <div role="status" id={hint}>{issue && <p className={styles.issue}><LockKeyhole size={16} aria-hidden="true" />{issue}</p>}</div>
+                <div role="status" id={hint}>{issue && !calculationIssue && <p className={styles.issue}><LockKeyhole size={16} aria-hidden="true" />{issue}</p>}</div>
                 <div className={styles.ctas}>
                   {step > 0 && (!returning || flow.target !== step - 1) && <Button type="button" variant="ghost" onClick={() => go(step - 1)}><ArrowLeft size={17} aria-hidden="true" /> Back</Button>}
                   {incomplete >= 0 ? <Button type="button" onClick={() => go(incomplete)}>Go to step {incomplete + 1}</Button> :

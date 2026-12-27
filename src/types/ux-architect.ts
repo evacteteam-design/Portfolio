@@ -67,7 +67,16 @@ export interface PrototypeItem {
   blockedReason: string;
 }
 
+export const calculationOps = ["add", "subtract", "multiply", "divide", "percentOf", "ratioPercent", "percentChange", "average", "min", "max"] as const;
+export interface Calculation {
+  operation: typeof calculationOps[number];
+  left: string;
+  right: string;
+  unit: string;
+}
+
 export interface WireframeBlock {
+  calculation?: Calculation;
   type: WireframeBlockType;
   label: string;
   annotation: string;
@@ -274,11 +283,18 @@ function isPrototypeItem(value: unknown): value is PrototypeItem {
     });
 }
 
+export function isCalculation(value: unknown): value is Calculation {
+  return isRecord(value) && calculationOps.some(op => op === value.operation)
+    && [value.left, value.right].every(name => isBoundedString(name, UX_TEXT_LIMITS.block.label))
+    && typeof value.unit === "string" && value.unit.length <= 24;
+}
+
 function isWireframeBlock(value: unknown): value is WireframeBlock {
   return (
     isRecord(value) &&
     isWireframeBlockType(value.type) &&
     hasTextFields(value, UX_TEXT_LIMITS.block) &&
+    (value.calculation === undefined || (value.type === "hero" && isCalculation(value.calculation))) &&
     (value.control === undefined || PROTOTYPE_CONTROLS.some(c => c === value.control)) &&
     (value.required === undefined || typeof value.required === "boolean") &&
     (value.items === undefined || (Array.isArray(value.items) &&

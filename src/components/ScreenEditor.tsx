@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@akhil-vanga/design-system";
 import {
-  UX_COUNTS, UX_TEXT_LIMITS, WIREFRAME_BLOCK_TYPES, isWireframeScreen,
+  UX_COUNTS, UX_TEXT_LIMITS, WIREFRAME_BLOCK_TYPES, isWireframeScreen, calculationOps, type Calculation,
   type PrototypeItem, type PrototypeControl, type WireframeBlock, type WireframeBlockType, type WireframeScreen,
 } from "@/types/ux-architect";
 import { finalAction } from "@/lib/prototype";
@@ -14,6 +14,32 @@ const controls = {
   form: { text: "Short text", note: "Long text", number: "Number", choice: "Dropdown", check: "Confirmation" },
   rows: { pick: "Select one item", inspect: "Select and check eligibility on the next screen", read: "Read only" },
 };
+
+const operations: Record<Calculation["operation"], string> = {
+  add: "Add", subtract: "First minus second", multiply: "Multiply", divide: "First divided by second",
+  percentOf: "Second percent of first", ratioPercent: "First as a percentage of second",
+  percentChange: "Percentage change from second to first", average: "Average", min: "Lower value", max: "Higher value",
+};
+
+function FormulaEditor({ value, change }: { value?: Calculation; change: (next?: Calculation) => void }) {
+  return <>
+    <label>Calculation<select value={value?.operation ?? ""} onChange={e => {
+      const operation = calculationOps.find(op => op === e.target.value);
+      change(operation ? { left: "", right: "", unit: "", ...value, operation } : undefined);
+    }}>
+      <option value="">None</option>
+      {calculationOps.map(op => <option key={op} value={op}>{operations[op]}</option>)}
+    </select></label>
+    {value && <>
+      <p>Use the exact labels of earlier numbers, selections or calculated results.</p>
+      {(["left", "right", "unit"] as const).map(key => <label key={key}>
+        {{left: "First field", right: "Second field", unit: "Result unit (optional)"}[key]}
+        <input required={key !== "unit"} maxLength={key === "unit" ? 24 : 80} value={value[key]}
+          onChange={e => change({ ...value, [key]: e.target.value })} />
+      </label>)}
+    </>}
+  </>;
+}
 
 function ExampleEditor({ block, update, layout }: { block: WireframeBlock; layout?: WireframeScreen["layout"]; update: (change: Partial<WireframeBlock>) => void }) {
   const workspace = layout && layout !== "flow";
@@ -56,9 +82,9 @@ function ExampleEditor({ block, update, layout }: { block: WireframeBlock; layou
           })}>
             {["Today", "Tomorrow", "In 2 days", "In 3 days", "In 4 days", "In 5 days", "In 6 days"].map((day, i) => <option key={day} value={i}>{day}</option>)}
           </select></label>}
-        {workspace && layout !== "inbox" && <label>{layout === "tracker" ? "Completion (%)" : "Amount"}
+        {(workspace ? layout !== "inbox" : selectable || control === "choice") && <label>{!workspace ? "Calculation value (optional)" : layout === "tracker" ? "Completion (%)" : "Amount"}
           <input type="number" min={0} max={layout === "tracker" ? 100 : 1e9} step={layout === "tracker" ? 1 : "any"}
-            required={layout !== "compare"} value={items[index].amount ?? ""} onChange={event => update({
+            required={!!workspace && layout !== "compare"} value={items[index].amount ?? ""} onChange={event => update({
               items: items.map((item, j) => j === index ? { ...item, amount: event.target.value === "" ? undefined : event.target.valueAsNumber } : item),
             })} />
         </label>}
@@ -175,7 +201,7 @@ export function ScreenEditor({ screen, otherNames, final, onSave, onRemove }: {
                   onClick={() => blocks(draft.blocks.filter((_, index) => index !== i))}><Trash2 size={17} /></button></>}
               </div>
               {!fixedLayout && <label>Block type<select value={block.type} onChange={event => update(i, {
-                type: event.target.value as WireframeBlockType, items: [], control: "auto", required: false,
+                type: event.target.value as WireframeBlockType, items: [], control: "auto", required: false, calculation: undefined,
               })}>
                 {WIREFRAME_BLOCK_TYPES.map(type => <option key={type} value={type}>{type === "cta" ? "Action button" : type.replace("-", " ")}</option>)}
               </select></label>}
@@ -183,6 +209,7 @@ export function ScreenEditor({ screen, otherNames, final, onSave, onRemove }: {
                 onChange={event => update(i, { label: event.target.value })} /></label>
               <label>Design note<textarea required rows={2} value={block.annotation} maxLength={UX_TEXT_LIMITS.block.annotation}
                 onChange={event => update(i, { annotation: event.target.value })} /></label>
+              {!fixedLayout && block.type === "hero" && <FormulaEditor value={block.calculation} change={calculation => update(i, { calculation })} />}
               <ExampleEditor layout={draft.layout} block={block} update={change => update(i, change)} />
             </fieldset>
           ))}

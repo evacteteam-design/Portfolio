@@ -6,6 +6,7 @@ import {
   UX_TEXT_LIMITS,
   WIREFRAME_BLOCK_TYPES,
   PROTOTYPE_CONTROLS,
+  calculationOps,
   SCREEN_OUTCOMES,
   SCREEN_LAYOUTS,
   isRecord,
@@ -216,11 +217,17 @@ export const uxArchitectureSchema = objectSchema({
           items: arraySchema(0, UX_COUNTS.examples, "Fictional examples or options for this block only. Empty array for other blocks.", objectSchema({
             label: text(UX_TEXT_LIMITS.example.label, "Distinct option, category or sample record."),
             dayOffset: { type: ["integer", "null"], description: "Only for tasks. Today is 0, tomorrow is 1, up to 6. Null for other layouts." },
-            amount: { type: ["number", "null"], description: "Nonnegative sample value up to 1 billion for a workspace. Null when absent or in a flow. Never infer a missing amount as zero." },
+            amount: { type: ["number", "null"], description: "Nonnegative sample value up to 1 billion for a workspace or a selectable calculation source. Null when absent. Never infer a missing amount as zero." },
             detail: text(UX_TEXT_LIMITS.example.detail, "Short supporting data, or empty string."),
             status: text(UX_TEXT_LIMITS.example.status, "Short named state used for filtering, or empty string."),
             blockedReason: text(UX_TEXT_LIMITS.example.blockedReason, "Only for an unavailable option. Explain why it cannot proceed. Otherwise empty string."),
           })),
+          calculation: { anyOf: [{ type: "null" }, objectSchema({
+            operation: { type: "string", enum: [...calculationOps] },
+            left: text(80, "Exact label of the first source block."),
+            right: text(80, "Exact label of the second source block."),
+            unit: { type: "string", description: "Short output unit, currency code or empty string. Max 24 characters." },
+          })], description: "Only on a flow hero displaying a live result. Otherwise null." },
           annotation: text(
             UX_TEXT_LIMITS.block.annotation,
             "What this block helps the user do.",
@@ -348,6 +355,7 @@ export function normalizeUXArchitecture(value: unknown): unknown {
                   ? block.type.trim().toLowerCase().replace(/[\s_]+/g, "-")
                   : block.type,
               ...pickText(block, UX_TEXT_LIMITS.block),
+              ...(block.type === "hero" && block.calculation != null ? { calculation: block.calculation } : {}),
               ...(block.control !== undefined ? { control: block.control } : {}),
               ...(block.required !== undefined ? { required: block.required } : {}),
               ...(Array.isArray(block.items) ? {
@@ -528,6 +536,7 @@ Plan
   trend: for a numeric measure over time. A chart with time periods in chronological order, one per label, numeric amount and context in detail. The line chart keeps this order. CTA inspects a period.
   analytics: for monitoring a numeric measure across categories. A chart with the measure and units in the block label. Each item has a numeric amount, label, short explanation as detail, optional group as status. Search, filter, sort and inspect individual values. CTA inspects a value.
 - For all other scenarios use flow. Compose one to three connected screens from the blocks below. Support the actual task with domain-specific controls and realistic data. Include relevant summary data, charts and choices where useful. Use one primary cta last on each screen. Previous choices and form entries appear in a summary. Do not repeat them as fixed data. Explain why each control belongs. Only the final action completes the task.
+- For calculated results in flows use a hero with calculation. Use unique block labels. Reference earlier required number forms, picks or choices (provide each item's amount and show it in detail), or earlier calculated heroes by exact label. Use a number form for a variable rate. Never put example arithmetic or a fixed result in copy, metrics or confirmation. For example, a cost hero multiplies Hours by Hourly rate. Subtraction and division use left then right. percentOf computes left × right / 100, ratioPercent computes left / right × 100, percentChange compares new left to original right. Chain results for multiple operations. If unsupported, explain the manual check without inventing a result.
 - When the task is to inspect and return, include a searchable list of at least two items with required selection. Show details, then use return-to-list to restore the selection. Do not claim a return in a success message.
 - For reservations include at least two available example times or rooms in a required pick list. Use booking for the final action. The simulation can take a slot away and will provide its own demo reference. Never fill a hero with instructions describing a summary or a control. Earlier selections appear automatically.
 - Include concrete fictional examples for lists, choices, metrics, charts and conversations. Use neutral sample references, no personal or sensitive information. Never treat examples as evidence. Keep each set short. Leave at least one selectable path open. Use empty items for all other blocks. No URLs, HTML, scripts or code. Use only these blocks:
