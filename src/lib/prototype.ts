@@ -96,7 +96,7 @@ export function prototypeFlow(screens: WireframeScreen[]) {
   const target = outcome === "return-to-list" && screens.length > 1 ? list?.step ?? screens.length - 2 : null;
   const available = picks.filter(f => f.block.items!.some(item => !item.blockedReason));
   const slot = outcome === "booking"
-    ? available.filter(f => /\b(?:times?|slots?|sessions?|availability)\b/i.test(f.block.label)).at(-1)
+    ? available.filter(f => /\b(?:times?|slots?|sessions?|availability|available hours?)\b/i.test(f.block.label)).at(-1)
       ?? available.filter(f => inputKind(f.block) === "pick").at(-1) ?? available.at(-1)
     : undefined;
   const scope = slot ? fields.filter(f => f.block.type === "calendar" ||

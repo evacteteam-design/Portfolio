@@ -11,10 +11,10 @@
 .main { min-width: 0; container: preview / inline-size; }
 .actions > button { min-height: 2.75rem; }
 .sequence {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
-  margin-bottom: .8rem; gap: .5rem;
+  display: flex; gap: clamp(.5rem, 2cqi, 1.5rem); margin-bottom: .8rem;
 }
 .sequence button {
+  flex: 1 1 auto; min-width: 0;
   min-height: 2.75rem; text-align: left; justify-content: center; cursor: pointer; color: var(--secondary);
   font-weight: 500; line-height: 1.3;
 }
@@ -26,6 +26,10 @@
 .sequence button[aria-current] { font-weight: 600; }
 .sequence button[aria-current] span { background: var(--av-color-brand); color: white; }
 .compact { display: none; margin-bottom: 1rem; }
+@container preview (width < 40rem) {
+  .sequence:has(> :nth-child(3)) { display: none; }
+  .sequence:has(> :nth-child(3)) + .compact { display: block; }
+}
 @container preview (width < 30rem) {
   .sequence { display: none; }
   .compact { display: block; }
@@ -93,8 +97,11 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
 .cards .record { border: 1px solid var(--line); border-radius: .7rem; padding: 1rem; }
 .cards .record :global(.av-badge) { grid-column: 2; }
 .metrics dd { font-size: 1.5rem; font-weight: 600; }
-.summary { padding: .85rem 1rem; background: #f0f6fc; border-radius: .6rem; }
-.summary > div + div { margin-top: .5rem; }
+.summary {
+  display: grid; gap: .75rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(16rem, 28%)), 1fr));
+  padding: .85rem 1rem; background: #f0f6fc; border-radius: .6rem;
+}
 .summary dt { font-size: .92rem; color: var(--secondary); }
 .summary dd { font-weight: 600; }
 .chat { display: grid; gap: .6rem; }
@@ -130,10 +137,6 @@ button.record[aria-pressed=true] { background: #edf6ff; box-shadow: inset 3px 0 
   .ctas:has(> button + button) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .ctas > button { padding-inline: .55rem; }
 }
-@container brief (min-width: 54rem) {
-  .workspace[data-phone=true] .layout { grid-template-columns: minmax(0, 35rem) minmax(16rem, 1fr); max-width: 68rem; margin-inline: auto; }
-  .workspace[data-phone=true] .notes { padding-top: 3.9rem; }
-}
 @container brief (max-width: 53.99rem) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .notes { padding: 0; }
@@ -158,9 +161,7 @@ html:has(.shell:modal) { overflow: hidden; }
   container: brief / inline-size; --nav: 0px; --tab-height: 0px;
 }
 .shell:modal .workspace { max-width: 100rem; margin: auto; }
-.workspace[data-notes=false] .layout { grid-template-columns: minmax(0, 1fr); max-width: none; }
-.workspace[data-phone=false][data-notes=false] .main:has(.device) { max-width: 68rem; margin-inline: auto; width: 100%; }
-.workspace[data-phone=true] .main { width: 100%; max-width: 35rem; margin-inline: auto; }
+.workspace[data-notes=false] .layout { grid-template-columns: minmax(0, 1fr); }
 .notes[hidden] { display: none; }
 .device[data-booking=true] .rows, .device[data-booking=true] .cards {
   border: 0; display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,11rem),1fr));

@@ -72,6 +72,25 @@ test("a lost studio slot is scoped to its resource and date and can be recovered
   assert.equal(checkStep(screens, 1, answers), "");
 });
 
+test("losing an available hour leaves the room bookable at other hours", () => {
+  const screens = structuredClone(bookingPlan.wireframes);
+  const items = (...labels: string[]) => labels.map(label => ({ label, detail: "", status: "", blockedReason: "" }));
+  screens[0].blocks = [
+    { type: "list", label: "Available rooms", annotation: "", control: "pick", required: true, items: items("Room A", "Room B") },
+    { type: "form", label: "Available hour", annotation: "", control: "choice", required: true, items: items("10:00–11:00", "11:00–12:00") },
+  ];
+  const flow = prototypeFlow(screens);
+  const answers = { "0/0": "0", "0/1": "0" };
+  const lost = takeSlot(flow, answers);
+  assert.ok(lost);
+  const preview = withConflict(screens, flow, answers, lost);
+  assert.match(checkStep(preview, 0, answers), /just booked/);
+  const kept = releaseSlot(screens, answers, lost);
+  assert.equal(kept["0/0"], "0");
+  assert.equal(checkStep(preview, 0, { ...kept, "0/1": "1" }), "");
+  assert.equal(withConflict(screens, flow, { ...answers, "0/0": "1" }, lost), screens);
+});
+
 test("a conflicting slot cannot still advertise itself as available in an older export", () => {
   const screens = workingPlan(studios, {}, "Mobile app").wireframes;
   const flow = prototypeFlow(screens);
