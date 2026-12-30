@@ -381,6 +381,7 @@ test("rejects refused, truncated, and invalid OpenAI responses", async () => {
     );
     const response = await POST(request());
     assert.equal(response.status, scenario.status);
+    assert.equal(provider.mock.callCount(), scenario.payload.status === "completed" && scenario.status === 502 ? 2 : 1);
     const payload = await response.json();
     assert.match(payload.error, scenario.message);
     assert.equal(payload.result, undefined);
@@ -1000,4 +1001,54 @@ test("document instructions are stopped before contacting the provider and edite
   const ok = await POST(request({ fields: { idea: "Find support issues", materials: ["Calls about returns."] } }));
   assert.equal(ok.status, 200);
   assert.equal(provider.mock.callCount(), 1);
+});
+
+test("repairs a completed plan once with only a schema path and the original input", async () => {
+  const invalid = brief();
+  invalid.validation.decision = "";
+  invalid.projectTitle = "DO NOT REPLAY THIS";
+  const calls: { input: string; instructions: string }[] = [];
+  process.env.UX_ARCHITECT_VISITOR_LIMIT = "1";
+  mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    calls.push(JSON.parse(String(options.body)));
+    return Response.json(completedOutput(calls.length === 1 ? invalid : brief()));
+  });
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+  assert.deepEqual((await response.json()).result, brief());
+  assert.equal(calls.length, 2);
+  assert.deepEqual(calls[0].input, calls[1].input);
+  assert.match(calls[1].instructions, /validation at validation/);
+  assert.doesNotMatch(JSON.stringify(calls[1]), /DO NOT REPLAY THIS/);
+});
+
+test("repairs a broken source reference and accepts an empty calculated caption without inventing a number", async () => {
+  const plan = brief();
+  plan.wireframes.length = 2;
+  const source = (label: string) => ({ type: "form", label, annotation: "Enter " + label, control: "number" });
+  const calculation = { operation: "multiply", left: "Days", right: "Daily rate", unit: "USD" };
+  const total = { type: "hero", label: "Rental cost", annotation: "", calculation };
+  plan.wireframes[0].blocks = [source("Days"), source("Daily rate"), total];
+  const calls: string[] = [];
+  mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    calls.push(JSON.parse(String(options.body)).instructions);
+    calculation.right = calls.length === 1 ? "Price" : "Daily rate";
+    return Response.json(completedOutput(plan));
+  });
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+  assert.equal(calls.length, 2);
+  assert.ok(calls[1].includes("wireframes[0].blocks[2].calculation.right"));
+  const result = (await response.json()).result;
+  assert.ok(isUXArchitectureResponse(result));
+  assert.deepEqual(result.wireframes[0].blocks[2].calculation, calculation);
+});
+
+test("stops after one recovery and identifies a validation failure without returning partial data", async () => {
+  const provider = mock.method(globalThis, "fetch", async () => Response.json(completedOutput({})));
+  const response = await POST(request());
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("X-Planner-Error"), "invalid_plan");
+  assert.equal(provider.mock.callCount(), 2);
+  assert.equal((await response.json()).result, undefined);
 });

@@ -353,35 +353,50 @@ function validDelivery(value: unknown) {
     distinct(value.stories.map(item => item.story));
 }
 
-export function isUXArchitectureResponse(
-  value: unknown,
-): value is UXArchitectureResponse {
-  if (!isRecord(value)) return false;
+// Only static schema paths and indices may reach generation diagnostics.
+export function planIssue(value: unknown): string | null {
+  if (!isRecord(value)) return "plan";
   const onlySystem = value.platform === "System design";
   const trial = value.platform === "No new software";
   const system = value.system;
-  if (system !== undefined && (trial || !isSystemDesign(system))) return false;
-  return (
-    (onlySystem || trial || UX_PLATFORMS.some(p => p === value.platform)) &&
-    (!onlySystem || system !== undefined) &&
-    isRecord(value.decision) && hasTextFields(value.decision, UX_TEXT_LIMITS.decision) &&
-    validScope(value.scope) && validDelivery(value.delivery) &&
-    isQuickAnswer(value.quickAnswer) &&
-    isRecord(value.validation) &&
-    hasTextFields(value.validation, UX_TEXT_LIMITS.validation) &&
-    hasTextFields(value, UX_TEXT_LIMITS.brief) &&
-    Array.isArray(value.personas) &&
-    (onlySystem ? !value.personas.length : value.personas.length >= 1 && value.personas.length <= UX_COUNTS.personas) &&
-    value.personas.every(isPersona) &&
-    distinct(value.personas.map(persona => persona.archetype)) &&
-    Array.isArray(value.journey) &&
-    (onlySystem ? !value.journey.length : value.journey.length >= 2 && value.journey.length <= UX_COUNTS.journeyStages) &&
-    value.journey.every(isJourneyStage) &&
-    distinct(value.journey.map(stage => stage.stageName)) &&
-    Array.isArray(value.wireframes) &&
-    (trial || onlySystem ? value.wireframes.length === 0 : value.wireframes.length >= 1 && value.wireframes.length <= UX_COUNTS.screens) &&
-    value.wireframes.every(isWireframeScreen) &&
-    value.wireframes.every(screen => !screen.trace || isScreenTrace(screen.trace, system?.links.length ?? 0)) &&
-    distinct(value.wireframes.map(screen => screen.screenName))
-  );
+  if (!onlySystem && !trial && !UX_PLATFORMS.some(p => p === value.platform)) return "platform";
+  if (system !== undefined && (trial || !isSystemDesign(system))) return "system";
+  if (onlySystem && system === undefined) return "system";
+  if (!isRecord(value.decision) || !hasTextFields(value.decision, UX_TEXT_LIMITS.decision)) return "decision";
+  if (!validScope(value.scope)) return "scope";
+  if (!validDelivery(value.delivery)) return "delivery";
+  if (!isQuickAnswer(value.quickAnswer)) return "quickAnswer";
+  if (!isRecord(value.validation) || !hasTextFields(value.validation, UX_TEXT_LIMITS.validation)) return "validation";
+  if (!hasTextFields(value, UX_TEXT_LIMITS.brief)) return "brief";
+  const { personas, journey, wireframes } = value;
+  if (!Array.isArray(personas) || (onlySystem ? personas.length !== 0 : personas.length < 1 || personas.length > UX_COUNTS.personas)
+    || !personas.every(isPersona) || !distinct(personas.map(p => p.archetype))) return "personas";
+  if (!Array.isArray(journey) || (onlySystem ? journey.length !== 0 : journey.length < 2 || journey.length > UX_COUNTS.journeyStages)
+    || !journey.every(isJourneyStage) || !distinct(journey.map(stage => stage.stageName))) return "journey";
+  if (!Array.isArray(wireframes) || (trial || onlySystem ? wireframes.length !== 0 : wireframes.length < 1 || wireframes.length > UX_COUNTS.screens)) return "wireframes";
+  for (const [index, screen] of wireframes.entries()) {
+    const path = "wireframes[" + index + "]";
+    if (!isWireframeScreen(screen)) {
+      if (isRecord(screen) && Array.isArray(screen.blocks)) {
+        for (const [i, block] of screen.blocks.entries()) {
+          if (isWireframeBlock(block)) continue;
+          const prefix = path + ".blocks[" + i + "]";
+          if (!isRecord(block)) return prefix;
+          for (const [key, limit] of Object.entries(UX_TEXT_LIMITS.block)) {
+            if (!isBoundedString(block[key], limit)) return prefix + "." + key;
+          }
+          if (block.calculation !== undefined && !isCalculation(block.calculation)) return prefix + ".calculation";
+          if (Array.isArray(block.items) && !block.items.every(isPrototypeItem)) return prefix + ".items";
+          return prefix;
+        }
+      }
+      return path;
+    }
+    if (screen.trace && !isScreenTrace(screen.trace, system?.links.length ?? 0)) return path + ".trace";
+  }
+  return distinct(wireframes.map(screen => screen.screenName)) ? null : "wireframes.screenName";
+}
+
+export function isUXArchitectureResponse(value: unknown): value is UXArchitectureResponse {
+  return planIssue(value) === null;
 }

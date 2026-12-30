@@ -365,159 +365,177 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let providerResponse: Response;
-  let providerPayload: unknown;
   const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
-  try {
-    providerResponse = await fetch(OPENAI_RESPONSES_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        instructions: buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp),
-        input: buildUXUserPrompt(body.idea.trim(), context, materials, followUp),
-        max_output_tokens: MAX_OUTPUT_TOKENS,
-        reasoning: { effort: "medium" },
-        // Each brief is returned once and never retrieved later, so don't keep it as application state.
-        store: false,
-        safety_identifier: safetyIdentifier(clientAddress, apiKey),
-        text: {
-          format: {
-            type: "json_schema",
-            name: "ux_architecture",
-            strict: true,
-            schema: plannerResponseSchema(direction, !!followUp),
-          },
-        },
-      }),
-      signal: AbortSignal.any([request.signal, deadline]),
-    });
-    providerPayload = parseJson(await providerResponse.text());
-  } catch (error) {
-    if (request.signal.aborted) return new NextResponse(null, { status: 499 });
-    // A deadline during the response body can surface as AbortError instead.
-    const timedOut = deadline.aborted || (error instanceof Error && error.name === "TimeoutError");
-    console.error("Planner generation interrupted", { direction, timedOut });
-    return NextResponse.json(
-      {
-        error: timedOut
-          ? "Generation took too long. Please try again."
-          : "The AI service is temporarily unreachable. Please try again.",
-      },
-      { status: timedOut ? 504 : 502 },
-    );
-  }
+  const expires = Date.now() + PROVIDER_TIMEOUT_MS;
+  const prompt = buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp);
+  const input = buildUXUserPrompt(body.idea.trim(), context, materials, followUp);
+  const identifier = safetyIdentifier(clientAddress, apiKey);
+  const schema = plannerResponseSchema(direction, !!followUp);
 
-  const requestId = providerResponse.headers.get("x-request-id");
-  if (!providerResponse.ok) {
-    const providerError =
-      isRecord(providerPayload) && isRecord(providerPayload.error) ? providerPayload.error : {};
-    const errorType = typeof providerError.type === "string" ? providerError.type : undefined;
-    const errorCode = typeof providerError.code === "string" ? providerError.code : undefined;
-    // Provider messages can echo credential fragments. Keep them out of production logs.
-    const errorMessage = process.env.NODE_ENV === "development" && typeof providerError.message === "string"
-      ? providerError.message.slice(0, 300).replace(/sk-[\w*-]+/g, "[redacted]")
-      : undefined;
-    console.error("UX Architect: OpenAI API returned an error.", {
-      status: providerResponse.status,
-      type: errorType,
-      code: errorCode,
-      model,
-      requestId,
-    });
-    const billing =
-      BILLING_ERROR_CODES.has(errorType ?? "") || BILLING_ERROR_CODES.has(errorCode ?? "");
-    // A rejected key or an unusable model fails every request until the setup changes.
-    const unavailable =
-      billing ||
-      providerResponse.status === 401 ||
-      providerResponse.status === 403 ||
-      errorCode === "model_not_found";
-    const busy =
-      !unavailable && (providerResponse.status === 429 || providerResponse.status >= 500);
-    const setupProblem = describeSetupProblem(
-      {
-        status: providerResponse.status,
-        code: errorCode ?? errorType,
-        message: errorMessage,
-        billing,
-      },
-      model,
-    );
-    return NextResponse.json(
-      {
-        error:
-          setupProblem ??
-          (unavailable
-            ? "AI generation is temporarily unavailable. You can still explore the sample plan."
-            : busy
-              ? "The AI service is busy right now. Please try again in a minute."
-              : "The AI service couldn't generate a brief right now. Please try again."),
-      },
-      { status: unavailable || busy ? 503 : 502 },
-    );
-  }
-
-  if (!isRecord(providerPayload)) {
-    console.error("UX Architect: OpenAI API returned an unreadable response.", { model, requestId });
-    return NextResponse.json(
-      { error: "The AI service returned an unreadable response. Please try again." },
-      { status: 502 },
-    );
-  }
-
-  const status = providerPayload.status;
-  const incompleteReason = isRecord(providerPayload.incomplete_details)
-    ? providerPayload.incomplete_details.reason
-    : undefined;
-  const output = getResponseOutput(providerPayload);
-  if (output.refused || incompleteReason === "content_filter") {
-    console.warn("UX Architect: OpenAI declined to generate a brief.", {
-      model,
-      requestId,
-      incompleteReason,
-    });
-    return NextResponse.json(
-      { error: "This request couldn't be answered. Try rephrasing it." },
-      { status: 422 },
-    );
-  }
-  if (incompleteReason === "max_output_tokens") {
-    console.error("UX Architect: OpenAI reached the output token limit.", { model, requestId });
-    return NextResponse.json(
-      { error: "The brief was cut off before it finished. Please try again." },
-      { status: 502 },
-    );
-  }
-  if (status !== "completed") {
-    console.error("UX Architect: OpenAI response didn't complete.", {
-      model,
-      requestId,
-      status,
-      incompleteReason,
-    });
-    return NextResponse.json(
-      { error: "The AI service couldn't generate a brief right now. Please try again." },
-      { status: 502 },
-    );
-  }
-
-  const raw = parseJson(output.text);
-  const result = readPlannerResponse(raw, direction, !!followUp);
-  if (!result) {
-    console.error("UX Architect: OpenAI's brief failed validation.", {
-      model,
-      requestId,
+  // Both attempts share one visitor action, cancellation signal and time budget.
+  // Never send the rejected output back as instructions or log its contents.
+  let instructions = prompt;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const response = await generate(instructions);
+    if (response instanceof NextResponse) return response;
+    const { raw, requestId } = response;
+    let issue = "reply";
+    const result = readPlannerResponse(raw, direction, !!followUp, path => { issue = path; });
+    if (result) return NextResponse.json(result);
+    console.warn("Planner response failed validation", {
+      model, requestId, attempt, issue,
       shape: describeBriefShape(isRecord(raw) ? raw.reply : raw),
     });
-    return NextResponse.json(
-      { error: "The AI service returned an incomplete brief. Please try again." },
-      { status: 502 },
-    );
+    if (request.signal.aborted) return new NextResponse(null, { status: 499 });
+    if (attempt === 2 || expires - Date.now() < 40_000) break;
+    if (!(await checkLimit(consumeDailyBudget))?.allowed) break;
+    instructions = prompt + "\nRegenerate the requested answer. The previous response failed validation at " + issue
+      + ". Fill required fields, use distinct list entries, and check all names and lengths. For calculations use exact labels of earlier numeric inputs, selections with amounts, or calculated results. Keep the requested format.";
   }
+  return NextResponse.json(
+    { error: "The AI service returned an incomplete brief. Please try again." },
+    { status: 502, headers: { "X-Planner-Error": "invalid_plan" } },
+  );
 
-  return NextResponse.json(result);
+  async function generate(instructions: string) {
+    let providerResponse: Response;
+    let providerPayload: unknown;
+    try {
+      providerResponse = await fetch(OPENAI_RESPONSES_URL, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          instructions,
+          input,
+          max_output_tokens: MAX_OUTPUT_TOKENS,
+          reasoning: { effort: "medium" },
+          // Each brief is returned once and never retrieved later, so don't keep it as application state.
+          store: false,
+          safety_identifier: identifier,
+          text: {
+            format: {
+              type: "json_schema",
+              name: "ux_architecture",
+              strict: true,
+              schema,
+            },
+          },
+        }),
+        signal: AbortSignal.any([request.signal, deadline]),
+      });
+      providerPayload = parseJson(await providerResponse.text());
+    } catch (error) {
+      if (request.signal.aborted) return new NextResponse(null, { status: 499 });
+      // A deadline during the response body can surface as AbortError instead.
+      const timedOut = deadline.aborted || (error instanceof Error && error.name === "TimeoutError");
+      console.error("Planner generation interrupted", { direction, timedOut });
+      return NextResponse.json(
+        {
+          error: timedOut
+            ? "Generation took too long. Please try again."
+            : "The AI service is temporarily unreachable. Please try again.",
+        },
+        { status: timedOut ? 504 : 502 },
+      );
+    }
+
+    const requestId = providerResponse.headers.get("x-request-id");
+    if (!providerResponse.ok) {
+      const providerError =
+        isRecord(providerPayload) && isRecord(providerPayload.error) ? providerPayload.error : {};
+      const errorType = typeof providerError.type === "string" ? providerError.type : undefined;
+      const errorCode = typeof providerError.code === "string" ? providerError.code : undefined;
+      // Provider messages can echo credential fragments. Keep them out of production logs.
+      const errorMessage = process.env.NODE_ENV === "development" && typeof providerError.message === "string"
+        ? providerError.message.slice(0, 300).replace(/sk-[\w*-]+/g, "[redacted]")
+        : undefined;
+      console.error("UX Architect: OpenAI API returned an error.", {
+        status: providerResponse.status,
+        type: errorType,
+        code: errorCode,
+        model,
+        requestId,
+      });
+      const billing =
+        BILLING_ERROR_CODES.has(errorType ?? "") || BILLING_ERROR_CODES.has(errorCode ?? "");
+      // A rejected key or an unusable model fails every request until the setup changes.
+      const unavailable =
+        billing ||
+        providerResponse.status === 401 ||
+        providerResponse.status === 403 ||
+        errorCode === "model_not_found";
+      const busy =
+        !unavailable && (providerResponse.status === 429 || providerResponse.status >= 500);
+      const setupProblem = describeSetupProblem(
+        {
+          status: providerResponse.status,
+          code: errorCode ?? errorType,
+          message: errorMessage,
+          billing,
+        },
+        model,
+      );
+      return NextResponse.json(
+        {
+          error:
+            setupProblem ??
+            (unavailable
+              ? "AI generation is temporarily unavailable. You can still explore the sample plan."
+              : busy
+                ? "The AI service is busy right now. Please try again in a minute."
+                : "The AI service couldn't generate a brief right now. Please try again."),
+        },
+        { status: unavailable || busy ? 503 : 502 },
+      );
+    }
+
+    if (!isRecord(providerPayload)) {
+      console.error("UX Architect: OpenAI API returned an unreadable response.", { model, requestId });
+      return NextResponse.json(
+        { error: "The AI service returned an unreadable response. Please try again." },
+        { status: 502 },
+      );
+    }
+
+    const status = providerPayload.status;
+    const incompleteReason = isRecord(providerPayload.incomplete_details)
+      ? providerPayload.incomplete_details.reason
+      : undefined;
+    const output = getResponseOutput(providerPayload);
+    if (output.refused || incompleteReason === "content_filter") {
+      console.warn("UX Architect: OpenAI declined to generate a brief.", {
+        model,
+        requestId,
+        incompleteReason,
+      });
+      return NextResponse.json(
+        { error: "This request couldn't be answered. Try rephrasing it." },
+        { status: 422 },
+      );
+    }
+    if (incompleteReason === "max_output_tokens") {
+      console.error("UX Architect: OpenAI reached the output token limit.", { model, requestId });
+      return NextResponse.json(
+        { error: "The brief was cut off before it finished. Please try again." },
+        { status: 502 },
+      );
+    }
+    if (status !== "completed") {
+      console.error("UX Architect: OpenAI response didn't complete.", {
+        model,
+        requestId,
+        status,
+        incompleteReason,
+      });
+      return NextResponse.json(
+        { error: "The AI service couldn't generate a brief right now. Please try again." },
+        { status: 502 },
+      );
+    }
+    return { raw: parseJson(output.text), requestId };
+  }
 }

@@ -170,7 +170,9 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
         signal: AbortSignal.any([controller.signal, deadline]),
       });
       if (!response.ok) {
-        setError(briefIssue(response.status, response.headers.get("Retry-After")));
+        setError(response.headers.get("X-Planner-Error") === "invalid_plan"
+          ? { title: "Planner couldn’t verify the answer", detail: "Your draft is still here. Try again or use the built-in guide." }
+          : briefIssue(response.status, response.headers.get("Retry-After")));
         setView("editor");
         return;
       }
