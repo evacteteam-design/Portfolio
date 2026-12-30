@@ -25,6 +25,27 @@ export function selectedItem(block: WireframeBlock, answer: string | undefined) 
   if ((kind === "pick" || kind === "choice") && answer) return block.items?.[Number(answer)];
 }
 
+// Keep the numeric source intact for calculations. Only hide redundant display text.
+// Match complete quantities, excluding identifiers, versions, dates and numeric ranges.
+export function extraAmount(item: PrototypeItem): string {
+  if (item.amount == null) return "";
+  const amount = String(item.amount);
+  const quantities = /(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?/g;
+  for (const text of [item.detail, item.label]) {
+    for (const match of text.matchAll(quantities)) {
+      if (Number(match[0].replaceAll(",", "")) !== item.amount) continue;
+      const prefix = text.slice(0, match.index);
+      const suffix = text.slice(match.index + match[0].length);
+      if (/[\p{L}\d.#:/+−-]$/u.test(prefix) || /^[\d:/-]/.test(suffix)) continue;
+      if (/\b(?:id|version|order|model|sku|ref|reference|code|invoice|bin)\s*[:#-]?\s*$/i.test(prefix)) continue;
+      if (text === item.label && prefix.trim() && !/[$€£¥₹]\s*$|\b(?:USD|EUR|GBP)\s*$/i.test(prefix)
+        && !suffix.trim()) continue;
+      return "";
+    }
+  }
+  return amount;
+}
+
 export function matchesItem(item: PrototypeItem, query: string, status: string) {
   return (!status || item.status === status) && [item.label, item.detail, item.status].join(" ")
     .toLowerCase().includes(query.trim().toLowerCase());
@@ -72,7 +93,7 @@ export function recap(screens: WireframeScreen[], answers: Answers, before: numb
       const answer = answers[id]?.trim();
       if (!answer) return [];
       const item = selectedItem(block, answer);
-      const value = item ? [item.label, item.detail].filter(Boolean).join(" · ") : answer;
+      const value = item ? [item.label, item.detail, extraAmount(item)].filter(Boolean).join(" · ") : answer;
       return [{ id, label: block.label, value }];
     }));
 }

@@ -7,8 +7,8 @@ import { upgradeTaskPlan, workspaceFor } from "@/lib/prototype-workspace";
 import { relatedTransfer } from "@/lib/prototype-trace";
 import type { SystemDesign } from "@/types/system-design";
 import { PrototypeWorkspace } from "./PrototypeWorkspace";
-import { prototypeResults } from "@/lib/prototype-calculations";
-import { checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
+import { prototypeResults, visibleResults } from "@/lib/prototype-calculations";
+import { extraAmount, checkStep, fieldKey, inputKind, matchesItem, prototypeFlow, recap, releaseSlot, slotUnavailable, takeSlot, updateAnswer, withConflict, type Answers, type TakenSlot } from "@/lib/prototype";
 import { UX_COUNTS, type UXPlatform, type WireframeBlock, type WireframeScreen } from "@/types/ux-architect";
 import { ScreenEditor } from "./ScreenEditor";
 import { PrototypeSelection } from "./PrototypeSelection";
@@ -40,9 +40,10 @@ function Records({ block, answer, onChange, query, status, clear, unavailable }:
     <div className={block.type === "card-grid" ? styles.cards : styles.rows}>
       {rows.map(item => {
         const selected = item.id === answer;
+        const amount = extraAmount(item);
         const content = <>
           {pick && <span className={styles.tick} aria-hidden="true">{selected && <Check size={14} />}</span>}
-          <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}{item.amount != null && <span>{item.amount}</span>}</span>
+          <span className={styles.rowLabel}><strong>{item.label}</strong>{item.detail && <span>{item.detail}</span>}{amount && <span>{amount}</span>}</span>
           {item.status && <Badge tone={item.blockedReason && block.control !== "inspect" ? "warning" : selected ? "brand" : "neutral"}>{item.status}</Badge>}
         </>;
         return pick ? <ActionRow key={item.id} data-record="" selected={selected} disabled={unavailable === item.id} className={styles.record}
@@ -121,7 +122,7 @@ function Playground({ screens, platform, system, showTransfer, onUpdate, initial
   const action = screen.blocks.find(b => b.type === "cta")?.label ?? (last ? "Finish" : "Continue");
   const title = screen.blocks.find(b => b.type === "header")?.label ?? screen.screenName;
   const incomplete = step > reached ? reached : -1;
-  const results = prototypeResults(screens, answers);
+  const results = visibleResults(prototypeResults(screens, answers), step, finished);
   const calculationIssue = results.find(result => result.step === step && result.error)?.error;
   const issue = incomplete >= 0 ? "Complete “" + screens[incomplete].screenName + "” first." : lostHere && taken && !answers[taken.key] ? "Choose a different available option." : checkStep(preview, step, answers)
     || (lookup && !answers[lookup.key] ? "Select an item to continue." : "")
@@ -257,6 +258,7 @@ function Playground({ screens, platform, system, showTransfer, onUpdate, initial
     if (type === "header" || type === "cta") return null;
     const key = fieldKey(step, index);
     const result = results.find(r => r.id === key);
+    if (!result && block.calculation) return null;
     if (result) return <div className={styles.calculation} aria-live="polite">
       <h5>{label}</h5>
       {result.error ? <p>{result.error}</p> : <>

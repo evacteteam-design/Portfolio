@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isUXArchitectureResponse, isWireframeScreen, UX_COUNTS, UX_TEXT_LIMITS } from "@/types/ux-architect";
-import { checkStep, fieldKey, inputKind, matchesItem, recap, updateAnswer } from "./prototype";
+import { extraAmount, checkStep, fieldKey, inputKind, matchesItem, recap, updateAnswer } from "./prototype";
 import { normalizeUXArchitecture } from "./ux-architect";
 import { bookingPlan, laptopPlan } from "./sample-workflows";
 import { receiptTrial, sampleBrief } from "./sample-brief";
@@ -89,4 +89,21 @@ test("legacy designs use their existing labels and do not fabricate records or o
   assert.equal(inputKind(copy.wireframes[0].blocks[3]), "info");
   assert.equal(inputKind(copy.wireframes[1].blocks[1]), "text");
   assert.ok(!toMarkdown(copy).includes("undefined"));
+});
+
+test("show a sample amount once without mistaking IDs, versions or decimal fragments for it", () => {
+  const display = (amount: number, detail: string, label = "Standard") =>
+    extraAmount({ amount, detail, label, status: "", blockedReason: "" });
+  assert.equal(display(12, "12 recorded units"), "");
+  assert.equal(display(8, "Recorded: 8 units; version 3"), "");
+  assert.equal(display(1200.5, "$1,200.50 per year"), "");
+  assert.equal(display(15, "15% off"), "");
+  assert.equal(display(0, "0 available"), "");
+  assert.equal(display(50, "", "Consultation $50"), "");
+  assert.equal(display(0, ""), "0");
+  assert.equal(display(12, "Version 12", "B-12"), "12");
+  assert.equal(display(12, "Order 12"), "12");
+  assert.equal(display(12, "112 available"), "12");
+  assert.equal(display(12, "$12.50"), "12");
+  assert.equal(display(12, "Available", "Room 12"), "12");
 });

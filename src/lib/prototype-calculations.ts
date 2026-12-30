@@ -2,7 +2,7 @@ import type { Calculation, WireframeScreen } from "@/types/ux-architect";
 import { fieldKey, inputKind, selectedItem, type Answers } from "./prototype";
 
 type Source = { label: string; value?: number; detail?: string };
-type Result = { id: string; step: number; label: string; value: string; explanation: string; error?: string };
+type Result = { formula?: string; id: string; step: number; label: string; value: string; explanation: string; error?: string };
 const format = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
 const name = (s: string) => s.trim().toLowerCase();
 
@@ -84,7 +84,26 @@ export function prototypeResults(screens: WireframeScreen[], answers: Answers) {
     const suffix = operation === "ratioPercent" || operation === "percentChange" ? "%"
       : unit.trim() === "units" && Math.abs(number) === 1 ? "unit" : unit.trim();
     const value = format.format(number) + (suffix && suffix !== "%" ? " " : "") + suffix;
-    results.push({ ...entry, value, explanation });
+    // Operand names resolve uniquely above. The same expression can be repeated
+    // under a different heading on review. Never deduplicate by computed value.
+    const formula = calculation && JSON.stringify([operation, name(calculation.left), name(calculation.right), unit.trim()]);
+    results.push({ ...entry, value, explanation, formula });
   }));
   return results;
+}
+
+// Prefer the live calculation with its explanation over a carried summary.
+// Retain all original sources during evaluation, including aliases used by later steps.
+export function visibleResults(results: Result[], step: number, finished: boolean) {
+  const seen = new Set<string>();
+  const visible: Result[] = [];
+  const ordered = finished ? results : [...results.filter(r => r.step === step), ...results.filter(r => r.step < step)];
+  for (const result of ordered) {
+    if (result.formula) {
+      if (seen.has(result.formula)) continue;
+      seen.add(result.formula);
+    }
+    visible.push(result);
+  }
+  return visible;
 }

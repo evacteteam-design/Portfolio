@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { prototypeResults } from "./prototype-calculations";
+import { prototypeResults, visibleResults } from "./prototype-calculations";
 import { isCalculation, type Calculation, type WireframeScreen } from "@/types/ux-architect";
 import { normalizeUXArchitecture } from "./ux-architect";
 import { bookingPlan } from "./sample-workflows";
@@ -52,4 +52,28 @@ test("old exports use the named baseline, ignoring example numbers, IDs and vers
   screens[0].blocks[2] = { type: "hero", label: "Difference", annotation: "Show physical count minus recorded stock. For example, 10 minus 12 is -2." };
   assert.equal(prototypeResults(screens, { "0/0": "9", "0/1": "0" })[0].value, "-3 units");
   assert.equal(prototypeResults(screens, { "0/0": "9", "0/1": "1" })[0].value, "1 unit");
+});
+
+test("review prefers the current formula and confirmation lists it only once", () => {
+  const screens = example("subtract");
+  const hero = screens[0].blocks[2];
+  screens.push({ ...screens[0], screenName: "Review", blocks: [
+    { ...hero, label: "Review difference" },
+    { ...hero, label: "Same difference again" },
+    { ...hero, label: "Adjusted", calculation: { operation: "add", left: "Review difference", right: "Second", unit: "" } },
+  ] });
+  const results = prototypeResults(screens, { "0/0": "9", "0/1": "12" });
+  assert.deepEqual(visibleResults(results, 0, false).map(r => r.value), ["-3"]);
+  assert.deepEqual(visibleResults(results, 1, false).map(r => [r.label, r.value]), [["Review difference", "-3"], ["Adjusted", "9"]]);
+  assert.deepEqual(visibleResults(results, 1, true).map(r => r.value), ["-3", "9"]);
+});
+
+test("equal outcomes from different operations, sources, or units remain separate", () => {
+  const screens = example("subtract");
+  const hero = screens[0].blocks[2];
+  for (const change of [{ unit: "USD" }, { left: "Second", right: "First" }, { operation: "add" as const }]) {
+    screens[0].blocks.push({ ...hero, calculation: { ...hero.calculation!, ...change } });
+  }
+  const results = prototypeResults(screens, { "0/0": "0", "0/1": "0" });
+  assert.equal(visibleResults(results, 0, true).length, 4);
 });
