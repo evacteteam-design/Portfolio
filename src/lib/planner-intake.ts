@@ -126,17 +126,18 @@ const vagueQuestion = note("question", "Start with what happened",
 export type IntakeResult = { direction: Direction; reply?: PlannerReply };
 
 // Route explicit deliverables here. Ambiguous requests stay open to the model.
-const diagram = /\b(?:architecture|system design|system diagram|diagram (?:of|showing|for) (?:the |our |its )?(?:services|systems?|components|infrastructure|back[ -]?end|apis?|network)|(?:entity relationship|sequence|infrastructure|deployment|service|integration|component|workflow|data[ -]?flow|process flow|backend|api|network) diagrams?|data flow|erd|how (?:the |these |our )?(?:systems|services|components|tools) (?:connect|communicate|work together))\b/;
+const diagramName = /\b(?:system|system design|system architecture|architecture|technical|entity relationship|sequence|infrastructure|deployment|service|integration|component|workflow|data[ -]?flow|process flow|backend|api|network) diagrams?\b/;
+const diagram = /\b(?:architecture|system design|system diagram|diagram (?:of|showing|for) (?:the |our |its )?(?:services|systems?|components|infrastructure|back[ -]?end|apis?|network)|data flow|erd|how (?:the |these |our )?(?:systems|services|components|tools) (?:connect|communicate|work together))\b/;
 const designVerb = /\b(?:sketch|diagram|design|map|connect|architect|show|draw|propose|build|visuali[sz]e|model|integrate|structure|lay out)\b/;
 const systemRequest = /\b(?:design|architect|diagram|build|propose|map|draw|show|sketch) (?:me |us |a |an |the |our |better |new |scalable |reliable )*(?:system|pipeline|architecture|integration|backend)\b/;
 const inventory = /\b(?:i have|i've got|we have|we use|we've got|i use|our stack|available tools|resources|stack includes)\b/;
 const goal = /\b(?:for|into|so (?:we|i|that)|to (?!build|design|improve)|need to|goal|want to|must|reduce|automate|summari[sz]\w*|transcrib\w*|transcription|search|classify|publish|route|sync|process \w+|extract|scale)\b/;
 const visual = /\b(?:prototypes?|wireframes?|screens?|ui|ux design|user interface|front[ -]?end|dashboard|admin panel|mobile app|web app|portal|mockups?)\b/;
-const excludeDiagram = /\b(?:skip|without|no|don't (?:need|want|include|show)|do not (?:need|want|include|show)) (?:a |an |any |the )?(?:diagram|architecture|system design)|\b(?:ui|prototype|screens?) only\b/;
+const excludeDiagram = new RegExp(String.raw`\b(?:skip|without|no|omit|exclude|don't (?:need|want|include|show|draw|generate)|do not (?:need|want|include|show|draw|generate)) (?:a |an |any |the )?(?:${diagramName.source}|diagrams?|architecture|system design|backend architecture|data flow|erd)\b|\b(?:ui|prototype|screens?|wireframes?) only\b`);
 const excludeScreens = /\b(?:no|without|skip|don't (?:want|need|include|show)|do not (?:want|need|include|show)) (?:a |any |the |new )*(?:prototype|mockup|dashboard|ui|screen|front[ -]?end|wireframe)|\b(?:diagram|architecture|backend|system design) only\b/;
 
 function requestedView(text: string): Direction | undefined {
-  const wantsSystem = diagram.test(text) || systemRequest.test(text) || (designVerb.test(text) &&
+  const wantsSystem = diagramName.test(text) || diagram.test(text) || systemRequest.test(text) || (designVerb.test(text) &&
     /\b(?:backend|back-end|data pipeline|microservices|integration between|api layer|event pipeline|event-driven system|service topology)\b/.test(text));
   const wantsScreen = visual.test(text) && !excludeScreens.test(text);
   if (excludeDiagram.test(text)) return wantsScreen ? "prototype" : undefined;

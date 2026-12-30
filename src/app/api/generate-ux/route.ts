@@ -1,4 +1,4 @@
-import { assessIntake, isDirection, isFollowUp } from "@/lib/planner-intake";
+import { type Direction, assessIntake, isDirection, isFollowUp } from "@/lib/planner-intake";
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -29,7 +29,13 @@ export const maxDuration = 180;
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
 const DEFAULT_OPENAI_MODEL = "gpt-6.1-terra";
-const MAX_OUTPUT_TOKENS = 10_000;
+// Includes reasoning as well as visible JSON. Auto must fit the largest allowed branch.
+const outputBudget: Record<Direction, number> = {
+  answer: 3_000, technical: 5_000, process: 8_000,
+  prototype: 16_000, improve: 16_000, new: 16_000,
+  architecture: 16_000, combined: 20_000, auto: 20_000,
+};
+const MIN_RECOVERY_MS = 45_000;
 const PROVIDER_TIMEOUT_MS = 150_000;
 const TURNSTILE_TIMEOUT_MS = 5_000;
 // Billing problems also return 429, but retrying won't help until credits or limits change.
@@ -370,34 +376,46 @@ export async function POST(request: NextRequest) {
   const prompt = buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp);
   const input = buildUXUserPrompt(body.idea.trim(), context, materials, followUp);
   const identifier = safetyIdentifier(clientAddress, apiKey);
-  const schema = plannerResponseSchema(direction, !!followUp);
-
-  // Both attempts share one visitor action, cancellation signal and time budget.
-  // Never send the rejected output back as instructions or log its contents.
-  let instructions = prompt;
-  for (let attempt = 1; attempt <= 2; attempt++) {
-    const response = await generate(instructions);
+  // One visitor action, one deadline, at most two budgeted provider requests.
+  // Never concatenate partial JSON or replay untrusted output as instructions.
+  let recovery = "";
+  for (let attempt = 1; ; attempt++) {
+    if (request.signal.aborted) return new NextResponse(null, { status: 499 });
+    if (deadline.aborted) return NextResponse.json({ error: "Generation took too long." }, { status: 504 });
+    const response = await generate(attempt, prompt + recovery);
     if (response instanceof NextResponse) return response;
-    const { raw, requestId } = response;
+    const { requestId, truncated } = response;
     let issue = "reply";
-    const result = readPlannerResponse(raw, direction, !!followUp, path => { issue = path; });
-    if (result) return NextResponse.json(result);
-    console.warn("Planner response failed validation", {
-      model, requestId, attempt, issue,
-      shape: describeBriefShape(isRecord(raw) ? raw.reply : raw),
+    if (!truncated) {
+      const result = readPlannerResponse(response.raw, direction, !!followUp, path => { issue = path; });
+      if (result) return NextResponse.json(result);
+    }
+    console.warn("Planner generation needs recovery", {
+      model, direction, requestId, attempt, elapsedMs: PROVIDER_TIMEOUT_MS - (expires - Date.now()),
+      ...response.usage,
+      ...(truncated ? { issue: "max_output_tokens" } : {
+        issue, shape: describeBriefShape(isRecord(response.raw) ? response.raw.reply : response.raw),
+      }),
     });
     if (request.signal.aborted) return new NextResponse(null, { status: 499 });
-    if (attempt === 2 || expires - Date.now() < 40_000) break;
-    if (!(await checkLimit(consumeDailyBudget))?.allowed) break;
-    instructions = prompt + "\nRegenerate the requested answer. The previous response failed validation at " + issue
-      + ". Fill required fields, use distinct list entries, and check all names and lengths. For calculations use exact labels of earlier numeric inputs, selections with amounts, or calculated results. Keep the requested format.";
+    if (attempt === 2 || expires - Date.now() < MIN_RECOVERY_MS || !(await checkLimit(consumeDailyBudget))?.allowed) {
+      return NextResponse.json(
+        { error: truncated ? "The brief was cut off before it finished. Please try again."
+          : "The AI service returned an incomplete brief. Please try again." },
+        { status: 502, headers: { "X-Planner-Error": truncated ? "output_limit" : "invalid_plan" } },
+      );
+    }
+    recovery = "\n" + (truncated ? "The previous output reached its token limit."
+      : "The previous response failed validation at " + issue + ".")
+      + " Start fresh. Preserve the requested format, functional requirements, named resources and numbers. "
+      + "Use one short sentence per field. Choose the smallest allowed lists and only essential examples. "
+      + "Fill required fields, use distinct names and check all references. For calculations use exact labels of earlier numeric inputs, selections with amounts, or calculated results.";
   }
-  return NextResponse.json(
-    { error: "The AI service returned an incomplete brief. Please try again." },
-    { status: 502, headers: { "X-Planner-Error": "invalid_plan" } },
-  );
 
-  async function generate(instructions: string) {
+  async function generate(attempt: number, instructions: string) {
+    const retry = attempt === 2;
+    const schema = plannerResponseSchema(direction, !!followUp, retry);
+    const limit = outputBudget[direction] + (retry ? 2_000 : 0);
     let providerResponse: Response;
     let providerPayload: unknown;
     try {
@@ -411,8 +429,8 @@ export async function POST(request: NextRequest) {
           model,
           instructions,
           input,
-          max_output_tokens: MAX_OUTPUT_TOKENS,
-          reasoning: { effort: "medium" },
+          max_output_tokens: limit,
+          reasoning: { effort: retry && model === DEFAULT_OPENAI_MODEL ? "none" : "low" },
           // Each brief is returned once and never retrieved later, so don't keep it as application state.
           store: false,
           safety_identifier: identifier,
@@ -517,12 +535,15 @@ export async function POST(request: NextRequest) {
         { status: 422 },
       );
     }
+    const tokens = isRecord(providerPayload.usage) ? providerPayload.usage : {};
+    const details = isRecord(tokens.output_tokens_details) ? tokens.output_tokens_details : {};
+    const usage = {
+      limit,
+      outputTokens: typeof tokens.output_tokens === "number" ? tokens.output_tokens : undefined,
+      reasoningTokens: typeof details.reasoning_tokens === "number" ? details.reasoning_tokens : undefined,
+    };
     if (incompleteReason === "max_output_tokens") {
-      console.error("UX Architect: OpenAI reached the output token limit.", { model, requestId });
-      return NextResponse.json(
-        { error: "The brief was cut off before it finished. Please try again." },
-        { status: 502 },
-      );
+      return { truncated: true as const, requestId, usage };
     }
     if (status !== "completed") {
       console.error("UX Architect: OpenAI response didn't complete.", {
@@ -536,6 +557,6 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    return { raw: parseJson(output.text), requestId };
+    return { truncated: false as const, raw: parseJson(output.text), requestId, usage };
   }
 }

@@ -84,7 +84,7 @@ function request({
 }
 
 // Simulate Turnstile, the Redis counter and a successful OpenAI response.
-function mockUpstashAndOpenAI(options: { upstashStatus?: number } = {}) {
+function mockUpstashAndOpenAI(options: { upstashStatus?: number; truncate?: boolean } = {}) {
   const counters = new Map<string, number>();
   const calls: string[] = [];
   let model: string | undefined;
@@ -109,7 +109,7 @@ function mockUpstashAndOpenAI(options: { upstashStatus?: number } = {}) {
     }
     generations += 1;
     model = JSON.parse(String(init?.body)).model;
-    return Response.json(completedOutput(brief()));
+    return Response.json(options.truncate ? cutOff : completedOutput(brief()));
   });
   return { calls, counters, model: () => model, generations: () => generations };
 }
@@ -217,9 +217,9 @@ test("uses the documented OpenAI model and renders Responses API output as a val
   assert.equal(typeof options?.body, "string");
   const body = JSON.parse(String(options?.body));
   assert.equal(body.model, "gpt-6.1-terra");
-  assert.equal(body.max_output_tokens, 10_000);
+  assert.equal(body.max_output_tokens, 20_000);
   assert.equal(body.store, false);
-  assert.deepEqual(body.reasoning, { effort: "medium" });
+  assert.deepEqual(body.reasoning, { effort: "low" });
   assert.match(body.input, /gardening tools/);
   assert.match(body.instructions, /Mobile app/);
   assert.deepEqual(body.text.format, {
@@ -381,7 +381,7 @@ test("rejects refused, truncated, and invalid OpenAI responses", async () => {
     );
     const response = await POST(request());
     assert.equal(response.status, scenario.status);
-    assert.equal(provider.mock.callCount(), scenario.payload.status === "completed" && scenario.status === 502 ? 2 : 1);
+    assert.equal(provider.mock.callCount(), scenario.status === 502 ? 2 : 1);
     const payload = await response.json();
     assert.match(payload.error, scenario.message);
     assert.equal(payload.result, undefined);
@@ -1051,4 +1051,75 @@ test("stops after one recovery and identifies a validation failure without retur
   assert.equal(response.headers.get("X-Planner-Error"), "invalid_plan");
   assert.equal(provider.mock.callCount(), 2);
   assert.equal((await response.json()).result, undefined);
+});
+
+const cutOff = {
+  ...completedOutput({ reply: { kind: "answer", title: "Partial output must stay private", answer: "Unfinished", points: [], next: "Stop" } }),
+  status: "incomplete", incomplete_details: { reason: "max_output_tokens" },
+  usage: { output_tokens: 10000, output_tokens_details: { reasoning_tokens: 9000 } },
+};
+
+test("recovers from token exhaustion across response types without replaying partial answers", async () => {
+  const system: Record<string, unknown> = { ...systemExamples[0].plan, kind: "architecture" };
+  for (const key of ["platform", "wireframes", "personas", "journey"]) delete system[key];
+  const answer = { kind: "answer", title: "Measure demand", answer: "Compare similar weeks.", points: [], next: "Check for missing data." };
+  const technical = { ...answer, kind: "technical", points: brief().quickAnswer.steps };
+  const cases = [
+    ["answer", "Why did our sales fall?", { reply: answer }, 3000],
+    ["technical", "Webhook retries duplicate an order. No UI.", { reply: technical }, 5000],
+    ["process", "Improve our shift handover with existing tools.", receiptTrial, 8000],
+    ["architecture", recordingProblem, { reply: system }, 16000],
+    ["combined", "Design a refund tracking prototype and its backend architecture.", { reply: { ...systemExamples[1].plan, kind: "combined" } }, 20000],
+    ["prototype", "Build a prototype for neighbors to borrow gardening tools. No diagram.", brief(), 16000],
+  ] as const;
+  for (const [direction, idea, valid, budget] of cases) {
+    const calls: RequestInit[] = [];
+    const provider = mock.method(globalThis, "fetch", async (_url: string, init: RequestInit) => {
+      calls.push(init);
+      return Response.json(calls.length === 1 ? cutOff : completedOutput(valid));
+    });
+    const response = await POST(request({ fields: { idea, direction } }));
+    assert.equal(response.status, 200, direction);
+    const data = await response.json();
+    assert.ok(data.result || data.reply?.kind === direction);
+    assert.equal(calls.length, 2);
+    const [first, retry] = calls.map(call => JSON.parse(String(call.body)));
+    assert.equal(first.max_output_tokens, budget, direction);
+    assert.equal(retry.max_output_tokens, budget + 2000);
+    assert.equal(retry.reasoning.effort, "none");
+    assert.equal(retry.input, first.input);
+    assert.doesNotMatch(JSON.stringify(retry), /Partial output must stay private/);
+    assert.deepEqual(retry.text.format.schema, plannerResponseSchema(direction, false, true));
+    assert.equal(retry.store, false);
+    if (direction === "prototype") {
+      assert.equal(retry.text.format.schema.$defs.personas.maxItems, 1);
+      assert.deepEqual(first.text.format.schema.$defs.blocks, retry.text.format.schema.$defs.blocks);
+      assert.doesNotMatch(first.instructions, /system.links/);
+    }
+    provider.mock.restore();
+  }
+});
+
+test("does not spend a second generation if the first hits the daily ceiling", async () => {
+  process.env.UPSTASH_REDIS_REST_URL = upstashUrl;
+  process.env.UPSTASH_REDIS_REST_TOKEN = "test-only";
+  process.env.UX_ARCHITECT_DAILY_LIMIT = "1";
+  const services = mockUpstashAndOpenAI({ truncate: true });
+  const response = await POST(request());
+  assert.equal(response.headers.get("X-Planner-Error"), "output_limit");
+  assert.equal(services.generations(), 1);
+  assert.equal(services.counters.get("ux-architect:daily-budget"), 2);
+});
+
+test("skips recovery late in the shared deadline and never exposes truncated data", async () => {
+  const clock = mock.method(Date, "now", () => 1900000000000);
+  const provider = mock.method(globalThis, "fetch", async () => {
+    clock.mock.mockImplementation(() => 1900000110000);
+    return Response.json(cutOff);
+  });
+  const response = await POST(request());
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get("X-Planner-Error"), "output_limit");
+  assert.doesNotMatch(await response.text(), /Partial output/);
+  assert.equal(provider.mock.callCount(), 1);
 });
