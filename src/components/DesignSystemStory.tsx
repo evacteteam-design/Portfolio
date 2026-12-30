@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Check, ChevronDown, Laptop, RotateCcw } from "lucide-react";
-import { Button } from "@akhil-vanga/design-system";
+import { Button, LineChart, SegmentedControl } from "@akhil-vanga/design-system";
 import { checkStep, fieldKey, selectedItem, updateAnswer, type Answers } from "@/lib/prototype";
 import { laptopPlan } from "@/lib/sample-workflows";
 import { PrototypeSelection } from "./PrototypeSelection";
@@ -68,18 +68,46 @@ function ApprovalDemo() {
   );
 }
 
+export const weeklyTasks = [
+  { label: "Monday", value: 3 }, { label: "Tuesday", value: 5 },
+  { label: "Wednesday", value: 4 }, { label: "Thursday", value: 8 }, { label: "Friday", value: 6 },
+];
+
+function ChartStory() {
+  const [day, setDay] = useState(0);
+  const [version, setVersion] = useState("After");
+  return (
+    <section className={css.chartStory} aria-labelledby="chart-story-title">
+      <h3 id="chart-story-title">Tapping the edges of a chart</h3>
+      <p>Planner’s phone preview exposed a problem with narrow charts. Compare the circles around Monday and Friday. They show where you can tap.</p>
+      <div className={css.comparison} data-before={version === "Before"}>
+        <SegmentedControl label="Compare chart tap areas" options={["Before", "After"]} value={version} onChange={setVersion} />
+        <p role="status">
+          {version === "Before"
+            ? "Part of each tap area fell outside the chart."
+            : "I moved the tap areas inward and kept each dot on its date."}
+        </p>
+        <LineChart title="Tasks completed" data={weeklyTasks} selectedIndex={day} onSelect={setDay} />
+        <p role="status">{weeklyTasks[day].label} · {weeklyTasks[day].value} tasks completed</p>
+      </div>
+      <a href="#line-chart" data-native-scroll="">See the chart in the catalog <ArrowDown size={17} aria-hidden="true" /></a>
+    </section>
+  );
+}
+
 function Decisions() {
   return (
     <div className={css.decisions}>
       <details open>
-        <summary>How three components work together <ChevronDown aria-hidden="true" /></summary>
+        <summary>Why changing the laptop clears approval <ChevronDown aria-hidden="true" /></summary>
         <p>
-          In the laptop form, you choose a model from a <a href="#select">dropdown</a> and
-          select a <a href="#checkbox">checkbox</a> to enable the <a href="#button">approval button</a>.
+          A manager approves a 14-inch laptop. Someone switches to the 16-inch model.
+          If the box stays checked, IT could order a laptop the manager never approved.
         </p>
         <p>
-          What if you change the model? Your approval was for the first laptop, so the form
-          clears the checkbox. Keeping that rule in the form lets me reuse the checkbox anywhere.
+          I made the form clear the <a href="#checkbox">checkbox</a> when the model changes in
+          the <a href="#select">dropdown</a>. The <a href="#button">button</a> stays disabled until the
+          manager confirms the new choice. Other forms can reuse all three controls without inheriting that rule.
         </p>
         <Link className={css.tableLink} href="/planner#laptop-prototype">See these components in Planner <ArrowUpRight aria-hidden="true" size={17} /></Link>
       </details>
@@ -159,16 +187,11 @@ export function DesignSystemStory({ count }: { count: number }) {
       <section id="case-study" aria-labelledby="story-title" tabIndex={-1} className={css.story}>
         <div className={css.wrap}>
           <div className={css.lead}>
-            <h2 id="story-title" className="home-title">Designing for <em>reuse.</em></h2>
+            <h2 id="story-title" className="home-title">What belongs in the <em>library?</em></h2>
             <p>
-              I defined colors, type sizes and corner radii as shared design tokens. A team can
-              change the look of every form in one place without changing how the controls work.
+              I fix shared problems in the library so every app gets the change. Rules specific to one task stay in the app.
             </p>
-            <p>
-              I also made the behavior reusable. Whether you’re saving a draft or sending an
-              invitation, the same button shows a spinner and blocks a second click while you wait.
-            </p>
-            <a data-native-scroll="" href="#button">Try the button states <ArrowDown aria-hidden="true" size={17} /></a>
+            <ChartStory />
           </div>
           <Decisions />
         </div>

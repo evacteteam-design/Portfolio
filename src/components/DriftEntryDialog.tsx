@@ -8,7 +8,7 @@ import styles from "./drift-entry.module.css";
 type Props = {
   open: boolean;
   onClose: () => void;
-  onEnter: () => void;
+  onEnter: (route: '/drift' | '/drift#decisions') => void;
 };
 
 export function DriftEntryDialog({ open, onClose, onEnter }: Props) {
@@ -20,13 +20,13 @@ export function DriftEntryDialog({ open, onClose, onEnter }: Props) {
     }
   }}>
     <Modal open={open} onClose={onClose} title="Drift" actions={<>
-      <Button type="button" variant="secondary" onClick={onClose}>Stay here</Button>
-      <Button type="button" onClick={onEnter}>Explore Drift <ArrowRight size={16} aria-hidden="true" /></Button>
+      <Button type="button" variant="secondary" onClick={() => onEnter("/drift")}>Start at sea</Button>
+      <Button type="button" onClick={() => onEnter("/drift#decisions")}>Try the decisions <ArrowRight size={16} aria-hidden="true" /></Button>
     </>}>
       {open && <div aria-hidden="true" className={styles.preview} style={{ backgroundImage: `url("${ARRIVAL_ART.haven}")` }} />}
       <div className={styles.copy}>
         <p>How would you help a pilot compare two trips? Try two design decisions from my work, see why I chose each layout, then explore the island at your own pace.</p>
-        <p className={styles.note}>The sail takes about 34 seconds. You can skip straight to the island.</p>
+        <p className={styles.note}>Start with the first decision or take a 34-second sail to the island.</p>
       </div>
     </Modal>
   </div>;

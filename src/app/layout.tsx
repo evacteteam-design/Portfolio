@@ -3,7 +3,6 @@ import { Baloo_2, Poppins } from "next/font/google";
 import "./globals.css";
 import "@akhil-vanga/design-system/styles.css";
 import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "@/lib/seo";
 
@@ -58,7 +57,6 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      data-scroll-behavior="smooth"
       className={`${baloo2.variable} ${poppins.variable}`}
     >
       <head>
@@ -79,7 +77,6 @@ export default function RootLayout({
           </a>
           <Navbar />
           <main id="main-content" tabIndex={-1}>{children}</main>
-          <Footer />
         </SmoothScroll>
       </body>
     </html>

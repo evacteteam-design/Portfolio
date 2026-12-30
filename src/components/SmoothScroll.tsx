@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { Footer } from "./Footer";
 import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -8,6 +9,15 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const reduceMotion = usePrefersReducedMotion();
+  const scroller = useRef<Lenis | null>(null);
+  const island = pathname === "/drift" || pathname.startsWith("/drift/");
+
+  function backToTop() {
+    // Preserve deep links like Planner samples and restart keyboard navigation at the top.
+    document.getElementById("main-content")?.focus({ preventScroll: true });
+    if (scroller.current) scroller.current.scrollTo(0, { duration: .7 });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   // Reset scroll before the browser paints the new page.
   useLayoutEffect(() => {
@@ -20,12 +30,13 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     // The island page uses the wheel to zoom, so it opts out of smooth page scrolling.
-    if (reduceMotion || pathname === "/drift" || pathname.startsWith("/drift/")) return;
+    if (reduceMotion || island) return;
     const lenis = new Lenis({
       duration: 1.2,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       touchMultiplier: 2,
     });
+    scroller.current = lenis;
 
     // Force Lenis to start at 0 in case it read a stale scroll position
     if (!window.location.hash) lenis.scrollTo(0, { immediate: true });
@@ -86,10 +97,11 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       if (hashFrameId !== undefined) cancelAnimationFrame(hashFrameId);
       document.removeEventListener("click", handleAnchorClick);
       window.removeEventListener("hashchange", scrollToHash);
+      scroller.current = null;
       lenis.destroy();
     };
-  }, [pathname, reduceMotion]);
+  }, [pathname, reduceMotion, island]);
 
-  return <>{children}</>;
+  return <>{children}{!island && <Footer onBackToTop={backToTop} />}</>;
 }
 

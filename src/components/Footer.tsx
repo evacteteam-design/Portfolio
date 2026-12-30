@@ -1,22 +1,35 @@
-'use client';
-import { usePathname } from "next/navigation";
+"use client";
+import { useEffect, useState } from "react";
+import { ArrowUp } from "lucide-react";
 
-export function Footer() {
-  const pathname = usePathname();
-  if (pathname === "/drift" || pathname.startsWith("/drift/")) return null;
+export function Footer({ onBackToTop }: { onBackToTop: () => void }) {
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const update = () => setFloating(window.scrollY >= window.innerHeight);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
 
   return (
-    <footer className="site-footer border-t border-[var(--border)] px-4 py-6 sm:px-6 sm:py-8 md:px-14">
+    <footer className="site-footer relative border-t border-[var(--border)] px-4 py-6 sm:px-6 sm:py-8 md:px-14">
       <div className="mx-auto max-w-[var(--max-w)]">
-        <div className="flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+        <div className="flex flex-col justify-between gap-1 sm:flex-row sm:items-center sm:gap-3">
           <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink3)]">
-            © Copyright {new Date().getFullYear()}. All Rights Reserved by Akhil
+            © {new Date().getFullYear()} All rights reserved.
           </p>
           <p className="text-[length:var(--type-size-body-sm)] text-[var(--ink3)]">
-            Created by <span className="font-medium text-[var(--ink2)]">Akhil Vanga</span>
+            Designed and built by Akhil Vanga
           </p>
         </div>
       </div>
+      <button type="button" className="back-to-top" data-floating={floating} aria-label="Back to top" title="Back to top" onClick={onBackToTop}>
+        <ArrowUp size={22} aria-hidden="true" />
+      </button>
     </footer>
   );
 }

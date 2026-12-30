@@ -15,24 +15,24 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 const capabilities = [
   {
-    title: "Research and testing",
-    summary: "I ask people to walk me through the last time they did the job.",
-    detail: "I’m curious about the spreadsheet they keep open or the number they write down before switching screens. When I test a prototype, I give them that same task and watch for the workaround.",
+    title: "Finding out where people get stuck",
+    summary: "I ask people to walk me through a recent task, using their own tools.",
+    detail: "If they keep a spreadsheet open beside the app, I ask what they look up and why. Later, I give them the same task in a prototype and watch for the moment they reach for that spreadsheet.",
   },
   {
-    title: "Setting priorities",
-    summary: "When we need to cut scope, I ask what people would have to do by hand.",
-    detail: "I walk through the shorter version with the team. If it leaves someone copying figures into a spreadsheet every day, I’ll make the case for keeping that step and finding a different cut.",
+    title: "Deciding what ships first",
+    summary: "When we cut scope, I ask who takes on the extra work.",
+    detail: "A step that takes a minute might be fine once a month. If someone repeats it on every order, I’ll walk the product manager through a busy day and make the case for fixing it sooner.",
   },
   {
-    title: "Designing with AI",
-    summary: "I start by asking what a wrong answer would cost the person using it.",
-    detail: "That changes how much the software should do on its own. When someone needs to check a suggestion, I want them to see where it came from, correct it and carry on with their work.",
+    title: "Giving people a way to check AI",
+    summary: "I work with engineers to understand where a suggestion can go wrong.",
+    detail: "I ask what the model actually checked and what it had to assume. That tells me which evidence to put beside the suggestion and when to ask someone to review it before moving on.",
   },
   {
-    title: "Working with engineers",
-    summary: "When a design is hard to explain in a mockup, I build a small working version.",
-    detail: "If you edit a row in a long table and press Escape, where should the keyboard focus go? I like to try those interactions with an engineer while we can still change the design.",
+    title: "Testing the working product",
+    summary: "I prototype tricky interactions in code and check them again before release.",
+    detail: "If I cancel an edit halfway down a long table, can I pick up where I left off? I try it with the keyboard, check which row has focus and work through any surprises with the engineer.",
   },
 ];
 
@@ -287,12 +287,12 @@ export default function HomePage() {
 
       <section id="work" tabIndex={-1} aria-labelledby="selected-work" className="home-section-light home-section-work px-4 sm:px-6 md:px-14">
         <div className="mx-auto max-w-[100rem]">
-          <h2 id="selected-work" className="home-title text-[var(--black)] mb-8 md:mb-11">
+          <h2 id="selected-work" className="home-title text-[var(--black)] mb-6 md:mb-7">
             Selected <em className="italic text-[var(--accent)]">work.</em>
           </h2>
           <div className="work-list">
-            {featuredProjects.map((project, i) => (
-              <ProjectCard key={project.slug} project={project} index={i} />
+            {featuredProjects.map((project) => (
+              <ProjectCard key={project.slug} project={project} />
             ))}
           </div>
         </div>
@@ -303,17 +303,17 @@ export default function HomePage() {
           <Reveal>
             <div className="max-w-3xl">
               <h2 id="approach-title" className="mb-6 home-title text-[var(--black)]">
-                How I <em className="italic text-[var(--accent)]">work.</em>
+                How I work.
               </h2>
               <p className="home-copy max-w-[54ch] text-[var(--ink)]">
                 A detail that looks like clutter to one person can be the first
-                thing someone else checks. I spend time with both before I decide
-                what to simplify.
+                thing someone else checks. I sit down with both to understand
+                what they need before they can make a decision.
               </p>
               <p className="home-copy mt-5 max-w-[54ch] text-[var(--ink2)]">
-                I work with product managers and engineers from the first interviews
-                through release. Before we ship, I try the task again in the working
-                product, using the same examples people showed me.
+                When the team is split on what to build, I bring a real task
+                into the discussion. I’ll prototype the part we disagree on
+                so we can try both options before we commit.
               </p>
             </div>
           </Reveal>
@@ -332,7 +332,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-[100rem]">
           <Reveal>
             <h2 id="projects-title" className="home-title text-[var(--black)]">
-              Independent <em className="text-[var(--accent)]">projects.</em>
+              Independent projects.
             </h2>
           </Reveal>
 
@@ -340,19 +340,14 @@ export default function HomePage() {
             <Reveal className={product.copy}>
               <h3 className="home-heading">Product Planner</h3>
               <p className="home-copy">
-                I built Planner to help product owners and teams decide what to try first.
-                Bring a customer complaint, a slow handoff or a feature request that’s
-                still a little vague.
+                I built Planner to help product owners and teams decide whether a problem needs a new feature. Bring a question, paste customer feedback or attach your notes.
               </p>
               <p className="home-copy">
-                Talk it through, paste your notes or attach a document. Planner can
-                help you test a process change, work through a technical issue or
-                try an interactive prototype. You can edit the plan and share it
-                with your team.
+                Would you build a refund tracker if the bank couldn’t send updates? Switch bank updates off in the sample to see why Planner recommends changing the return email first.
               </p>
               <div className={product.links}>
+                <Link href="/planner#sample-brief">Try the refund example <ArrowUpRight /></Link>
                 <Link href="/planner">Open Planner <ArrowUpRight /></Link>
-                <Link href="/planner#sample-brief">Try a sample plan <ArrowUpRight /></Link>
               </div>
             </Reveal>
             <Reveal delay={1} className={product.example}>
@@ -405,11 +400,6 @@ export default function HomePage() {
                 you see what someone is trying to do and choose between two designs.
                 Then I show you what I chose and why.
               </p>
-              <p className="home-copy">
-                Try it with a teammate. Pick independently, then compare what each
-                of you noticed. If you disagree, what would you watch for in a
-                usability test to settle the question?
-              </p>
               <div className={product.links}>
                 <Link href="/drift#decisions" prefetch={false}>Try the decisions <ArrowUpRight /></Link>
                 <Link href="/drift" prefetch={false}>Start at sea <ArrowUpRight /></Link>
@@ -431,15 +421,13 @@ export default function HomePage() {
               </h2>
               <div className="home-copy max-w-[60ch] space-y-5 text-[var(--ink)]">
                 <p>
-                  I live in Sacramento, California. I’ve designed tools for United Airlines,
-                  Quest Diagnostics and the Australian government. On several teams I was
-                  the only designer, working directly with the people using the software
-                  and the engineers building it.
+                  I’m based in Sacramento, California. I’ve spent more than 12 years designing software, including tools for United Airlines, Quest Diagnostics and the Australian government. On several teams I was the only designer.
                 </p>
                 <p>
-                  I have a master’s in computer science, and I still like to write code.
-                  It’s how I try out an interaction I can’t quite picture yet.
-                  It’s also how I ended up building a game for my portfolio.
+                  At United, I worked with pilots, product owners and engineers to improve trip bidding. For Borouge, I designed the invoice review process and built the front end myself.
+                </p>
+                <p>
+                  I have a master’s in computer science. When a design depends on how something behaves, I like to build it and try it with real examples.
                 </p>
                 <p>
                   I’m looking for a senior product design role where I can stay

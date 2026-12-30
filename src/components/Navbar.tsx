@@ -7,13 +7,6 @@ import type { MouseEvent } from "react";
 import { setMusic } from "@/lib/island/game/audio";
 import { DriftEntryDialog } from "./DriftEntryDialog";
 
-function navLabel(label: string, href: string) {
-  if (href !== "/drift") return label;
-  return <><span className="sr-only">{label}</span><span className="drift-word" aria-hidden="true">
-    {Array.from(label, (letter, index) => <span key={index} style={{ animationDelay: `${index * 85}ms` }}>{letter}</span>)}
-  </span></>;
-}
-
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -53,9 +46,6 @@ export function Navbar() {
   }, [menuOpen]);
 
   const showLight = !scrolled;
-  const driftGlow = showLight
-    ? "whitespace-nowrap text-white [text-shadow:0_0_5px_var(--color-drift-nav-glow-inner),0_0_14px_var(--color-drift-nav-glow-outer)]"
-    : "whitespace-nowrap text-[var(--color-drift-nav-ink)] [text-shadow:0_0_8px_var(--color-drift-nav-glow-light)]";
   const links = [
     { label: "Work", href: "/#work" },
     { label: "About", href: "/#about" },
@@ -101,12 +91,12 @@ export function Navbar() {
             href={href}
             onClick={(event) => onLinkClick(event, href)}
             className={`whitespace-nowrap text-[length:var(--type-size-body-sm)] font-semibold transition-colors duration-300 ${
-              href === "/drift" ? driftGlow : showLight
+              showLight
                 ? "text-white/75 hover:text-white"
                 : "text-[var(--ink3)] hover:text-[var(--ink)]"
             }`}
           >
-            {navLabel(label, href)}
+            {label}
           </Link>
         ))}
       </div>
@@ -141,10 +131,10 @@ export function Navbar() {
             <Link
               key={label}
               href={href}
-              className={`rounded-lg px-4 py-3 text-sm font-semibold transition-colors hover:bg-white/10 ${href === "/drift" ? driftGlow : ""}`}
+              className="rounded-lg px-4 py-3 text-sm font-semibold transition-colors hover:bg-white/10"
               onClick={(event) => onLinkClick(event, href)}
             >
-              {navLabel(label, href)}
+              {label}
             </Link>
           ))}
         </div>
@@ -153,10 +143,10 @@ export function Navbar() {
       <DriftEntryDialog
         open={driftDialog}
         onClose={() => setDriftDialog(false)}
-        onEnter={() => {
+        onEnter={(route) => {
           setDriftDialog(false);
           void setMusic(true).catch(() => {});
-          router.push("/drift");
+          router.push(route);
         }}
       />
     </nav>

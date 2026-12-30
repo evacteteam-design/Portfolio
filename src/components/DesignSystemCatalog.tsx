@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { DesignSystemStory } from "./DesignSystemStory";
+import { DesignSystemStory, weeklyTasks } from "./DesignSystemStory";
 import css from "./design-system-story.module.css";
 import {
   ArrowDown,
@@ -271,6 +271,38 @@ function Showcase({
         </div>
       </CodeSample>
     </article>
+  );
+}
+
+const taskTrend = weeklyTasks.map(({ label, value }) => ({ label: label.slice(0, 3), value }));
+
+const trendCode = `"use client";
+
+import { useState } from "react";
+import { LineChart } from "@akhil-vanga/design-system";
+
+const days = [
+${taskTrend.map(({ label, value }) => `  { label: "${label}", value: ${value} },`).join("\n")}
+];
+
+export function TaskTrend() {
+  const [day, setDay] = useState(0);
+  return (
+    <>
+      <LineChart title="Tasks completed" data={days}
+        selectedIndex={day} onSelect={setDay} />
+      <p role="status">{days[day].label} · {days[day].value} tasks completed</p>
+    </>
+  );
+}`;
+
+function TaskTrend() {
+  const [day, setDay] = useState(0);
+  return (
+    <div className="w-full max-w-xl">
+      <LineChart title="Tasks completed" data={taskTrend} selectedIndex={day} onSelect={setDay} />
+      <p role="status">{taskTrend[day].label} · {taskTrend[day].value} tasks completed</p>
+    </div>
   );
 }
 
@@ -787,8 +819,8 @@ export function DesignSystemCatalog() {
                 </ActionRow>)}
               </div>
             </Showcase>}
-            {show("Line chart") && <Showcase id="line-chart" title="Line chart" tags="graph trend line time series" description="Show a trend over time. Keep the points in chronological order and let people check the exact values." code={`import { LineChart } from "@akhil-vanga/design-system";\n\n<LineChart title="Tasks completed" data={[{ label: "Mon", value: 3 }, { label: "Tue", value: 5 }, { label: "Wed", value: 4 }]} />`}>
-              <div className="w-full max-w-xl"><LineChart title="Tasks completed" data={["Mon","Tue","Wed","Thu","Fri"].map((label,i) => ({label, value:[3,5,4,8,6][i]}))} /></div>
+            {show("Line chart") && <Showcase id="line-chart" title="Line chart" tags="graph trend line time series" description="Show how a value changes over time. Select a point to check a day or open the table to compare all five." code={trendCode}>
+              <TaskTrend />
             </Showcase>}
             {show("Bar chart") && <Showcase id="bar-chart" title="Bar chart" tags="chart graph data visualization bars" description="Compare non-negative values with horizontal bars. The same data is available in a table for screen readers." code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
               <BarChart title="Research activities" data={[{ label: "Interviews", value: 12 }, { label: "Surveys", value: 8 }, { label: "Workshops", value: 4 }]} />

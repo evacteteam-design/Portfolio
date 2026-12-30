@@ -25,11 +25,17 @@
   line-height: 1.25;
   text-wrap: balance;
 }
+.samples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.25rem; margin-top: .6rem; font-size: 1rem; }
+.samples > span { color: #b9e8ff; }
+@media (max-width: 40rem) {
+  .samples { column-gap: .95rem; font-size: .95rem; }
+  .samples > span { flex-basis: 100%; }
+}
 .sampleAction {
   display: inline-flex;
   align-items: center;
   gap: .25rem;
-  min-height: 1.65rem;
+  min-height: 2.75rem;
   cursor: pointer;
   font-weight: 600;
   color: white;

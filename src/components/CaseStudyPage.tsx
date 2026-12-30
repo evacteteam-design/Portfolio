@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { caseStudies, type CaseStudy } from "@/content/caseStudies";
+import { featuredProjects } from "@/content/projects";
+import { ProjectPreview } from "./ProjectCard";
 import { Reveal } from "./Reveal";
 import { InvoiceExample, MatchExample, StudyGallery, StudyNav, StudyFigure } from "./StudyControls";
 import styles from "./case-study.module.css";
 
 export function CaseStudyPage({ study }: { study: CaseStudy }) {
+  const preview = featuredProjects.find(project => project.slug === study.slug);
   const next = caseStudies.find(item => item.slug !== study.slug);
   const isComparison = !!study.beforeAfter?.length;
   const sections = [
@@ -28,12 +31,19 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
               <p className={styles.byline}>{study.client} · <span className="whitespace-nowrap">{study.year}</span></p>
               <p className={styles.lede}>{study.lede}</p>
               <p className={styles.finding}>{study.outcome}</p>
-              <a className={styles.jump} href={study.tabs ? "#workflow" : "#research"}>
-                {study.tabs ? "See the split view" : "See what I changed"} <ArrowDown aria-hidden="true" />
+              <a className={styles.jump} href="#research">
+                {study.tabs ? "Try an invoice review" : "Why I pushed for saved searches"} <ArrowDown aria-hidden="true" />
               </a>
             </div>
             <div className="hero-anim-2">
-              <StudyFigure priority image={study.heroScreenUrl} alt={study.heroScreenCaption} zoomAt={study.heroZoomAt} />
+              {preview && <div className={styles.phonePreview}>
+                <ProjectPreview {...preview} />
+                <p>{preview.slug === "axiom-ci" ? "The CA$200 labour charge links to page 2 of the invoice." : "V5031 starts at 5 am on March 19, while another trip is still on the calendar."}</p>
+                <StudyFigure image={preview.preview.image} alt={preview.preview.description} zoomAt={preview.slug === "axiom-ci" ? study.heroZoomAt : [1420, 550]} />
+              </div>}
+              <div className={preview ? styles.desktopPreview : undefined}>
+                <StudyFigure priority image={study.heroScreenUrl} alt={study.heroScreenCaption} zoomAt={study.heroZoomAt} />
+              </div>
             </div>
           </div>
           <dl className={`${styles.facts} hero-anim-3`}>
@@ -73,13 +83,13 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
           </section>
         )}
 
-        <section id="research" className={styles.split}>
+        <section id="research" className={study.invoiceLines ? styles.review : styles.split}>
           <Reveal>
             <h2>{study.researchTitle}</h2>
             <p>{study.research}</p>
             {study.researchResponse && <p>{study.researchResponse}</p>}
           </Reveal>
-          <Reveal delay={1}>
+          <Reveal delay={study.invoiceLines ? 0 : 1}>
             {study.invoiceLines && <InvoiceExample lines={study.invoiceLines} />}
             {study.researchScreen && <StudyFigure {...study.researchScreen} />}
           </Reveal>
@@ -101,7 +111,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
                 {decision.matchPreview ? (
                   <MatchExample screen={decision} proposal={decision.matchPreview} />
                 ) : (
-                  <StudyFigure image={decision.image} alt={decision.alt} caption={decision.caption}
+                  <StudyFigure mobileDetail={decision.mobileDetail} image={decision.image} alt={decision.alt} caption={decision.caption}
                     detail={decision.detail} zoomAt={decision.zoomAt} rowExample={decision.rowExample} />
                 )}
               </Reveal>
@@ -112,7 +122,7 @@ export function CaseStudyPage({ study }: { study: CaseStudy }) {
 
       {study.beforeAfter && (
         <section id="before-after" className={`${styles.gallery} ${styles.wrap}`}>
-          <h2>How the old tools changed</h2>
+          <h2>Before and after the redesign</h2>
           <StudyGallery key={study.slug} pairs={study.beforeAfter} />
         </section>
       )}

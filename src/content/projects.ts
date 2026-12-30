@@ -18,7 +18,7 @@ export const tradeCenter: ProjectSummary = {
   year: "2023–2026",
   role: "Lead UX/UI Designer",
   heroScreenUrl: "/images/ccs-hero.png",
-  outcome: "Based on pilot feedback after launch, we estimated that finding and comparing trips took about 65% less time.",
+  outcome: "Pilots told us it was easier to pick up where they left off once they could save their search preferences.",
 };
 
 export const axiom: ProjectSummary = {
@@ -52,8 +52,8 @@ export type PreviewCrop = [left: number, top: number, width: number, height: num
 export const featuredProjects: FeaturedProject[] = [
   {
     ...tradeCenter,
-    subtitle: "Designing for a five-minute bidding window",
-    summary: "Pilots told us how much work it took to set up the same search every time. I added saved filters and kept their calendar beside the trip list so they could see what fit.",
+    subtitle: "How pilots compare trips in a five-minute bidding window",
+    summary: "The calendar shows an assignment running into March 19. Trip V5031 starts at 5 am that day. I kept both in view so pilots could spot a conflict before bidding.",
     preview: {
       image: "/images/trips tab expanded showing crew.png",
       description: "The pilot’s calendar shows a trip extending into March 19. The expanded row for V5031 shows a 5 am start that same day.",
@@ -65,13 +65,13 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     ...axiom,
-    subtitle: "Catching billing errors before they cost the company money",
-    summary: "I designed and built the front end for a tool that checks supplier bills against contracts. Reviewers can see what the AI flagged alongside the original document.",
+    subtitle: "How reviewers trace a flagged charge back to the invoice",
+    summary: "Reviewers used to search through PDFs by hand. I designed and built a split view that opens the right page beside the charge they’re checking.",
     preview: {
       image: axiom.heroScreenUrl,
       description: "The original invoice and its line items. Axiom flags the CA$200 labour charge for a rate check.",
       context: [1256, 448, 493, 226],
-      // Item name, billed amount and review status from the same three rows.
+      // Item name, billed amount and review status from the same rows.
       wide: [[57, 468, 205, 147], [335, 468, 128, 147], [701, 468, 178, 147]],
       compact: [[83, 537, 85, 78], [332, 537, 85, 78], [704, 537, 171, 78]],
     },

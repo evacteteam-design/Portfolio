@@ -9,6 +9,15 @@ import { caseStudyImageSize } from "./case-study-images";
 
 function studyScreens() {
   const screens: Pick<StudyScreen, "image" | "detail" | "zoomAt">[] = [];
+  const includeRows = (image: string, rows?: StudyScreen["mobileDetail"]) => {
+    for (const row of rows ?? []) {
+      assert.ok(row.length, image);
+      for (const detail of row) {
+        assert.equal(detail[3], row[0][3], "Adjacent crops must have matching heights in " + image);
+        screens.push({ image, detail });
+      }
+    }
+  };
   for (const { preview } of featuredProjects) {
     for (const detail of [preview.context, ...preview.wide, ...preview.compact]) {
       screens.push({ image: preview.image, detail });
@@ -16,14 +25,24 @@ function studyScreens() {
   }
   for (const study of caseStudies) {
     screens.push({ image: study.heroScreenUrl, zoomAt: study.heroZoomAt });
-    if (study.researchScreen) screens.push(study.researchScreen);
+    if (study.researchScreen) {
+      screens.push(study.researchScreen);
+      includeRows(study.researchScreen.image, study.researchScreen.mobileDetail);
+    }
     for (const decision of study.decisions) {
       screens.push(decision);
-      if (decision.rowExample) screens.push({ ...decision.rowExample.collapsed, detail: decision.detail });
+      const row = decision.rowExample;
+      if (row) {
+        screens.push({ ...row.collapsed, detail: decision.detail });
+        includeRows(row.collapsed.image, decision.mobileDetail);
+      }
+      includeRows(decision.image, row?.expandedDetail ?? decision.mobileDetail);
     }
     for (const pair of study.beforeAfter ?? []) {
       screens.push({ image: pair.beforeImage, detail: pair.beforeDetail });
       screens.push({ image: pair.afterImage, detail: pair.afterDetail });
+      includeRows(pair.beforeImage, pair.beforeMobile);
+      includeRows(pair.afterImage, pair.afterMobile);
     }
     for (const tab of study.tabs ?? []) {
       screens.push(tab);

@@ -146,8 +146,9 @@
 /* ══════════════════════════════════════
    BASE
    ══════════════════════════════════════ */
+/* Lenis animates in-page links. Native fragment navigation must land immediately
+   so a direct link doesn't keep moving after hydration or the first click. */
 html:root {
-  scroll-behavior: smooth;
   --av-font-heading: var(--type-primary);
   --av-font-body: var(--type-primary);
   --av-font-mono: var(--type-detail);
@@ -191,8 +192,8 @@ body:has(.home-intro) {
 .home-intro {
   isolation: isolate;
   background: #0c223c;
-  min-height: min(78svh, 58rem);
-  padding-block: clamp(7rem, 13svh, 10rem) clamp(4rem, 8svh, 7rem);
+  min-height: min(60svh, 45rem);
+  padding-block: clamp(6rem, 11svh, 8rem) clamp(2.5rem, 6svh, 5rem);
 }
 .home-hero-shade {
   z-index: 2;
@@ -202,7 +203,7 @@ body:has(.home-intro) {
     linear-gradient(0deg, #081a30a6, transparent 55%);
 }
 .home-intro .portfolio-hero-title {
-  font-size: clamp(2rem, 7vw, 7.25rem);
+  font-size: clamp(2rem, 6vw, 6.5rem);
   line-height: 1.04;
 }
 .home-intro .portfolio-hero-accent { color: #90d5ff; }
@@ -215,7 +216,7 @@ body:has(.home-intro) {
   .home-hero-shade { background-color: rgb(6 24 44 / 45%); }
 }
 @media (max-width: 48rem) {
-  .home-intro { min-height: auto; padding-block: 7.5rem 4rem; }
+  .home-intro { min-height: auto; padding-block: 6.25rem 3rem; }
   .home-intro .portfolio-hero-title { font-size: clamp(2rem, 9.9vw, 3.5rem); }
 }
 @media (max-width: 24rem) {
@@ -250,7 +251,7 @@ body:has(.home-intro) {
 .home-section-work {
   /* Meet the bottom of the fixed nav without leaving a strip of the hero. */
   scroll-margin-top: 3.5rem;
-  padding-block: clamp(2.5rem, 4.5vw, 5rem);
+  padding-block: clamp(2rem, 3vw, 3.5rem) clamp(2.5rem, 4.5vw, 5rem);
 }
 @media (min-width: 40rem) {
   .home-section-work { scroll-margin-top: 4rem; }
@@ -304,6 +305,41 @@ body:has(.home-intro) {
 }
 .site-footer {
   background: linear-gradient(to bottom, var(--surface), var(--white));
+  padding-right: calc(4.75rem + env(safe-area-inset-right));
+  padding-bottom: calc(1.75rem + env(safe-area-inset-bottom));
+}
+.back-to-top {
+  position: absolute;
+  z-index: 30;
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  right: calc(.75rem + env(safe-area-inset-right));
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / .6);
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 3px 12px #0b192930;
+  cursor: pointer;
+}
+.back-to-top:hover { background: var(--accent-dark); }
+.back-to-top:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px var(--accent-dark);
+}
+/* Float only in a wide gutter. On phones the arrow stays in the footer,
+   clear of Full image, chart controls and the Planner editor. */
+@media (min-width: 80rem) {
+  .back-to-top[data-floating=true] { position: fixed; right: .5rem; }
+}
+@media (min-width: 80rem) and (prefers-reduced-motion: no-preference) {
+  .back-to-top[data-floating=true] { animation: top-appear .2s ease-out; }
+  @keyframes top-appear {
+    from { opacity: 0; transform: translateY(6px); }
+  }
 }
 body:has(.home-intro) .site-footer {
   --ink2: #f0f5fa;
@@ -379,9 +415,6 @@ body:has(.home-intro) .site-footer {
 html.lenis, html.lenis body {
   height: auto;
 }
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
 .lenis.lenis-smooth [data-lenis-prevent] {
   overscroll-behavior: contain;
 }
@@ -438,18 +471,6 @@ html.lenis, html.lenis body {
 .delay-5 { transition-delay: 0.40s; }
 
 /* Hero entrance keyframes */
-@keyframes drift-letter-wave {
-  0%, 60%, 100% { transform: translateY(0); }
-  25% { transform: translateY(-0.2em); }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .drift-word > span {
-    display: inline-block;
-    animation: drift-letter-wave 1.5s ease-in-out infinite;
-  }
-}
-
 @keyframes hero-up {
   from { opacity: 0; transform: translateY(28px); }
   to   { opacity: 1; transform: none; }
@@ -463,7 +484,6 @@ body:has(.home-intro) .portfolio-nav-wash {
   background-image: linear-gradient(to bottom, rgba(5, 8, 18, .8), rgba(5, 8, 18, .46) 68%, transparent);
 }
 body:has(.home-intro) .portfolio-nav-wash div a { color: white; }
-body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
 .hero-anim-1 { animation: hero-up 0.7s 0.1s var(--ease-out-expo) both; }
 .hero-anim-2 { animation: hero-up 0.75s 0.25s var(--ease-out-expo) both; }
 .hero-anim-3 { animation: hero-up 0.7s 0.4s var(--ease-out-expo) both; }
@@ -880,9 +900,6 @@ body:has(.home-intro) nav a[href="/drift"] { text-shadow: none; }
    REDUCED MOTION
    ══════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
-  html:root {
-    scroll-behavior: auto;
-  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

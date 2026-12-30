@@ -41,29 +41,29 @@ export function SampleScreens() {
         <path d="M162 163h36l-6-6m6 6-6 6M346 163h36l-6-6m6 6-6 6" />
       </g>
       <Phone x={26} y={55}>
-        <Caption y={38} size={13}>My orders</Caption>
+        <Caption y={38} size={13}>My returns</Caption>
         {[0, 1, 2].map(i => <g key={i} transform={`translate(13 ${49 + i * 41})`}>
-          <rect width="102" height="35" rx="6" fill={i === 1 ? wash : "white"} stroke={i === 1 ? blue : "#cfe3f1"} />
+          <rect width="102" height="35" rx="6" fill={i === 0 ? wash : "white"} stroke={i === 0 ? blue : "#cfe3f1"} />
           <Package x={6} y={8} width={18} height={18} />
-          <Caption x={30} y={15} size={9}>{["Delivered", "Returned", "Delivered"][i]}</Caption>
+          <Caption x={30} y={15} size={9}>{["Overdue", "On time", "No estimate"][i]}</Caption>
           <path d="M31 24h35" opacity=".32" strokeWidth="3" />
           <ChevronRight x={83} y={11} width={13} height={13} />
         </g>)}
-        <Action>View refund</Action>
+        <Action>Check refund</Action>
       </Phone>
       <Phone x={208} y={23}>
         <Caption y={38} size={13}>Your refund</Caption>
         <rect x="13" y="50" width="102" height="33" rx="5" fill={wash} stroke="none" />
-        <Caption y={72} x={21} size={15}>$48.00</Caption>
+        <Caption y={72} x={21} size={15}>$84.00</Caption>
         <path d="M22 102v56" stroke="#91bedb" />
-        {["Approved", "Sent to bank", "Received"].map((label, i) => (
+        {["Accepted", "Sent to bank", "Unconfirmed"].map((label, i) => (
           <g key={label} transform={`translate(22 ${102 + i * 28})`}>
             <circle r="7" fill={i === 2 ? "white" : "#128079"} stroke={i === 2 ? "#91bedb" : "none"} />
             {i < 2 && <Check x={-5} y={-5} width={10} height={10} stroke="white" strokeWidth={3} />}
             <Caption x={14} y={3}>{label}</Caption>
           </g>
         ))}
-        <Action>Need help?</Action>
+        <Action>Report a delay</Action>
       </Phone>
       <Phone x={390} y={55}>
         <Caption y={38} size={13}>Report a delay</Caption>
@@ -74,7 +74,7 @@ export function SampleScreens() {
         <Caption y={106}>Add a note</Caption>
         <rect x="13" y="116" width="102" height="50" rx="5" stroke="#a4c8de" />
         <path d="M21 127h73m-73 10h55m-55 10h32" opacity=".33" strokeWidth="3" />
-        <Action>Send report</Action>
+        <Action>Send to support</Action>
       </Phone>
     </svg>
   );
@@ -84,10 +84,10 @@ export function BriefPreview({ onOpen }: { onOpen: React.MouseEventHandler<HTMLB
   return (
     <div className={styles.preview}>
       <div className={styles.drawing}><SampleScreens /></div>
-      <h2>Tracking a refund</h2>
-      <p>Would you still build a tracker if the bank couldn’t send updates? Change that assumption and see how the plan changes.</p>
+      <h2>Does a refund need a tracker?</h2>
+      <p>Customers keep calling about late refunds. Try the sample with and without bank updates to see when a clearer email would help more than a new screen.</p>
       <button type="button" onClick={onOpen} className={styles.sampleLink}>
-        Try the refund example <ArrowRight size={18} aria-hidden="true" />
+        Compare refund options <ArrowRight size={18} aria-hidden="true" />
       </button>
     </div>
   );

@@ -21,6 +21,11 @@ type View = "editor" | "loading" | "sample" | "result";
 
 const sampleLinks = ["#sample-brief", "#laptop-prototype", "#booking-prototype", ...workspaceExamples.map(e => "#" + e.layout + "-prototype"), ...systemExamples.map(e => e.hash)];
 const isSampleLink = () => sampleLinks.includes(window.location.hash);
+const featuredSamples = [
+  { label: "Refund options", hash: "#sample-brief", hint: "Turn off bank updates to see how the recommendation changes." },
+  { label: "Invoice review", hash: "#compare-prototype", hint: "Compare the freight charge with the contract and flag the difference." },
+  { label: "Audio to Jira architecture", hash: "#system-design", hint: "Select Human review to see how a draft gets checked before it reaches Jira." },
+];
 
 // Gutters match the fixed navbar so the full-width layout lines up with it.
 const pageFrame = "mx-auto w-full max-w-[var(--max-w)] px-4 sm:px-6 md:px-14";
@@ -88,7 +93,7 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
   const [error, setError] = useState<BriefIssue | null>(null);
   const [completedRuns, setCompletedRuns] = useState(0);
   const workspace = useRef<HTMLDivElement>(null);
-  const sampleTrigger = useRef<HTMLButtonElement | null>(null);
+  const sampleTrigger = useRef<HTMLAnchorElement | HTMLButtonElement | null>(null);
   const [updates, setUpdates] = useState(true);
   const [trial, setTrial] = useState(receiptTrial);
   const [draftKey, setDraftKey] = useState(0);
@@ -105,6 +110,8 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
       if (isSampleLink()) {
         setExample(sampleLinks.indexOf(window.location.hash));
         setView("sample");
+      } else {
+        setView(current => current === "sample" ? "editor" : current);
       }
       if (window.location.hash === "#start-brief") setView(current => current === "loading" ? current : "editor");
       if (window.location.hash === "#inside-planner") {
@@ -129,7 +136,9 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     const opener = previous === "sample" ? sampleTrigger.current : null;
     const target = !editing ? root.querySelector<HTMLElement>("#brief-title, [data-loading]")
       : error ? root.querySelector<HTMLElement>('[role="alert"]')
-      : opener?.isConnected ? opener : root.querySelector<HTMLElement>("#ux-idea");
+      : opener?.isConnected ? opener
+      : previous === "sample" ? document.querySelector<HTMLElement>('a[href="#sample-brief"]')
+      : root.querySelector<HTMLElement>("#ux-idea");
     if (previous === "sample") sampleTrigger.current = null;
     target?.focus({ preventScroll: true });
     if (editing && target && (error || previous === "sample")) {
@@ -205,15 +214,26 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
     }
   }
 
-  function loadSample(event: React.MouseEvent<HTMLButtonElement>) {
+  function loadSample(event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>) {
+    if (event.currentTarget instanceof HTMLAnchorElement &&
+        (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
     sampleTrigger.current = event.currentTarget;
-    setExample(0);
     setError(null);
-    setView("sample");
+    if (event.currentTarget instanceof HTMLButtonElement) window.location.hash = "#sample-brief";
+  }
+
+  function switchSample(index: number) {
+    // Keep the selected demo shareable without adding a history entry per menu choice.
+    window.history.replaceState(window.history.state, "", sampleLinks[index]);
+    setExample(index);
   }
 
   function returnToEditor() {
     if (isSampleLink()) {
+      if (sampleTrigger.current) {
+        window.history.back();
+        return;
+      }
       window.history.replaceState(window.history.state, "", "#start-brief");
     }
     setView("editor");
@@ -238,14 +258,18 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
               drafts={result && view !== "result" ? [result, ...drafts] : drafts} onOpen={openPlan} />}
           </div>
           <div className={styles.pitch} hidden={!editing}>
-            <p className={styles.promise}>Decide what to try first.</p>
+            <p className={styles.promise}>What’s worth trying first?</p>
             <p>
-              Tell Planner what’s getting in the way and which tools you already use. Get a recommendation,
-              try a prototype or see how the systems would work together.{" "}
-              <button type="button" className={styles.sampleAction} onClick={loadSample}>
-                Explore a sample plan <ArrowUpRight size={16} aria-hidden="true" />
-              </button>
+              Bring a problem and the tools you use. Planner helps product owners and teams compare options, try a prototype or map how systems connect.
             </p>
+            <div className={styles.samples} role="group" aria-label="Explore sample plans">
+              <span>Try a sample</span>
+              {featuredSamples.map(({ label, hash }) => (
+                <a className={styles.sampleAction} key={hash} href={hash} onClick={loadSample}>
+                  {label} <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
           </div>
         </div>
       </header>
@@ -278,7 +302,9 @@ export function UXArchitectPage({ visitorLimit }: { visitorLimit: number }) {
             <BriefReader key={view === "sample" ? "sample" : draftKey} data={brief}
               onChange={view !== "sample" ? setResult : trialSelected ? setTrial :
                 plan => setExamples(previous => previous.map((item, i) => i === example ? plan : item))}
-              example={example} onExample={setExample}
+              example={example} onExample={switchSample}
+              sampleHint={trialSelected ? "Turn bank updates back on to compare the tracker with the email." :
+                featuredSamples.find(item => item.hash === sampleLinks[example])?.hint}
               onToggle={() => setUpdates(value => !value)}
               onNew={() => { setStartingProblem(""); setDraftKey(key => key + 1); returnToEditor(); }}
               sample={view === "sample"} onBack={returnToEditor} />

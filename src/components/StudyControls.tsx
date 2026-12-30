@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, CircleAlert, Expand, ExternalLink, Minus, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, CircleAlert, FileText, ChevronRight, Expand, ExternalLink, Minus, Plus, X } from "lucide-react";
 import type { CaseStudy, Decision, StudyScreen } from "@/content/caseStudies";
 import { caseStudyImageSize } from "@/lib/case-study-images";
 import styles from "./case-study.module.css";
@@ -83,13 +83,27 @@ export function StudyFigure({ rowExample, priority, ...screen }: FigureProps) {
   const screenId = useId();
   const base = rowExample?.collapsed ?? screen;
   const { image, alt, caption, zoomAt } = expanded ? screen : base;
-  const { detail } = screen;
+
+  const { detail, mobileDetail } = screen;
+  const size = caseStudyImageSize(image);
+  const mobile = (src: string, rows = mobileDetail) => rows && (
+    <span className={styles.closeup}>
+      {rows.map(crops => (
+        <span key={crops[0].join("-")}>
+          {crops.map(crop => (
+            <span key={crop[0]} style={{ flex: crop[2], aspectRatio: crop[2] / crop[3] }}>
+              <Image src={src} alt="" {...size} loading={rowExample ? "eager" : "lazy"} unoptimized style={detailStyle(size, crop)} />
+            </span>
+          ))}
+        </span>
+      ))}
+    </span>
+  );
   const dialog = useRef<HTMLDialogElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef({ x: 0, y: 0, left: 0, top: 0, moved: false });
   const [zoomed, setZoomed] = useState(false);
   const [opened, setOpened] = useState(false);
-  const size = caseStudyImageSize(image);
   const preview = {
     ...size,
     quality: 90,
@@ -98,9 +112,11 @@ export function StudyFigure({ rowExample, priority, ...screen }: FigureProps) {
     style: detail ? detailStyle(size, detail) : undefined,
   };
 
-  const [focusX, focusY] = zoomAt ?? (detail
-    ? [detail[0] + detail[2] / 2, detail[1] + detail[3] / 2]
+  const focus = detail ?? mobileDetail?.[0][0];
+  const [focusX, focusY] = zoomAt ?? (focus
+    ? [focus[0] + focus[2] / 2, focus[1] + focus[3] / 2]
     : [size.width / 2, size.height / 2]);
+  const imageAction = detail || mobileDetail ? "Full image" : "Enlarge";
   const zoom = (x = focusX / size.width, y = focusY / size.height) => {
     setZoomed(!zoomed);
     if (!zoomed) requestAnimationFrame(() => {
@@ -114,13 +130,15 @@ export function StudyFigure({ rowExample, priority, ...screen }: FigureProps) {
 
   return (
     <figure className={styles.figure}>
-      <span id={screenId} className={styles.screen} data-detail={detail ? "" : undefined} style={{
+      <span id={screenId} role="img" aria-label={alt} className={styles.screen} data-closeup={mobileDetail ? "" : undefined} data-detail={detail ? "" : undefined} style={{
         aspectRatio: detail ? detail[2] / detail[3] : size.width / size.height,
       }}>
-        <Image src={base.image} alt={expanded ? "" : base.alt} priority={priority} {...preview} />
+        <Image src={base.image} alt="" priority={priority} {...preview} />
+        {mobile(base.image)}
         {rowExample && (
           <span className={styles.expansion} data-expanded={expanded}>
-            <Image src={screen.image} alt={expanded ? screen.alt : ""} {...preview} />
+            <Image src={screen.image} alt="" loading="eager" {...preview} />
+            {mobile(screen.image, rowExample.expandedDetail)}
           </span>
         )}
       </span>
@@ -144,9 +162,9 @@ export function StudyFigure({ rowExample, priority, ...screen }: FigureProps) {
         </button>
       )}
       <button type="button" className={styles.enlarge} aria-haspopup="dialog"
-        aria-label={`${detail ? "Full image" : "Enlarge image"}. ${alt}`}
+        aria-label={`${imageAction === "Enlarge" ? "Enlarge image" : imageAction}. ${alt}`}
         onClick={() => { setOpened(true); dialog.current?.showModal(); }}>
-        <Expand aria-hidden="true" /> {detail ? "Full image" : "Enlarge"}
+        <Expand aria-hidden="true" /> {imageAction}
       </button>
       <dialog ref={dialog} aria-label={alt} className={styles.viewer} data-lenis-prevent=""
         onClose={() => { setZoomed(false); setOpened(false); }}>
@@ -204,29 +222,53 @@ function describeDifference(billed: number, expected: number | null) {
 }
 
 export function InvoiceExample({ lines }: { lines: NonNullable<CaseStudy["invoiceLines"]> }) {
-  const [index, setIndex] = useState(0);
-  const resultId = useId();
+  const [index, setIndex] = useState<number | null>(null);
+  const sourceId = useId();
+  const selected = index === null ? null : lines[index];
   return (
-    <div className={styles.invoice}>
-      <h3>Check a sample charge</h3>
-      <div className={styles.switcher} role="group" aria-label="Choose a sample invoice line">
-        {lines.map(({ label }, i) => (
-          <button key={label} type="button" aria-pressed={index === i} aria-controls={resultId} onClick={() => setIndex(i)}>
-            {label}
+    <div className={styles.invoice} aria-label="Reconstructed invoice" role="group">
+      <div className={styles.charges} role="group" aria-label="Choose an invoice charge">
+        <h3>Flagged charges</h3>
+        {lines.map(({ label, billedCents, expectedCents }, i) => (
+          <button key={label} type="button" aria-pressed={index === i} aria-controls={sourceId} onClick={() => setIndex(i)}>
+            <span>{label} <small>{expectedCents === null ? "Check contract rate" : describeDifference(billedCents, expectedCents) + " expected"}</small></span>
+            <strong>Page 2</strong><ChevronRight aria-hidden="true" />
           </button>
         ))}
       </div>
-      <div id={resultId} className={styles.exampleStates} aria-live="polite" aria-atomic="true">
-        {lines.map(({ label, billedCents, expectedCents, explanation }, i) => (
-          <div key={label} className={index === i ? styles.selected : undefined} aria-hidden={index !== i}>
-            <dl>
-              <div><dt>Invoiced</dt><dd>{cad.format(billedCents / 100)}</dd></div>
-              <div><dt>Expected</dt><dd>{expectedCents === null ? "Rate missing" : cad.format(expectedCents / 100)}</dd></div>
-              <div><dt>Difference</dt><dd>{describeDifference(billedCents, expectedCents)}</dd></div>
-            </dl>
-            <p>{explanation}</p>
-          </div>
-        ))}
+      <div id={sourceId} className={styles.paper} aria-live="polite" aria-atomic="true">
+        <div className={styles.paperBar}><FileText aria-hidden="true" /> Invoice excerpt
+          <span>Page {selected ? 2 : 1}</span>
+        </div>
+        <div key={index} className={styles.selected}>
+          {selected ? <>
+            <strong>Charge details</strong>
+            {lines.map(({ label, billedCents }, i) => (
+              <div className={styles.line} key={label} data-current={index === i}>
+                <span>{label}</span><span>{cad.format(billedCents / 100)}</span>
+              </div>
+            ))}
+          </> : <>
+            <strong>Invoice summary</strong>
+            <div className={styles.line}><span>Subtotal</span><span>CA$1,920.92</span></div>
+            <div className={styles.line}><span>Tax</span><span>CA$96.05</span></div>
+            <div className={styles.line}><span>Total</span><span>CA$2,016.97</span></div>
+          </>}
+        </div>
+      </div>
+      <div className={styles.findingRow} role="status" aria-atomic="true">
+        {selected ? <>
+          <strong>{selected.label} · {selected.expectedCents === null ? "Rate missing" :
+            "Contract amount " + cad.format(selected.expectedCents / 100)}</strong>
+          <p>{selected.explanation}</p>
+        </> : <>
+          <strong>Start with the labour charge.</strong>
+          <p>Can the reviewer prove the supplier charged too much?</p>
+        </>}
+      </div>
+      <div className={styles.demoFoot}>
+        <span>Reconstructed invoice · Selected lines only</span>
+        <button type="button" onClick={() => setIndex(null)} disabled={!selected}>Back to summary</button>
       </div>
     </div>
   );
@@ -250,7 +292,7 @@ export function MatchExample({ screen, proposal }: {
       </div>
       <div id={viewId} className={styles.exampleStates} aria-live="polite" aria-atomic="true">
         <div aria-hidden={proposed}>
-          <StudyFigure image={screen.image} alt={screen.alt} caption={screen.caption} detail={screen.detail} zoomAt={screen.zoomAt} />
+          <StudyFigure mobileDetail={screen.mobileDetail} image={screen.image} alt={screen.alt} caption={screen.caption} detail={screen.detail} zoomAt={screen.zoomAt} />
         </div>
         <div aria-hidden={!proposed} className={proposed ? styles.selected : undefined}>
           <figure className={styles.proposal}>
@@ -292,11 +334,11 @@ export function StudyGallery({ pairs, screens }: { pairs?: CaseStudy["beforeAfte
             <div className={styles.compare}>
               <div>
                 <h3>Before</h3>
-                <StudyFigure image={pair.beforeImage} alt={pair.beforeAlt} caption={pair.beforeCaption} detail={pair.beforeDetail} />
+                <StudyFigure image={pair.beforeImage} alt={pair.beforeAlt} caption={pair.beforeCaption} mobileDetail={pair.beforeMobile} detail={pair.beforeDetail} />
               </div>
               <div>
                 <h3>After</h3>
-                <StudyFigure image={pair.afterImage} alt={pair.afterAlt} caption={pair.afterCaption} detail={pair.afterDetail} />
+                <StudyFigure image={pair.afterImage} alt={pair.afterAlt} caption={pair.afterCaption} mobileDetail={pair.afterMobile} detail={pair.afterDetail} />
               </div>
             </div>
           </div>

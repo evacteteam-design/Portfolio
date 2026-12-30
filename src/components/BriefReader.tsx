@@ -403,12 +403,13 @@ function BriefSections({ data, onChange, example, initialSection }: PlanProps & 
   );
 }
 
-export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, example, onExample }: PlanProps & {
+export function BriefReader({ data, onChange, sample, sampleHint, onBack, onNew, onToggle, example, onExample }: PlanProps & {
   example: number;
   onExample: (index: number) => void;
   onToggle: () => void;
   onNew: () => void;
   sample: boolean;
+  sampleHint?: string;
   onBack: () => void;
 }) {
   const updates = data.platform !== "No new software";
@@ -448,7 +449,7 @@ export function BriefReader({ data, onChange, sample, onBack, onNew, onToggle, e
         </div>}
         <div className={styles.meta}>
           <strong>{data.platform === "Web SaaS" ? "Web app" : data.platform}</strong>
-          <span>{data.researchNote}</span>
+          <span>{sample && sampleHint ? sampleHint : data.researchNote}</span>
         </div>
       </header>
       <BriefSections key={example} data={data} onChange={onChange} example={example}
