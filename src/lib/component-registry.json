@@ -1,0 +1,386 @@
+{
+  "Button": {
+    "id": "button",
+    "name": "Button",
+    "title": "Button",
+    "section": "actions",
+    "terms": "button action primary secondary ghost danger sizes loading",
+    "description": "Use one primary action for the next step. Keep alternatives secondary and use the danger variant for destructive actions."
+  },
+  "Badge": {
+    "id": "badge",
+    "name": "Badge",
+    "title": "Badge",
+    "section": "actions",
+    "terms": "badge tag status chip",
+    "description": "Show a short status, category or count beside the item it describes."
+  },
+  "IconButton": {
+    "id": "icon-button",
+    "name": "Icon button",
+    "title": "Icon button",
+    "section": "actions",
+    "terms": "icon only button action accessible label",
+    "description": "Use a familiar icon when space is tight. Give it a label that names the action."
+  },
+  "Avatar": {
+    "id": "avatar",
+    "name": "Avatar",
+    "title": "Avatar",
+    "section": "actions",
+    "terms": "avatar profile image initials",
+    "description": "Show a person’s photo or use their initials when a photo is unavailable."
+  },
+  "SearchField": {
+    "id": "search-field",
+    "name": "Search field",
+    "title": "Search field",
+    "section": "forms",
+    "terms": "search find query filter input",
+    "description": "Filter the items on screen as someone types. Keep the query visible so they can change it."
+  },
+  "QuantityStepper": {
+    "id": "quantity-stepper",
+    "name": "Quantity stepper",
+    "title": "Quantity stepper",
+    "section": "forms",
+    "terms": "quantity stepper number count increment decrement",
+    "description": "Use for small changes in whole numbers. Set a minimum and maximum to make the limits clear."
+  },
+  "SegmentedControl": {
+    "id": "segmented-control",
+    "name": "Segmented control",
+    "title": "Segmented control",
+    "section": "forms",
+    "terms": "segmented switch filter buttons options",
+    "description": "Switch between a few mutually exclusive options without leaving the current view."
+  },
+  "TextField": {
+    "id": "text-field",
+    "name": "Text field",
+    "title": "Text field",
+    "section": "forms",
+    "terms": "input text email password field label validation",
+    "description": "Use for a short answer, such as an email address. The field links its label, hint and error to the input."
+  },
+  "TextArea": {
+    "id": "text-area",
+    "name": "Text area",
+    "title": "Text area",
+    "section": "forms",
+    "terms": "textarea multiline form",
+    "description": "Give longer answers room to wrap across lines. Labels, hints and errors work the same way as in a text field."
+  },
+  "TimeField": {
+    "id": "time-picker",
+    "name": "Time picker",
+    "title": "Time picker",
+    "section": "forms",
+    "terms": "time picker hours minutes input",
+    "description": "Type a time or choose one from a 24-hour clock. Set the earliest time, latest time and interval."
+  },
+  "ColorField": {
+    "id": "color-picker",
+    "name": "Color picker",
+    "title": "Color picker",
+    "section": "forms",
+    "terms": "color colour picker hex input",
+    "description": "Choose a color with the device’s color picker. The field returns a hex value without transparency."
+  },
+  "RichTextEditor": {
+    "id": "rich-text-editor",
+    "name": "Rich-text editor",
+    "title": "Rich-text editor",
+    "section": "forms",
+    "terms": "rich text editor formatting bold italic document",
+    "description": "Use when people need headings, lists or emphasis. The editor saves the formatted text as Tiptap JSON."
+  },
+  "AvailabilityCalendar": {
+    "id": "availability-calendar",
+    "name": "Availability calendar",
+    "title": "Availability calendar",
+    "section": "forms",
+    "terms": "month date price day fare booking slots schedule",
+    "description": "Compare prices or open slots across a month. Unavailable days are disabled. Use arrow keys to move, Page Up or Page Down to change months and Enter to select."
+  },
+  "DateField": {
+    "id": "date-field",
+    "name": "Date field",
+    "title": "Date field",
+    "section": "forms",
+    "terms": "date picker calendar date input datepicker",
+    "description": "Type a date or choose one from the calendar. You can set the earliest and latest dates. On phones, the calendar opens from the bottom."
+  },
+  "DateRangeField": {
+    "id": "date-range",
+    "name": "Date range",
+    "title": "Date range",
+    "section": "forms",
+    "terms": "date range start end calendar",
+    "description": "Choose a start and end date. The end date can’t come before the start date. Both values use YYYY-MM-DD."
+  },
+  "RangeSlider": {
+    "id": "range-slider",
+    "name": "Range slider",
+    "title": "Range slider",
+    "section": "forms",
+    "terms": "slider range volume control",
+    "description": "Use a slider when an approximate value is enough. Drag the handle or use the arrow keys to adjust the value."
+  },
+  "FileDropzone": {
+    "id": "file-dropzone",
+    "name": "File dropzone",
+    "title": "File upload",
+    "section": "forms",
+    "terms": "upload file drag drop attachment",
+    "description": "Let people drop files or choose them from their device. List accepted formats before they select a file."
+  },
+  "SelectField": {
+    "id": "select",
+    "name": "Select",
+    "title": "Select",
+    "section": "forms",
+    "terms": "dropdown select option form",
+    "description": "Use a select when people can scan a short list. For a longer list they need to search, use a combobox."
+  },
+  "ComboboxField": {
+    "id": "combobox",
+    "name": "Combobox",
+    "title": "Combobox",
+    "section": "forms",
+    "terms": "search filter select option",
+    "description": "Use this when people know part of a name and need to narrow the list as they type."
+  },
+  "MultiSelectField": {
+    "id": "multi-select",
+    "name": "Multi-select",
+    "title": "Multi-select",
+    "section": "forms",
+    "terms": "multiple select search options chips",
+    "description": "Search for and select multiple options. Selected items can be removed using the keyboard."
+  },
+  "Checkbox": {
+    "id": "checkbox",
+    "name": "Checkbox",
+    "title": "Checkbox",
+    "section": "forms",
+    "terms": "checkbox consent form",
+    "description": "Let people choose options independently or confirm a decision before continuing."
+  },
+  "Switch": {
+    "id": "switch",
+    "name": "Switch",
+    "title": "Switch",
+    "section": "forms",
+    "terms": "toggle switch setting",
+    "description": "Use for a setting that takes effect as soon as someone turns it on or off."
+  },
+  "RadioGroup": {
+    "id": "radio-group",
+    "name": "Radio group",
+    "title": "Radio group",
+    "section": "forms",
+    "terms": "radio choice form",
+    "description": "Show the options together when people need to compare them and choose just one."
+  },
+  "Alert": {
+    "id": "alert",
+    "name": "Alert",
+    "title": "Alert",
+    "section": "feedback",
+    "terms": "alert banner info error warning success",
+    "description": "Keep important feedback near the task until it’s resolved. Say what happened and how to recover."
+  },
+  "Toast": {
+    "id": "toast",
+    "name": "Toast",
+    "title": "Toast",
+    "section": "feedback",
+    "terms": "toast notification message",
+    "description": "Briefly confirm a low-risk action, like copying a link. Keep errors that need a response visible in an alert."
+  },
+  "ProgressRing": {
+    "id": "progress-ring",
+    "name": "Progress ring",
+    "title": "Progress ring",
+    "section": "feedback",
+    "terms": "ring progress circle completion percentage donut",
+    "description": "Show how much of a known total is complete. Pair the percentage with the count it represents."
+  },
+  "Progress": {
+    "id": "progress",
+    "name": "Progress",
+    "title": "Progress",
+    "section": "feedback",
+    "terms": "progress bar loading completion",
+    "description": "Show how much of a task is complete when you can measure its progress."
+  },
+  "Skeleton": {
+    "id": "skeleton",
+    "name": "Skeleton",
+    "title": "Skeleton",
+    "section": "feedback",
+    "terms": "skeleton loading placeholder",
+    "description": "Reserve space for content as it loads. The placeholder stops animating when people prefer reduced motion."
+  },
+  "Spinner": {
+    "id": "spinner",
+    "name": "Spinner",
+    "title": "Spinner",
+    "section": "feedback",
+    "terms": "spinner loading progress",
+    "description": "Use when you can’t estimate progress. Label the spinner with the task that’s running."
+  },
+  "EmptyState": {
+    "id": "empty-state",
+    "name": "Empty state",
+    "title": "Empty state",
+    "section": "feedback",
+    "terms": "empty state no results",
+    "description": "Explain why the view is empty and offer a useful next step, such as creating the first project."
+  },
+  "Modal": {
+    "id": "modal",
+    "name": "Modal",
+    "title": "Modal dialog",
+    "section": "overlays",
+    "terms": "dialog modal overlay",
+    "description": "Ask for one decision before the person continues. Escape closes the dialog and returns focus to the trigger."
+  },
+  "Popover": {
+    "id": "popover",
+    "name": "Popover",
+    "title": "Popover",
+    "section": "overlays",
+    "terms": "popover popup help context overlay",
+    "description": "Show extra details beside the control that opened them. Custom triggers must forward their ref and props."
+  },
+  "Drawer": {
+    "id": "drawer",
+    "name": "Drawer",
+    "title": "Drawer",
+    "section": "overlays",
+    "terms": "drawer side panel overlay",
+    "description": "Keep the page visible beside a longer task, like editing a record. Close the drawer to work on the page again."
+  },
+  "CommandPalette": {
+    "id": "command-palette",
+    "name": "Command palette",
+    "title": "Command palette",
+    "section": "overlays",
+    "terms": "command palette search actions",
+    "description": "Search and run a short list of actions with a keyboard or pointer."
+  },
+  "DropdownMenu": {
+    "id": "dropdown-menu",
+    "name": "Dropdown menu",
+    "title": "Dropdown menu",
+    "section": "overlays",
+    "terms": "menu dropdown actions",
+    "description": "Group less frequent actions in a menu. Choose an action, press Escape or click outside to close it."
+  },
+  "Tooltip": {
+    "id": "tooltip",
+    "name": "Tooltip",
+    "title": "Tooltip",
+    "section": "overlays",
+    "terms": "tooltip hint hover",
+    "description": "Show a short hint on hover or keyboard focus. Keep essential instructions visible. Custom triggers must forward their ref and props."
+  },
+  "Accordion": {
+    "id": "accordion",
+    "name": "Accordion",
+    "title": "Accordion",
+    "section": "overlays",
+    "terms": "accordion disclosure collapse",
+    "description": "Let people expand the sections they need. The native controls work even when JavaScript is unavailable."
+  },
+  "TreeView": {
+    "id": "tree-view",
+    "name": "Tree view",
+    "title": "Tree view",
+    "section": "navigation",
+    "terms": "tree hierarchy folders navigation",
+    "description": "Navigate a hierarchy with arrow keys, Home and End. Enter or Space selects an item."
+  },
+  "Tabs": {
+    "id": "tabs",
+    "name": "Tabs",
+    "title": "Tabs",
+    "section": "navigation",
+    "terms": "tabs tablist navigation",
+    "description": "Switch between related views on the same page. Use the arrow keys to move between tabs."
+  },
+  "Breadcrumbs": {
+    "id": "breadcrumbs",
+    "name": "Breadcrumbs",
+    "title": "Breadcrumbs",
+    "section": "navigation",
+    "terms": "breadcrumbs navigation path",
+    "description": "Show the path to the current page and link back to each parent page."
+  },
+  "Pagination": {
+    "id": "pagination",
+    "name": "Pagination",
+    "title": "Pagination",
+    "section": "navigation",
+    "terms": "pagination pages next previous",
+    "description": "Split a long list into pages. Show the current page and let people move forward, back or directly to a page."
+  },
+  "ActionRow": {
+    "id": "action-row",
+    "name": "Action row",
+    "title": "Action row",
+    "section": "data",
+    "terms": "select list row item details button",
+    "description": "Let people select a record anywhere along its row. Keep secondary actions outside the button."
+  },
+  "LineChart": {
+    "id": "line-chart",
+    "name": "Line chart",
+    "title": "Line chart",
+    "section": "data",
+    "terms": "chart graph trend line time series",
+    "description": "Show how a value changes over time. Select a point to check a day or open the table to compare exact values."
+  },
+  "BarChart": {
+    "id": "bar-chart",
+    "name": "Bar chart",
+    "title": "Bar chart",
+    "section": "data",
+    "terms": "chart graph data visualization bars",
+    "description": "Compare non-negative values with horizontal bars or use columns for up to five short labels. The same data is available in a table for screen readers."
+  },
+  "DataTable": {
+    "id": "data-table",
+    "name": "Data table",
+    "title": "Data table",
+    "section": "data",
+    "terms": "table rows columns data grid filter sort search pagination responsive sticky",
+    "description": "Use a table to compare records or find an exact value. Keep the identifier visible when columns scroll. Select a header again to reverse the sort order."
+  },
+  "Card": {
+    "id": "card",
+    "name": "Card",
+    "title": "Card",
+    "section": "layout",
+    "terms": "card surface panel",
+    "description": "Group information about one item, such as a project and its latest activity."
+  },
+  "Grid": {
+    "id": "grid",
+    "name": "Grid",
+    "title": "Grid",
+    "section": "layout",
+    "terms": "grid layout columns responsive",
+    "description": "Arrange items in columns that can adjust to the available space."
+  },
+  "Stack": {
+    "id": "stack",
+    "name": "Stack",
+    "title": "Stack",
+    "section": "layout",
+    "terms": "stack layout vertical spacing",
+    "description": "Arrange content vertically with a consistent, adjustable gap."
+  }
+}

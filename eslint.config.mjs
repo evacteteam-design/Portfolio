@@ -9,6 +9,9 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".storybook/generated/**",
+    "storybook-static/**",
+    "test-results/**",
     "out/**",
     "build/**",
     "packages/design-system/dist/**",

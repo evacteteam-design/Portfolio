@@ -1,4 +1,5 @@
 import { inputKind } from "./prototype";
+import { choiceGuidance } from "./component-policy";
 import { directions, isPlannerReply, type Direction, type FollowUp } from "./planner-intake";
 import { componentKinds, componentLimits, linkLimits, resourceStates, maxComponents, maxLinks } from "@/types/system-design";
 import {
@@ -36,7 +37,7 @@ const WIREFRAME_BLOCK_GUIDE: Record<WireframeBlockType, string> = {
   chat: "example conversation with a local message composer",
   metric: "summary figures, one item per metric with a number in detail",
   chart: "bar chart. Use numeric amount and explanatory detail for analytics or trend. In a flow put the plain nonnegative number in detail",
-  form: "ONE labeled input. Choose text, note (long text), number, check (confirmation) or choice (dropdown with items)",
+  form: "ONE labeled input. Choose text, note (long text), number, check (confirmation) or choice. Use calendar for a date, including a due date. " + choiceGuidance,
   cta: "primary action. In a flow advances or finishes. In a workspace use the action for that layout",
 };
 

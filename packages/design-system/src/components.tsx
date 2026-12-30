@@ -309,12 +309,14 @@ export function Switch({
 }
 
 export function RadioGroup({
+  layout = "stack",
   legend,
   name,
   options,
   value,
   onChange,
 }: {
+  layout?: "stack" | "adaptive";
   legend: string;
   name: string;
   options: Array<{ label: string; value: string; disabled?: boolean }>;
@@ -322,7 +324,7 @@ export function RadioGroup({
   onChange: (value: string) => void;
 }) {
   return (
-    <fieldset className="av-field" style={{ border: 0, padding: 0 }}>
+    <fieldset className="av-field" data-layout={layout} data-long={layout === "adaptive" && options.some(o => o.label.length > 9)} style={{ border: 0, padding: 0 }}>
       <legend className="av-label">{legend}</legend>
       {options.map((option) => (
         <label className="av-checkbox-row" key={option.value}>

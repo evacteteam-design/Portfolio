@@ -13,6 +13,18 @@ npm run dev
 
 Open [the portfolio](http://127.0.0.1:3000) or [play Drift](http://127.0.0.1:3000/drift). The dev and build commands compile the design system workspace first. Drift runs without API keys. See `.env.example` for services used by Product Planner. Keep local credentials in `.env.local`.
 
+## Design system and AI playground
+
+Open [the playground](http://127.0.0.1:3000/design-system#playground) in the dev server. Flights, invoice review, appointments, team workload and access work entirely in the browser. Compare a month of fares or five nearby dates, check a disputed invoice, book an available time, assign tickets within capacity or review access permissions. Decisions links each choice to its catalog entry. Checks scans the visible preview with axe. Code shows the example’s TSX and styles, or React starter code for an AI-generated screen.
+
+**Custom generation** uses Planner’s OpenAI configuration, privacy checks, verification and request limits. Only the description is submitted as task content. The model describes one screen with up to seven fields and one optional data display. The server validates the response and can retry once. The browser selects React components from a fixed set. It never executes generated code or submits transactions. The public playground does not depend on a running Storybook server.
+
+**Component guidance** lives in `src/lib/component-registry.json`. The [JSON endpoint](http://127.0.0.1:3000/design-system/registry.json) includes exports, usage guidance, Storybook IDs and catalog links. Update the matching fixture in `scripts/prepare-stories.mjs` when adding a component. Planner and the playground share selection rules from `src/lib/component-policy.ts`.
+
+**Storybook and MCP** run locally with `npm run storybook`. Open [Storybook](http://127.0.0.1:6016/) or add `http://127.0.0.1:6016/mcp` as a streamable HTTP server in your coding assistant. Ask it to find ComboboxField, check the props and show the example for a searchable team picker. Run `npm run test:mcp` in a second terminal to check discovery, documentation and source examples. The static Storybook build contains documentation only.
+
+**Regression checks** use Windows Chrome for the saved desktop and phone images. Run `npm run test:stories` to build the package, type-check the stories and exported examples, and run the interaction and accessibility tests. Run `npm run test:ui` with port 3162 free or this repository’s dev server running there. AI calls in browser tests are intercepted. Review diffs in `test-results` before updating any intended changes with `npm run test:ui -- --update-snapshots`. Run `npm run build-storybook` to check static docs. The GitHub workflow runs on pull requests and manual dispatch.
+
 ## Product Planner
 
 Planner can ask one clarifying question, offer a short answer, outline technical checks or produce an editable plan. A process trial has no screens. An existing-product change and a new product can include interactive screens. Use **Add more detail → What would help most?** to change the approach. Choose **I’m not sure** for a first step that works without more context.

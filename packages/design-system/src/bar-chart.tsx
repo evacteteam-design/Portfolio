@@ -9,30 +9,45 @@ export interface BarChartProps {
   title: string;
   data: readonly BarChartItem[];
   selectedIndex?: number;
+  layout?: "rows" | "columns";
   onSelect?: (index: number) => void;
   formatValue?: (value: number) => string;
 }
 
-export function BarChart({ title, data, selectedIndex, onSelect, formatValue = (value) => new Intl.NumberFormat().format(value) }: BarChartProps) {
+export function BarChart({ title, data, selectedIndex, onSelect, layout = "rows", formatValue = (value) => new Intl.NumberFormat().format(value) }: BarChartProps) {
   const id = useId();
   if (data.some((item) => !Number.isFinite(item.value) || item.value < 0)) {
     throw new Error("BarChart values must be finite and non-negative.");
   }
+  const columns = layout === "columns" && data.length <= 5 &&
+    data.every(({label, value}) => label.length <= 6 && formatValue(value).length <= 5);
   const max = data.reduce((largest, item) => Math.max(largest, item.value), 0);
   return (
-    <figure className="av-bar-chart" aria-labelledby={id}>
+    <figure className="av-bar-chart" data-columns={columns} aria-labelledby={id}>
       <figcaption id={id} className="av-bar-chart__title">{title}</figcaption>
       {data.length ? (
         <>
           <div className="av-bar-chart__rows" aria-hidden={onSelect ? undefined : true}>
-            {data.map((item, index) => (
-              <div key={`${item.label}-${index}`} className="av-bar-chart__row">
-                {onSelect && <button type="button" className="av-bar-chart__target" aria-pressed={selectedIndex === index}
-                  aria-label={item.label + " · " + formatValue(item.value)} onClick={() => onSelect(index)} />}
-                <div aria-hidden={onSelect ? true : undefined} className="av-bar-chart__label"><span>{item.label}</span><span>{formatValue(item.value)}</span></div>
-                <div className="av-bar-chart__track"><div className="av-bar-chart__bar" style={{ width: `${max ? item.value / max * 100 : 0}%` }} /></div>
-              </div>
-            ))}
+            {data.map((item, index) => {
+              const key = item.label + "-" + index;
+              const amount = formatValue(item.value);
+              const size = (max ? item.value / max * 100 : 0) + "%";
+              const content = (
+                <>
+                  <span className="av-bar-chart__label"><span>{item.label}</span>{" "}<span>{amount}</span></span>
+                  <span className="av-bar-chart__track">
+                    <span className="av-bar-chart__bar" style={columns ? { height: size } : { width: size }} />
+                  </span>
+                </>
+              );
+              return onSelect ? (
+                <button key={key} type="button" className="av-bar-chart__row av-bar-chart__target"
+                  aria-pressed={selectedIndex === index}
+                  onClick={() => onSelect(index)}>
+                  {content}
+                </button>
+              ) : <div key={key} className="av-bar-chart__row">{content}</div>;
+            })}
           </div>
           <table className="av-sr-only">
             <caption>{title}</caption>

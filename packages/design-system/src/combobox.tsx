@@ -37,13 +37,13 @@ function findOption(options: readonly ComboboxOption[], value: string): Combobox
   return option;
 }
 
-function OptionsPopup({ container }: { container: HTMLElement | undefined }) {
+function OptionsPopup({ container, label }: { label: string; container: HTMLElement | undefined }) {
   return (
     <Combobox.Portal container={container}>
       <Combobox.Positioner className="av-combobox__positioner" sideOffset={4} collisionPadding={8}>
         <Combobox.Popup className="av-combobox__popup" data-lenis-prevent="">
           <Combobox.Empty className="av-combobox__empty">No options found.</Combobox.Empty>
-          <Combobox.List className="av-combobox__list">
+          <Combobox.List aria-label={label} className="av-combobox__list">
             {(option: ComboboxOption) => (
               <Combobox.Item key={option.value} value={option} disabled={option.disabled} className="av-combobox__option">
                 <span>{option.label}</span>
@@ -99,7 +99,7 @@ export function ComboboxField({ label, options, value, defaultValue, onValueChan
           <Combobox.Trigger className="av-combobox__trigger" aria-label={`Show ${label} options`}><ChevronDown size={18} aria-hidden="true" /></Combobox.Trigger>
         </Combobox.InputGroup>
       </div>
-      <OptionsPopup container={container} />
+      <OptionsPopup container={container} label={label} />
     </Combobox.Root>
   );
 }
@@ -159,7 +159,7 @@ export function MultiSelectField({ label, options, value, defaultValue, onValueC
           <Combobox.Trigger className="av-combobox__trigger" aria-label={`Show ${label} options`}><ChevronDown size={18} aria-hidden="true" /></Combobox.Trigger>
         </Combobox.InputGroup>
       </div>
-      <OptionsPopup container={container} />
+      <OptionsPopup container={container} label={label} />
     </Combobox.Root>
   );
 }

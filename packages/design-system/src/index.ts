@@ -42,6 +42,8 @@ export type {
 export { SelectField, SelectControl } from "./select.js";
 export type { SelectFieldProps, SelectControlProps } from "./select.js";
 
+export { AvailabilityCalendar } from "./availability-calendar.js";
+export type { AvailabilityDay, AvailabilityCalendarProps } from "./availability-calendar.js";
 export { DateField } from "./date-field.js";
 export type { DateFieldProps } from "./date-field.js";
 export { DateRangeField } from "./date-range-field.js";

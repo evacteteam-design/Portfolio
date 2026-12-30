@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUpRight, Check, ChevronDown, Laptop, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Check, ChevronDown, RotateCcw } from "lucide-react";
 import { Button, LineChart, SegmentedControl } from "@akhil-vanga/design-system";
 import { checkStep, fieldKey, selectedItem, updateAnswer, type Answers } from "@/lib/prototype";
 import { laptopPlan } from "@/lib/sample-workflows";
 import { PrototypeSelection } from "./PrototypeSelection";
+import { DesignPlayground } from "./DesignPlayground";
 import css from "./design-system-story.module.css";
 
 // Start on the manager's step of the existing sample with a device selected.
@@ -33,37 +34,31 @@ function ApprovalDemo() {
   }
 
   return (
-    <div className={css.blueprint}>
-      <section className={css.demo} aria-labelledby="demo-title">
-        <div className={css.demoHeading}>
-          <Laptop aria-hidden="true" size={21} />
-          <h2 id="demo-title">Laptop approval form</h2>
-          <button type="button" onClick={() => { setStage("initial"); setAnswers(initial); }}>
-            <RotateCcw size={15} aria-hidden="true" /> Reset
-          </button>
-        </div>
-        <div className={css.control}>
-          {field(device)}
-          <a data-native-scroll="" href="#select">Select</a>
-        </div>
-        <div className={css.control}>
-          {field(consent)}
-          <a data-native-scroll="" href="#checkbox">Checkbox</a>
-        </div>
-        <div className={css.control}>
-          <Button type="button" disabled={!ready || approved} onClick={() => setStage("approved")}>
-            {approved ? <><Check size={18} aria-hidden="true" /> Approved in demo</> : "Approve laptop"}
-          </Button>
-          <a data-native-scroll="" href="#button">Button</a>
-        </div>
-        <p role="status" className={css.instruction}>
-          {approved ? `You approved the ${model?.label} laptop in this example. Nothing was sent.`
-            : !model ? "Choose a laptop to start the example."
-            : confirmed ? "The button is now active. Try changing the laptop model."
-            : stage === "changed" ? "The form cleared your approval because you changed the model."
-            : "Check the box to enable the button, then change the laptop model."}
-        </p>
-      </section>
+    <div className={css.demo} role="group" aria-labelledby="demo-title">
+      <div className={css.demoHeading}>
+        <strong id="demo-title">Laptop request</strong>
+        <button type="button" onClick={() => { setStage("initial"); setAnswers(initial); }}>
+          <RotateCcw size={15} aria-hidden="true" /> Reset
+        </button>
+      </div>
+      <div className={css.control}>
+        {field(device)}
+      </div>
+      <div className={css.control}>
+        {field(consent)}
+      </div>
+      <div className={css.control}>
+        <Button type="button" disabled={!ready || approved} onClick={() => setStage("approved")}>
+          {approved ? <><Check size={18} aria-hidden="true" /> Approved in demo</> : "Approve laptop"}
+        </Button>
+      </div>
+      <p role="status" className={css.instruction}>
+        {approved ? `${model?.label} approved in this demo. Nothing was sent.`
+          : !model ? "Choose a laptop."
+          : confirmed ? "Now switch models to see what happens to your approval."
+          : stage === "changed" ? "Model changed. Confirm the new laptop before approving it."
+          : "Check the box, then switch models."}
+      </p>
     </div>
   );
 }
@@ -78,14 +73,14 @@ function ChartStory() {
   const [version, setVersion] = useState("After");
   return (
     <section className={css.chartStory} aria-labelledby="chart-story-title">
-      <h3 id="chart-story-title">Tapping the edges of a chart</h3>
-      <p>Planner’s phone preview exposed a problem with narrow charts. Compare the circles around Monday and Friday. They show where you can tap.</p>
+      <h3 id="chart-story-title">Making charts easier to tap</h3>
+      <p>In Planner’s mobile preview, the first and last points were hard to tap. I fixed the shared chart so every screen gets the same improvement.</p>
       <div className={css.comparison} data-before={version === "Before"}>
         <SegmentedControl label="Compare chart tap areas" options={["Before", "After"]} value={version} onChange={setVersion} />
         <p role="status">
           {version === "Before"
-            ? "Part of each tap area fell outside the chart."
-            : "I moved the tap areas inward and kept each dot on its date."}
+            ? "The shaded tap areas extend past the chart edges."
+            : "The tap areas now fit inside the chart. The dots stay in place."}
         </p>
         <LineChart title="Tasks completed" data={weeklyTasks} selectedIndex={day} onSelect={setDay} />
         <p role="status">{weeklyTasks[day].label} · {weeklyTasks[day].value} tasks completed</p>
@@ -99,17 +94,14 @@ function Decisions() {
   return (
     <div className={css.decisions}>
       <details open>
-        <summary>Why changing the laptop clears approval <ChevronDown aria-hidden="true" /></summary>
+        <summary>When a change needs fresh approval <ChevronDown aria-hidden="true" /></summary>
         <p>
-          A manager approves a 14-inch laptop. Someone switches to the 16-inch model.
-          If the box stays checked, IT could order a laptop the manager never approved.
+          A manager could approve one laptop and end up ordering another. I made Planner clear the <a href="#checkbox">checkbox</a>
+          when the model changes. That rule belongs to this form, so other
+          teams can reuse the controls without it.
         </p>
-        <p>
-          I made the form clear the <a href="#checkbox">checkbox</a> when the model changes in
-          the <a href="#select">dropdown</a>. The <a href="#button">button</a> stays disabled until the
-          manager confirms the new choice. Other forms can reuse all three controls without inheriting that rule.
-        </p>
-        <Link className={css.tableLink} href="/planner#laptop-prototype">See these components in Planner <ArrowUpRight aria-hidden="true" size={17} /></Link>
+        <ApprovalDemo />
+        <Link className={css.tableLink} href="/planner#laptop-prototype">Try the full request in Planner <ArrowUpRight aria-hidden="true" size={17} /></Link>
       </details>
       <details>
         <summary>Keeping wide tables readable <ChevronDown aria-hidden="true" /></summary>
@@ -127,7 +119,7 @@ function Decisions() {
         </a>
       </details>
       <details>
-        <summary>How I choose between similar controls <ChevronDown aria-hidden="true" /></summary>
+        <summary>Choosing the right control <ChevronDown aria-hidden="true" /></summary>
         <ul>
           <li>Use a <a href="#select">select</a> for a short list people can scan.
             Use a <a href="#combobox">combobox</a> when typing a few letters is faster than scrolling.</li>
@@ -138,7 +130,7 @@ function Decisions() {
         </ul>
       </details>
       <details>
-        <summary>What I check for accessibility <ChevronDown aria-hidden="true" /></summary>
+        <summary>Testing keyboard and screen reader support <ChevronDown aria-hidden="true" /></summary>
         <p>
           Open the <a href="#modal">dialog</a> and press Tab. Focus should move between the controls
           inside the dialog. Press Escape and focus should return to the button that opened it.
@@ -150,7 +142,7 @@ function Decisions() {
         </p>
       </details>
       <details>
-        <summary>How I’d review a new component <ChevronDown aria-hidden="true" /></summary>
+        <summary>Reviewing a new component <ChevronDown aria-hidden="true" /></summary>
         <p>I maintain the library myself. On a team, I’d ask three questions before adding a component.</p>
         <ol>
           <li><strong>Do we need it?</strong> Show where an existing component falls short and
@@ -170,27 +162,24 @@ export function DesignSystemStory({ count }: { count: number }) {
     <>
       <header className={css.hero}>
         <div className={css.wrap}>
+          <h1>AI-ready <em>design system.</em></h1>
           <div className={css.intro}>
-            <h1>React <em>design system.</em></h1>
             <p>
-              I designed and built reusable components for forms, navigation and data tables.
-              Try them here, see when to use each one and copy the React code.
+              I built a React library that helps designers, developers and AI tools
+              choose the right component for each task.
             </p>
             <div className={css.links}>
               <a href="#catalog"><span><span className={css.browse}>Browse </span>{count} components</span> <ArrowDown size={17} aria-hidden="true" /></a>
               <a href="#case-study">Case study <ArrowDown size={17} aria-hidden="true" /></a>
             </div>
           </div>
-          <ApprovalDemo />
         </div>
       </header>
+      <DesignPlayground />
       <section id="case-study" aria-labelledby="story-title" tabIndex={-1} className={css.story}>
         <div className={css.wrap}>
           <div className={css.lead}>
-            <h2 id="story-title" className="home-title">What belongs in the <em>library?</em></h2>
-            <p>
-              I fix shared problems in the library so every app gets the change. Rules specific to one task stay in the app.
-            </p>
+            <h2 id="story-title" className="home-title">Designing for <em>reuse.</em></h2>
             <ChartStory />
           </div>
           <Decisions />

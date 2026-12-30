@@ -87,7 +87,10 @@ export function LineChart({ title, data, selectedIndex, onSelect, formatValue = 
         top: 100 * p.y / 120 + "%", width: targetWidth,
       }} />)}
     </div>
-    <div aria-hidden><span>{series[0].label}</span>{series.length > 1 && <span>{series[series.length - 1].label}</span>}</div>
+    {points.length > 2 && points.length <= 5 && points.every(p => p.label.length <= 3)
+      ? <div className="av-line__days" aria-hidden>{points.map(p =>
+          <span key={p.index} style={{ left: 100 * p.x / 320 + "%" }}>{p.label}</span>)}</div>
+      : <div aria-hidden><span>{series[0].label}</span>{series.length > 1 && <span>{series[series.length - 1].label}</span>}</div>}
     <details><summary>View values</summary>
       <table><caption className="av-sr-only">{title}</caption><tbody>
         {series.map((p,i) => <tr key={i}><th scope="row">{p.label}</th><td>{formatValue(p.value)}</td></tr>)}

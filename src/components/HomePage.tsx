@@ -363,16 +363,15 @@ export default function HomePage() {
 
           <article className={product.project}>
             <Reveal className={product.copy}>
-              <h3 className="home-heading">React design system</h3>
+              <h3 className="home-heading">AI-ready design system</h3>
               <p className="home-copy">
-                I built a library of React and TypeScript components that teams
-                can use across products. A form field shows errors and handles
-                keyboard focus the same way on a sign-up page or in an internal tool.
+                I built the React components behind this table and Product Planner’s
+                prototypes. I also wrote rules for when to use each component.
               </p>
               <p className="home-copy">
-                Try a component, copy the code and adapt it to your app. You can
-                change the colors, type and spacing in one place. I use the same
-                library here and in Planner’s interactive prototypes.
+                In the playground, compare flight prices and change the passenger
+                count to see the total update. Open Decisions to see why I chose
+                each component.
               </p>
               <div className={product.links}>
                 <Link href="/design-system">Explore the design system <ArrowUpRight /></Link>

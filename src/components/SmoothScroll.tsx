@@ -8,6 +8,7 @@ import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const previousPath = useRef(pathname);
   const reduceMotion = usePrefersReducedMotion();
   const scroller = useRef<Lenis | null>(null);
   const island = pathname === "/drift" || pathname.startsWith("/drift/");
@@ -19,8 +20,10 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     else window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  // Reset scroll before the browser paints the new page.
+  // Reset only on navigation. A visitor may already have scrolled before hydration.
   useLayoutEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
     if (window.location.hash) return;
 
     window.scrollTo(0, 0);
@@ -37,9 +40,6 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       touchMultiplier: 2,
     });
     scroller.current = lenis;
-
-    // Force Lenis to start at 0 in case it read a stale scroll position
-    if (!window.location.hash) lenis.scrollTo(0, { immediate: true });
 
     // Intercept hash-anchor clicks and route through Lenis
     const handleAnchorClick = (e: MouseEvent) => {

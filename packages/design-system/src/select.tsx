@@ -119,7 +119,7 @@ export function SelectControl({
                 if (event.key === "Escape") event.stopPropagation();
               }}
             >
-              <Select.List className="av-select__viewport">
+              <Select.List aria-label={ariaLabel} aria-labelledby={labelledBy} className="av-select__viewport">
                 {options.map((option, index) => (
                   <Select.Item className="av-select__option" key={`${index}-${option.value}`} value={`option-${index}`} disabled={option.disabled}>
                     <Select.ItemText>{option.label}</Select.ItemText>
@@ -143,9 +143,10 @@ export function SelectField({ label, hint, error, id, className = "", children, 
 
   return (
     <div className="av-field">
-      <label className="av-label" htmlFor={fieldId}>{label}</label>
+      <label className="av-label" id={`${generatedId}-label`} htmlFor={fieldId}>{label}</label>
       <SelectControl
         id={fieldId}
+        aria-labelledby={props["aria-label"] ? undefined : `${generatedId}-label`}
         className={className}
         aria-invalid={error ? true : invalid}
         aria-describedby={[describedBy, hint || error ? descriptionId : ""].filter(Boolean).join(" ") || undefined}

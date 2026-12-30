@@ -1,5 +1,7 @@
 import { type Direction, assessIntake, isDirection, isFollowUp } from "@/lib/planner-intake";
 import { createHmac } from "node:crypto";
+import { playgroundInstructions, playgroundSchema } from "@/lib/playground-schema";
+import { isView } from "@/lib/playground";
 import { NextRequest, NextResponse } from "next/server";
 import {
   buildUXSystemPrompt,
@@ -275,6 +277,8 @@ export async function POST(request: NextRequest) {
     body === null ||
     !("idea" in body) ||
     typeof body.idea !== "string" ||
+    ("playground" in body && (body.playground !== true || body.idea.length > 4000 ||
+      "materials" in body || "context" in body || "followUp" in body || "direction" in body)) ||
     ("materials" in body && !isPlanMaterials(body.materials)) ||
     (!body.idea.trim() && !("materials" in body && isPlanMaterials(body.materials) && body.materials.length > 0)) ||
     ("platform" in body && body.platform !== "Recommend" && !isUXPlatform(body.platform)) ||
@@ -294,9 +298,10 @@ export async function POST(request: NextRequest) {
   const context = "context" in body && isPlanContext(body.context) ? body.context : {};
   const materials = "materials" in body && isPlanMaterials(body.materials) ? body.materials : [];
   const followUp = "followUp" in body && isFollowUp(body.followUp) ? body.followUp : undefined;
+  const playground = "playground" in body;
   const { direction, reply } = assessIntake({
     idea: body.idea, context, materials, followUp,
-    direction: "direction" in body && isDirection(body.direction) ? body.direction : "auto",
+    direction: playground ? "prototype" : "direction" in body && isDirection(body.direction) ? body.direction : "auto",
   });
   if (reply) return NextResponse.json({ reply });
 
@@ -373,8 +378,8 @@ export async function POST(request: NextRequest) {
 
   const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
   const expires = Date.now() + PROVIDER_TIMEOUT_MS;
-  const prompt = buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp);
-  const input = buildUXUserPrompt(body.idea.trim(), context, materials, followUp);
+  const prompt = playground ? playgroundInstructions : buildUXSystemPrompt("platform" in body && isUXPlatform(body.platform) ? body.platform : "Recommend", direction, !!followUp);
+  const input = playground ? body.idea.trim() : buildUXUserPrompt(body.idea.trim(), context, materials, followUp);
   const identifier = safetyIdentifier(clientAddress, apiKey);
   // One visitor action, one deadline, at most two budgeted provider requests.
   // Never concatenate partial JSON or replay untrusted output as instructions.
@@ -387,7 +392,9 @@ export async function POST(request: NextRequest) {
     const { requestId, truncated } = response;
     let issue = "reply";
     if (!truncated) {
-      const result = readPlannerResponse(response.raw, direction, !!followUp, path => { issue = path; });
+      const result = playground
+        ? (isView(response.raw) ? { view: response.raw } : null)
+        : readPlannerResponse(response.raw, direction, !!followUp, path => { issue = path; });
       if (result) return NextResponse.json(result);
     }
     console.warn("Planner generation needs recovery", {
@@ -405,6 +412,10 @@ export async function POST(request: NextRequest) {
         { status: 502, headers: { "X-Planner-Error": truncated ? "output_limit" : "invalid_plan" } },
       );
     }
+    if (playground) {
+      recovery = "\nStart over with a smaller screen. Use distinct short labels, options only for choices and data only for charts or records. Put confirmation last.";
+      continue;
+    }
     recovery = "\n" + (truncated ? "The previous output reached its token limit."
       : "The previous response failed validation at " + issue + ".")
       + " Start fresh. Preserve the requested format, functional requirements, named resources and numbers. "
@@ -414,8 +425,8 @@ export async function POST(request: NextRequest) {
 
   async function generate(attempt: number, instructions: string) {
     const retry = attempt === 2;
-    const schema = plannerResponseSchema(direction, !!followUp, retry);
-    const limit = outputBudget[direction] + (retry ? 2_000 : 0);
+    const schema = playground ? playgroundSchema : plannerResponseSchema(direction, !!followUp, retry);
+    const limit = (playground ? 3600 : outputBudget[direction]) + (retry ? 2_000 : 0);
     let providerResponse: Response;
     let providerPayload: unknown;
     try {
@@ -437,7 +448,7 @@ export async function POST(request: NextRequest) {
           text: {
             format: {
               type: "json_schema",
-              name: "ux_architecture",
+              name: playground ? "component_playground" : "ux_architecture",
               strict: true,
               schema,
             },

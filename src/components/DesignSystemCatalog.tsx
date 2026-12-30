@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import registry from "@/lib/component-registry.json";
 import { flushSync } from "react-dom";
 import { DesignSystemStory, weeklyTasks } from "./DesignSystemStory";
 import css from "./design-system-story.module.css";
@@ -11,7 +12,7 @@ import {
   ChevronDown,
   Compass,
   Copy,
-  Ellipsis,
+  Bookmark,
   Layers,
   LayoutGrid,
   MousePointerClick,
@@ -35,6 +36,7 @@ import {
   ComboboxField,
   CommandPalette,
   DataTable,
+  AvailabilityCalendar,
   DateField,
   DateRangeField,
   Drawer,
@@ -69,6 +71,7 @@ import {
 } from "@akhil-vanga/design-system";
 
 const sections = [
+  { id: "playground", label: "AI playground", icon: LayoutGrid },
   { id: "case-study", label: "Case study", icon: Compass },
   { id: "foundations", label: "Foundations", icon: Palette },
   { id: "actions", label: "Actions", icon: MousePointerClick },
@@ -80,55 +83,7 @@ const sections = [
   { id: "layout", label: "Layout", icon: LayoutGrid },
 ];
 
-const searchableComponents = [
-  { name: "Button", section: "actions", terms: "button action primary secondary ghost danger sizes loading" },
-  { name: "Badge", section: "actions", terms: "badge tag status chip" },
-  { name: "Avatar", section: "actions", terms: "avatar profile image initials" },
-  { name: "Icon button", section: "actions", terms: "icon only button action accessible label" },
-  { name: "Search field", section: "forms", terms: "search find query filter input" },
-  { name: "Quantity stepper", section: "forms", terms: "quantity stepper number count increment decrement" },
-  { name: "Segmented control", section: "forms", terms: "segmented switch filter buttons options" },
-  { name: "Progress ring", section: "feedback", terms: "ring progress circle completion percentage donut" },
-  { name: "Action row", section: "data", terms: "select list row item details button" },
-  { name: "Line chart", section: "data", terms: "chart graph trend line time series" },
-  { name: "Text field", section: "forms", terms: "input text email password field label validation" },
-  { name: "Text area", section: "forms", terms: "textarea multiline form" },
-  { name: "Date field", section: "forms", terms: "date picker calendar date input datepicker" },
-  { name: "Date range", section: "forms", terms: "date range start end calendar" },
-  { name: "Time picker", section: "forms", terms: "time picker hours minutes input" },
-  { name: "Color picker", section: "forms", terms: "color colour picker hex input" },
-  { name: "Rich-text editor", section: "forms", terms: "rich text editor formatting bold italic document" },
-  { name: "Range slider", section: "forms", terms: "slider range volume control" },
-  { name: "File dropzone", section: "forms", terms: "upload file drag drop attachment" },
-  { name: "Select", section: "forms", terms: "dropdown select option form" },
-  { name: "Combobox", section: "forms", terms: "search filter select option" },
-  { name: "Multi-select", section: "forms", terms: "multiple select search options chips" },
-  { name: "Checkbox", section: "forms", terms: "checkbox consent form" },
-  { name: "Switch", section: "forms", terms: "toggle switch setting" },
-  { name: "Radio group", section: "forms", terms: "radio choice form" },
-  { name: "Alert", section: "feedback", terms: "alert banner info error warning success" },
-  { name: "Toast", section: "feedback", terms: "toast notification message" },
-  { name: "Progress", section: "feedback", terms: "progress bar loading completion" },
-  { name: "Skeleton", section: "feedback", terms: "skeleton loading placeholder" },
-  { name: "Spinner", section: "feedback", terms: "spinner loading progress" },
-  { name: "Empty state", section: "feedback", terms: "empty state no results" },
-  { name: "Modal", section: "overlays", terms: "dialog modal overlay" },
-  { name: "Popover", section: "overlays", terms: "popover popup help context overlay" },
-  { name: "Drawer", section: "overlays", terms: "drawer side panel overlay" },
-  { name: "Command palette", section: "overlays", terms: "command palette search actions" },
-  { name: "Dropdown menu", section: "overlays", terms: "menu dropdown actions" },
-  { name: "Tooltip", section: "overlays", terms: "tooltip hint hover" },
-  { name: "Accordion", section: "overlays", terms: "accordion disclosure collapse" },
-  { name: "Tabs", section: "navigation", terms: "tabs tablist navigation" },
-  { name: "Breadcrumbs", section: "navigation", terms: "breadcrumbs navigation path" },
-  { name: "Pagination", section: "navigation", terms: "pagination pages next previous" },
-  { name: "Tree view", section: "navigation", terms: "tree hierarchy folders navigation" },
-  { name: "Data table", section: "data", terms: "table rows columns data grid filter sort search pagination responsive sticky" },
-  { name: "Bar chart", section: "data", terms: "chart graph data visualization bars" },
-  { name: "Card", section: "layout", terms: "card surface panel" },
-  { name: "Grid", section: "layout", terms: "grid layout columns responsive" },
-  { name: "Stack", section: "layout", terms: "stack layout vertical spacing" },
-];
+const searchableComponents = Object.values(registry);
 
 const projectTools = [
   { value: "figma", label: "Figma" },
@@ -244,14 +199,14 @@ function Showcase({
   id,
   title,
   description,
-  tags,
+  terms: tags,
   code,
   children,
 }: {
   id: string;
   title: string;
   description: string;
-  tags: string;
+  terms: string;
   code: string;
   children: ReactNode;
 }) {
@@ -395,11 +350,17 @@ export function DesignSystemCatalog() {
   const [page, setPage] = useState(2);
   const [modalOpen, setModalOpen] = useState(false);
   const [toastVisible, setToastVisible] = useState(false);
+  const [lastButton, setLastButton] = useState("");
+  const [bookmarked, setBookmarked] = useState(false);
+  const [created, setCreated] = useState(false);
+  const [menuChoice, setMenuChoice] = useState("");
+  const [invitePreview, setInvitePreview] = useState(false);
   const [buttonVariant, setButtonVariant] = useState<ButtonVariant>("primary");
   const [buttonSize, setButtonSize] = useState<ComponentSize>("md");
   const [buttonDisabled, setButtonDisabled] = useState(false);
   const [buttonLoading, setButtonLoading] = useState(false);
   const [rangeValue, setRangeValue] = useState(68);
+  const [availableDay, setAvailableDay] = useState("2027-06-10");
   const [launchDate, setLaunchDate] = useState("2026-12-04");
   const [projectDates, setProjectDates] = useState({ start: "", end: "" });
   const [lastCommand, setLastCommand] = useState("");
@@ -586,14 +547,15 @@ export function DesignSystemCatalog() {
 
           <section id="actions" hidden={!visibleSections.has("actions")} className="scroll-mt-24">
             <SectionHeading title="Actions" detail="Make the primary action easy to spot and give each button a clear label." />
-            {show("Button") && <Showcase id="button" title="Button" tags="action primary secondary ghost danger sizes loading" description="Use one primary action for the next step. Keep alternatives secondary and use the danger variant for destructive actions." code={`import { Button } from "@akhil-vanga/design-system";\n\n<Button variant="primary" size="md">Create project</Button>\n<Button variant="secondary" disabled>Unavailable</Button>\n<Button variant="primary" loading>Saving</Button>`}>
-              <Button>Primary action</Button>
-              <Button variant="secondary">Secondary</Button>
-              <Button variant="ghost">Ghost</Button>
-              <Button variant="danger">Destructive</Button>
-              <Button size="sm" variant="secondary">Small</Button>
-              <Button size="lg">Large</Button>
+            {show("Button") && <Showcase {...registry.Button} code={`import { Button } from "@akhil-vanga/design-system";\n\n<Button variant="primary" size="md">Create project</Button>\n<Button variant="secondary" disabled>Unavailable</Button>\n<Button variant="primary" loading>Saving</Button>`}>
+              <Button onClick={() => setLastButton("Primary")}>Primary action</Button>
+              <Button variant="secondary" onClick={() => setLastButton("Secondary")}>Secondary</Button>
+              <Button variant="ghost" onClick={() => setLastButton("Ghost")}>Ghost</Button>
+              <Button variant="danger" onClick={() => setLastButton("Destructive")}>Destructive</Button>
+              <Button size="sm" variant="secondary" onClick={() => setLastButton("Small")}>Small</Button>
+              <Button size="lg" onClick={() => setLastButton("Large")}>Large</Button>
               <Button loading>Saving</Button>
+              <span role="status">{lastButton && lastButton + " button pressed"}</span>
               <div className="w-full border-t border-[var(--border)] pt-4">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <p className="text-[length:var(--type-size-caption)] font-semibold text-[var(--ink)]">Try different button states</p>
@@ -629,20 +591,31 @@ export function DesignSystemCatalog() {
                 <div className="mt-3 flex flex-wrap items-center gap-4">
                   <Checkbox label="disabled" checked={buttonDisabled} onChange={(event) => setButtonDisabled(event.currentTarget.checked)} />
                   <Checkbox label="loading" checked={buttonLoading} onChange={(event) => setButtonLoading(event.currentTarget.checked)} />
-                  <Button variant={buttonVariant} size={buttonSize} disabled={buttonDisabled} loading={buttonLoading}>
+                  <Button variant={buttonVariant} size={buttonSize} onClick={() => setLastButton(buttonSize + " " + buttonVariant)} disabled={buttonDisabled} loading={buttonLoading}>
                     Try it out
                   </Button>
                 </div>
               </div>
             </Showcase>}
             <div className="mt-4 grid gap-4 sm:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Badge") && <Showcase id="badge" title="Badge" tags="tag chip status" description="Show a short status, category or count beside the item it describes." code={`import { Badge } from "@akhil-vanga/design-system";\n\n<Badge tone="success">Published</Badge>\n<Badge tone="warning">In review</Badge>`}>
+              {show("Badge") && <Showcase {...registry.Badge} code={`import { Badge } from "@akhil-vanga/design-system";\n\n<Badge tone="success">Published</Badge>\n<Badge tone="warning">In review</Badge>`}>
                 <Badge tone="brand">New</Badge><Badge tone="success">Published</Badge><Badge tone="warning">In review</Badge><Badge tone="danger">Blocked</Badge>
               </Showcase>}
-              {show("Icon button") && <Showcase id="icon-button" title="Icon button" tags="icon only button action accessible label" description="Use a familiar icon when space is tight. Give it a label that names the action." code={`import { IconButton } from "@akhil-vanga/design-system";\nimport { Ellipsis } from "lucide-react";\n\n<IconButton label="More options"><Ellipsis size={18} aria-hidden="true" /></IconButton>`}>
-                <IconButton label="More options"><Ellipsis size={18} aria-hidden="true" /></IconButton><span className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Every icon button requires an accessible name.</span>
+              {show("Icon button") && <Showcase {...registry.IconButton} code={`import { IconButton } from "@akhil-vanga/design-system";
+import { Bookmark } from "lucide-react";
+import { useState } from "react";
+
+const [saved, setSaved] = useState(false);
+
+<IconButton label="Bookmark" aria-pressed={saved} onClick={() => setSaved(!saved)}>
+  <Bookmark size={18} fill={saved ? "currentColor" : "none"} aria-hidden />
+</IconButton>`}>
+                <IconButton label="Bookmark" aria-pressed={bookmarked} onClick={() => setBookmarked(!bookmarked)}>
+                  <Bookmark size={18} fill={bookmarked ? "currentColor" : "none"} aria-hidden />
+                </IconButton>
+                <span role="status">{bookmarked ? "Bookmarked" : "Add a bookmark"}</span>
               </Showcase>}
-              {show("Avatar") && <Showcase id="avatar" title="Avatar" tags="profile image initials" description="Show a person’s photo or use their initials when a photo is unavailable." code={`import { Avatar } from "@akhil-vanga/design-system";\n\n<Avatar name="Akhil Vanga" size="md" />`}>
+              {show("Avatar") && <Showcase {...registry.Avatar} code={`import { Avatar } from "@akhil-vanga/design-system";\n\n<Avatar name="Akhil Vanga" size="md" />`}>
                 <Avatar name="Akhil Vanga" size="sm" /><Avatar name="Maya Chen" /><Avatar name="Jordan Lee" size="lg" />
                 <span className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Akhil Vanga · Maya Chen · Jordan Lee</span>
               </Showcase>}
@@ -652,60 +625,77 @@ export function DesignSystemCatalog() {
           <section id="forms" hidden={!visibleSections.has("forms")} className="scroll-mt-24">
             <SectionHeading title="Forms & inputs" detail="Choose a control based on what people need to enter and how many choices they have." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Search field") && <Showcase id="search-field" title="Search field" tags="search query filter" description="Filter the items on screen as someone types. Keep the query visible so they can change it." code={`import { SearchField } from "@akhil-vanga/design-system";\n\n<SearchField label="Find a city" value={query} onChange={setQuery} />`}>
+              {show("Search field") && <Showcase {...registry.SearchField} code={`import { SearchField } from "@akhil-vanga/design-system";\n\n<SearchField label="Find a city" value={query} onChange={setQuery} />`}>
                 <SearchField label="Find a city" value={term} onChange={setTerm} />
                 <p role="status">{["Boston","Chicago","Denver","Seattle"].filter(city => city.toLowerCase().includes(term.toLowerCase())).join(" · ") || "No cities found."}</p>
               </Showcase>}
-              {show("Quantity stepper") && <Showcase id="quantity-stepper" title="Quantity stepper" tags="quantity stepper count" description="Use for small changes in whole numbers. Set a minimum and maximum to make the limits clear." code={`import { QuantityStepper } from "@akhil-vanga/design-system";\n\n<QuantityStepper label="Seats" min={1} max={6} value={seats} onChange={setSeats} />`}>
+              {show("Quantity stepper") && <Showcase {...registry.QuantityStepper} code={`import { QuantityStepper } from "@akhil-vanga/design-system";\n\n<QuantityStepper label="Seats" min={1} max={6} value={seats} onChange={setSeats} />`}>
                 <span>Seats per booking</span>
                 <QuantityStepper label="Seats" min={1} max={6} value={seats} onChange={setSeats} />
               </Showcase>}
-              {show("Segmented control") && <Showcase id="segmented-control" title="Segmented control" tags="segmented filter buttons" description="Switch between a few mutually exclusive options without leaving the current view." code={`import { SegmentedControl } from "@akhil-vanga/design-system";\n\n<SegmentedControl label="Period" options={["Day","Week","Month"]} value={period} onChange={setPeriod} />`}>
+              {show("Segmented control") && <Showcase {...registry.SegmentedControl} code={`import { SegmentedControl } from "@akhil-vanga/design-system";\n\n<SegmentedControl label="Period" options={["Day","Week","Month"]} value={period} onChange={setPeriod} />`}>
                 <SegmentedControl label="Period" options={["Day","Week","Month"]} value={period} onChange={setPeriod} />
               </Showcase>}
-              {show("Text field") && <Showcase id="text-field" title="Text field" tags="input text email password label validation" description="Use for a short answer, such as an email address. The field links its label, hint and error to the input." code={`import { TextField } from "@akhil-vanga/design-system";\n\n<TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." />`}>
+              {show("Text field") && <Showcase {...registry.TextField} code={`import { TextField } from "@akhil-vanga/design-system";\n\n<TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." />`}>
                 <div className="w-full max-w-sm"><TextField label="Work email" type="email" placeholder="you@company.com" hint="We'll never share your email." /></div>
               </Showcase>}
-              {show("Text area") && <Showcase id="text-area" title="Text area" tags="textarea multiline form" description="Give longer answers room to wrap across lines. Labels, hints and errors work the same way as in a text field." code={`import { TextArea } from "@akhil-vanga/design-system";\n\n<TextArea label="Project notes" placeholder="Share a few details…" rows={3} />`}>
+              {show("Text area") && <Showcase {...registry.TextArea} code={`import { TextArea } from "@akhil-vanga/design-system";\n\n<TextArea label="Project notes" placeholder="Share a few details…" rows={3} />`}>
                 <div className="w-full"><TextArea label="Project notes" placeholder="Share a few details…" rows={2} /></div>
               </Showcase>}
-              {show("Time picker") && <Showcase id="time-picker" title="Time picker" tags="time hours minutes" description="Type a time or choose one from a 24-hour clock. Set the earliest time, latest time and interval." code={`import { TimeField } from "@akhil-vanga/design-system";\n\n<TimeField label="Meeting time" name="meetingTime" min="09:00" max="17:00" />`}>
+              {show("Time picker") && <Showcase {...registry.TimeField} code={`import { TimeField } from "@akhil-vanga/design-system";\n\n<TimeField label="Meeting time" name="meetingTime" min="09:00" max="17:00" />`}>
                 <div className="w-full max-w-sm"><TimeField label="Meeting time" name="meetingTime" min="09:00" max="17:00" hint="Use 24-hour time, between 09:00 and 17:00." /></div>
               </Showcase>}
-              {show("Color picker") && <Showcase id="color-picker" title="Color picker" tags="color colour hex" description="Choose a color with the device’s color picker. The field returns a hex value without transparency." code={`import { ColorField } from "@akhil-vanga/design-system";\n\n<ColorField label="Accent color" name="accentColor" defaultValue="#0f64aa" />`}>
+              {show("Color picker") && <Showcase {...registry.ColorField} code={`import { ColorField } from "@akhil-vanga/design-system";\n\n<ColorField label="Accent color" name="accentColor" defaultValue="#0f64aa" />`}>
                 <div className="w-full max-w-sm"><ColorField label="Accent color" name="accentColor" defaultValue="#0f64aa" hint="Choose an opaque color." /></div>
               </Showcase>}
-              {show("Rich-text editor") && <Showcase id="rich-text-editor" title="Rich-text editor" tags="rich text formatting editor" description="Use when people need headings, lists or emphasis. The editor saves the formatted text as Tiptap JSON." code={`import { RichTextEditor, type RichTextDocument } from "@akhil-vanga/design-system";\n\n<RichTextEditor label="Project notes" onChange={(document: RichTextDocument) => saveDocument(document)} />`}>
+              {show("Rich-text editor") && <Showcase {...registry.RichTextEditor} code={`import { RichTextEditor, type RichTextDocument } from "@akhil-vanga/design-system";\n\n<RichTextEditor label="Project notes" onChange={(document: RichTextDocument) => saveDocument(document)} />`}>
                 <div className="w-full"><RichTextEditor label="Project notes editor" hint="Select text to apply formatting." defaultValue={{ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Write your project notes here." }] }] }} /></div>
               </Showcase>}
-              {show("Date field") && <Showcase id="date-field" title="Date field" tags="date picker calendar date input" description="Type a date or choose one from the calendar. You can set the earliest and latest dates. On phones, the calendar opens from the bottom." code={`import { DateField } from "@akhil-vanga/design-system";\n\nconst [launchDate, setLaunchDate] = useState("2026-12-04");\n\n<DateField\n  label="Launch date"\n  value={launchDate}\n  onChange={setLaunchDate}\n  min="2026-01-01"\n  name="launchDate"\n/>`}>
+              {show("Availability calendar") && <Showcase {...registry.AvailabilityCalendar} code={`import { useState } from "react";
+import { AvailabilityCalendar } from "@akhil-vanga/design-system";
+
+const [date, setDate] = useState("2027-06-10");
+const days = Array.from({ length: 61 }, (_, i) => ({
+  date: new Date(Date.UTC(2027, 5, i + 1)).toISOString().slice(0, 10),
+  detail: (1 + i % 4) + " left",
+})).filter((_, i) => i % 5 !== 0);
+<AvailabilityCalendar label="Available dates" days={days} value={date} onChange={setDate} />`}>
+                <div className="w-full max-w-md">
+                  <AvailabilityCalendar label="Available dates" days={Array.from({length: 61}, (_,i) => ({
+                    date: new Date(Date.UTC(2027,5,i+1)).toISOString().slice(0,10),
+                    detail: (1 + i%4) + " left",
+                  })).filter((_,i) => i%5 !== 0)} value={availableDay} onChange={setAvailableDay} />
+                  <p role="status">Selected date · {availableDay}</p>
+                </div>
+              </Showcase>}
+              {show("Date field") && <Showcase {...registry.DateField} code={`import { DateField } from "@akhil-vanga/design-system";\n\nconst [launchDate, setLaunchDate] = useState("2026-12-04");\n\n<DateField\n  label="Launch date"\n  value={launchDate}\n  onChange={setLaunchDate}\n  min="2026-01-01"\n  name="launchDate"\n/>`}>
                 <div className="w-full max-w-sm"><DateField label="Launch date" value={launchDate} onChange={setLaunchDate} min="2026-01-01" name="launchDate" hint="Dates before Jan 1, 2026 aren't available." /></div>
               </Showcase>}
-              {show("Date range") && <Showcase id="date-range" title="Date range" tags="date range start end calendar" description="Choose a start and end date. The end date can’t come before the start date. Both values use YYYY-MM-DD." code={`import { useState } from "react";\nimport { DateRangeField } from "@akhil-vanga/design-system";\n\nconst [dates, setDates] = useState({ start: "", end: "" });\n\n<DateRangeField label="Project dates" value={dates} onChange={setDates} startName="start" endName="end" />`}>
+              {show("Date range") && <Showcase {...registry.DateRangeField} code={`import { useState } from "react";\nimport { DateRangeField } from "@akhil-vanga/design-system";\n\nconst [dates, setDates] = useState({ start: "", end: "" });\n\n<DateRangeField label="Project dates" value={dates} onChange={setDates} startName="start" endName="end" />`}>
                 <div className="w-full"><DateRangeField label="Project dates" value={projectDates} onChange={setProjectDates} startName="start" endName="end" /></div>
               </Showcase>}
-              {show("Range slider") && <Showcase id="range-slider" title="Range slider" tags="slider range volume control" description="Use a slider when an approximate value is enough. Drag the handle or use the arrow keys to adjust the value." code={`import { RangeSlider } from "@akhil-vanga/design-system";\n\n<RangeSlider label="Volume" min={0} max={100} value={volume} onChange={setVolume} />`}>
+              {show("Range slider") && <Showcase {...registry.RangeSlider} code={`import { RangeSlider } from "@akhil-vanga/design-system";\n\n<RangeSlider label="Volume" min={0} max={100} value={volume} onChange={setVolume} />`}>
                 <div className="w-full max-w-sm"><RangeSlider label="Prototyping progress" value={rangeValue} onChange={setRangeValue} /></div>
               </Showcase>}
-              {show("File dropzone") && <Showcase id="file-dropzone" title="File upload" tags="upload file drag drop attachment" description="Let people drop files or choose them from their device. List accepted formats before they select a file." code={`import { FileDropzone } from "@akhil-vanga/design-system";\n\n<FileDropzone label="Add attachments" accept="image/*,.pdf" multiple />`}>
+              {show("File dropzone") && <Showcase {...registry.FileDropzone} code={`import { FileDropzone } from "@akhil-vanga/design-system";\n\n<FileDropzone label="Add attachments" accept="image/*,.pdf" multiple />`}>
                 <div className="w-full"><FileDropzone label="Drop files here or browse" hint="PNG, JPG or PDF" accept="image/png,image/jpeg,.pdf" multiple /></div>
               </Showcase>}
-              {show("Select") && <Showcase id="select" title="Select" tags="dropdown option form" description="Use a select when people can scan a short list. For a longer list they need to search, use a combobox." code={`import { SelectField } from "@akhil-vanga/design-system";\n\n<SelectField label="Team size" defaultValue="">\n  <option value="" disabled>Select a team size</option>\n  <option value="small">1–10 people</option>\n</SelectField>`}>
+              {show("Select") && <Showcase {...registry.SelectField} code={`import { SelectField } from "@akhil-vanga/design-system";\n\n<SelectField label="Team size" defaultValue="">\n  <option value="" disabled>Select a team size</option>\n  <option value="small">1–10 people</option>\n</SelectField>`}>
                 <div className="w-full max-w-sm"><SelectField label="Team size" defaultValue=""><option value="" disabled>Select a team size</option><option value="small">1–10 people</option><option value="medium">11–50 people</option><option value="large">51+ people</option></SelectField></div>
               </Showcase>}
-              {show("Combobox") && <Showcase id="combobox" title="Combobox" tags="search filter select option" description="Use this when people know part of a name and need to narrow the list as they type." code={`import { ComboboxField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<ComboboxField label="Primary tool" name="tool" options={tools} />`}>
+              {show("Combobox") && <Showcase {...registry.ComboboxField} code={`import { ComboboxField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<ComboboxField label="Primary tool" name="tool" options={tools} />`}>
                 <div className="w-full max-w-sm"><ComboboxField label="Primary tool" name="tool" options={projectTools} /></div>
               </Showcase>}
-              {show("Multi-select") && <Showcase id="multi-select" title="Multi-select" tags="multiple select search options chips" description="Search for and select multiple options. Selected items can be removed using the keyboard." code={`import { MultiSelectField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<MultiSelectField label="Tools" name="tools" options={tools} />`}>
+              {show("Multi-select") && <Showcase {...registry.MultiSelectField} code={`import { MultiSelectField } from "@akhil-vanga/design-system";\n\nconst tools = [{ value: "figma", label: "Figma" }, { value: "sketch", label: "Sketch" }];\n<MultiSelectField label="Tools" name="tools" options={tools} />`}>
                 <div className="w-full max-w-sm"><MultiSelectField label="Tools" name="tools" options={projectTools} /></div>
               </Showcase>}
-              {show("Checkbox") && <Showcase id="checkbox" title="Checkbox" tags="consent form" description="Let people choose options independently or confirm a decision before continuing." code={`import { Checkbox } from "@akhil-vanga/design-system";\n\n<Checkbox label="Send me product updates" />`}>
+              {show("Checkbox") && <Showcase {...registry.Checkbox} code={`import { Checkbox } from "@akhil-vanga/design-system";\n\n<Checkbox label="Send me product updates" />`}>
                 <Checkbox label="Send me product updates" defaultChecked />
               </Showcase>}
-              {show("Switch") && <Showcase id="switch" title="Switch" tags="toggle setting" description="Use for a setting that takes effect as soon as someone turns it on or off." code={`import { Switch } from "@akhil-vanga/design-system";\n\n<Switch label="Enable notifications" checked={enabled} onChange={setEnabled} />`}>
+              {show("Switch") && <Showcase {...registry.Switch} code={`import { Switch } from "@akhil-vanga/design-system";\n\n<Switch label="Enable notifications" checked={enabled} onChange={setEnabled} />`}>
                 <Switch label="Enable notifications" checked={switchOn} onChange={setSwitchOn} />
               </Showcase>}
-              {show("Radio group") && <Showcase id="radio-group" title="Radio group" tags="radio choice form" description="Show the options together when people need to compare them and choose just one." code={`import { RadioGroup } from "@akhil-vanga/design-system";\n\n<RadioGroup legend="Billing" name="billing" value={billing} onChange={setBilling}\n  options={[{ label: "Monthly", value: "monthly" }, { label: "Yearly", value: "yearly" }]} />`}>
+              {show("Radio group") && <Showcase {...registry.RadioGroup} code={`import { RadioGroup } from "@akhil-vanga/design-system";\n\n<RadioGroup legend="Billing" name="billing" value={billing} onChange={setBilling}\n  options={[{ label: "Monthly", value: "monthly" }, { label: "Yearly", value: "yearly" }]} />`}>
                 <RadioGroup legend="Billing cycle" name="catalog-billing" value={radio} onChange={setRadio} options={[{ label: "Monthly", value: "monthly" }, { label: "Yearly (save 20%)", value: "yearly" }]} />
               </Showcase>}
             </div>
@@ -714,27 +704,28 @@ export function DesignSystemCatalog() {
           <section id="feedback" hidden={!visibleSections.has("feedback")} className="scroll-mt-24">
             <SectionHeading title="Feedback" detail="Show what’s happening, whether an action worked and how to recover if it failed." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Alert") && <Showcase id="alert" title="Alert" tags="banner info error warning success" description="Keep important feedback near the task until it’s resolved. Say what happened and how to recover." code={`import { Alert } from "@akhil-vanga/design-system";\n\n<Alert tone="success" title="Changes saved">Your settings are up to date.</Alert>`}>
+              {show("Alert") && <Showcase {...registry.Alert} code={`import { Alert } from "@akhil-vanga/design-system";\n\n<Alert tone="success" title="Changes saved">Your settings are up to date.</Alert>`}>
                 <div className="w-full"><Alert tone="success" title="Changes saved">Your settings are up to date.</Alert></div>
               </Showcase>}
-              {show("Toast") && <Showcase id="toast" title="Toast" tags="notification message" description="Briefly confirm a low-risk action, like copying a link. Keep errors that need a response visible in an alert." code={`import { Toast } from "@akhil-vanga/design-system";\n\n<Toast tone="success" title="Invite sent">Your teammate will receive an email shortly.</Toast>`}>
+              {show("Toast") && <Showcase {...registry.Toast} code={`import { Toast } from "@akhil-vanga/design-system";\n\n<Toast tone="success" title="Invite sent">Your teammate will receive an email shortly.</Toast>`}>
                 {toastVisible ? <Toast title="Invite sent">Your teammate will receive an email shortly.</Toast> : <Button variant="secondary" onClick={() => setToastVisible(true)}>Show notification</Button>}
                 {toastVisible && <Button size="sm" variant="ghost" onClick={() => setToastVisible(false)}>Dismiss</Button>}
               </Showcase>}
-              {show("Progress ring") && <Showcase id="progress-ring" title="Progress ring" tags="progress circle ring" description="Show how much of a known total is complete. Pair the percentage with the count it represents." code={`import { ProgressRing } from "@akhil-vanga/design-system";\n\n<ProgressRing label="Tasks completed" value={4} max={6} />`}>
+              {show("Progress ring") && <Showcase {...registry.ProgressRing} code={`import { ProgressRing } from "@akhil-vanga/design-system";\n\n<ProgressRing label="Tasks completed" value={4} max={6} />`}>
                 <ProgressRing label="Tasks completed" value={4} max={6} />
               </Showcase>}
-              {show("Progress") && <Showcase id="progress" title="Progress" tags="bar loading completion" description="Show how much of a task is complete when you can measure its progress." code={`import { Progress } from "@akhil-vanga/design-system";\n\n<Progress value={68} label="Upload progress" />`}>
+              {show("Progress") && <Showcase {...registry.Progress} code={`import { Progress } from "@akhil-vanga/design-system";\n\n<Progress value={68} label="Upload progress" />`}>
                 <div className="w-full"><div className="mb-2 flex justify-between text-[length:var(--type-size-caption)]"><span>Uploading assets</span><span>68%</span></div><Progress value={68} label="Upload progress" /></div>
               </Showcase>}
-              {show("Skeleton") && <Showcase id="skeleton" title="Skeleton" tags="loading placeholder" description="Reserve space for content as it loads. The placeholder stops animating when people prefer reduced motion." code={`import { Skeleton } from "@akhil-vanga/design-system";\n\n<Skeleton width="70%" height="1.25rem" />`}>
+              {show("Skeleton") && <Showcase {...registry.Skeleton} code={`import { Skeleton } from "@akhil-vanga/design-system";\n\n<Skeleton width="70%" height="1.25rem" />`}>
                 <div className="w-full space-y-2"><Skeleton width="60%" height="1rem" /><Skeleton height=".75rem" /><Skeleton width="82%" height=".75rem" /></div>
               </Showcase>}
-              {show("Spinner") && <Showcase id="spinner" title="Spinner" tags="loading progress" description="Use when you can’t estimate progress. Label the spinner with the task that’s running." code={`import { Spinner } from "@akhil-vanga/design-system";\n\n<Spinner label="Loading results" />`}>
+              {show("Spinner") && <Showcase {...registry.Spinner} code={`import { Spinner } from "@akhil-vanga/design-system";\n\n<Spinner label="Loading results" />`}>
                 <Spinner label="Loading results" /><span className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Loading results</span>
               </Showcase>}
-              {show("Empty state") && <Showcase id="empty-state" title="Empty state" tags="no results" description="Explain why the view is empty and offer a useful next step, such as creating the first project." code={`import { EmptyState, Button } from "@akhil-vanga/design-system";\n\n<EmptyState title="No projects yet" description="Create a project to get started."\n  action={<Button>Create project</Button>} />`}>
-                <div className="w-full"><EmptyState title="No projects yet" description="Create your first project to get started." action={<Button size="sm">Create project</Button>} /></div>
+              {show("Empty state") && <Showcase {...registry.EmptyState} code={`import { EmptyState, Button } from "@akhil-vanga/design-system";\n\n<EmptyState title="No projects yet" description="Create a project to get started."\n  action={<Button>Create project</Button>} />`}>
+                <div className="w-full">{created ? <div className="flex flex-wrap items-center gap-3"><span role="status">Sample project created</span><Button variant="secondary" onClick={() => setCreated(false)}>Reset</Button></div> :
+                  <EmptyState title="No projects yet" description="Create a sample project to get started." action={<Button size="sm" onClick={() => setCreated(true)}>Create project</Button>} />}</div>
               </Showcase>}
             </div>
           </section>
@@ -742,19 +733,20 @@ export function DesignSystemCatalog() {
           <section id="overlays" hidden={!visibleSections.has("overlays")} className="scroll-mt-24">
             <SectionHeading title="Overlays & disclosure" detail="Keep related information close to the action. Use a dialog when the person needs to make a decision before continuing." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Modal") && <Showcase id="modal" title="Modal dialog" tags="dialog modal overlay" description="Ask for one decision before the person continues. Escape closes the dialog and returns focus to the trigger." code={`import { Modal, Button } from "@akhil-vanga/design-system";\n\n<Modal open={open} onClose={() => setOpen(false)} title="Invite your team">\n  Add teammates to collaborate on this project.\n</Modal>`}>
-                <Button onClick={() => setModalOpen(true)}>Open dialog</Button>
-                <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Invite your team" actions={<><Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button><Button onClick={() => setModalOpen(false)}>Send invite</Button></>}>
+              {show("Modal") && <Showcase {...registry.Modal} code={`import { Modal, Button } from "@akhil-vanga/design-system";\n\n<Modal open={open} onClose={() => setOpen(false)} title="Invite your team">\n  Add teammates to collaborate on this project.\n</Modal>`}>
+                <Button onClick={() => { setInvitePreview(false); setModalOpen(true); }}>Open dialog</Button>
+                {invitePreview && <span role="status">Preview complete. No email was sent.</span>}
+                <Modal open={modalOpen} onClose={() => setModalOpen(false)} title="Invite your team" actions={<><Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button><Button onClick={() => { setInvitePreview(true); setModalOpen(false); }}>Preview invite</Button></>}>
                   Add teammates to collaborate on this project.
                 </Modal>
               </Showcase>}
-              {show("Popover") && <Showcase id="popover" title="Popover" tags="popover popup context help" description="Show extra details beside the control that opened them. Custom triggers must forward their ref and props." code={`import { Button, Popover } from "@akhil-vanga/design-system";\n\n<Popover title="Project visibility" trigger={<Button>Visibility details</Button>}>\n  Only invited members can view this project.\n</Popover>`}>
+              {show("Popover") && <Showcase {...registry.Popover} code={`import { Button, Popover } from "@akhil-vanga/design-system";\n\n<Popover title="Project visibility" trigger={<Button>Visibility details</Button>}>\n  Only invited members can view this project.\n</Popover>`}>
                 <Popover title="Project visibility" trigger={<Button variant="secondary">Visibility details</Button>}>Only invited members can view this project.</Popover>
               </Showcase>}
-              {show("Drawer") && <Showcase id="drawer" title="Drawer" tags="drawer side panel overlay" description="Keep the page visible beside a longer task, like editing a record. Close the drawer to work on the page again." code={`import { Button, Drawer } from "@akhil-vanga/design-system";\n\n<Drawer title="Project details" trigger={<Button>Open details</Button>}>\n  Review your project information here.\n</Drawer>`}>
+              {show("Drawer") && <Showcase {...registry.Drawer} code={`import { Button, Drawer } from "@akhil-vanga/design-system";\n\n<Drawer title="Project details" trigger={<Button>Open details</Button>}>\n  Review your project information here.\n</Drawer>`}>
                 <Drawer title="Project details" trigger={<Button variant="secondary">Open details</Button>}>Review your project information here.</Drawer>
               </Showcase>}
-              {show("Command palette") && <Showcase id="command-palette" title="Command palette" tags="command palette search actions" description="Search and run a short list of actions with a keyboard or pointer." code={`import { Button, CommandPalette } from "@akhil-vanga/design-system";\n\n<CommandPalette trigger={<Button>Open commands</Button>} commands={[\n  { id: "new", label: "Create project", onSelect: createProject },\n]} />`}>
+              {show("Command palette") && <Showcase {...registry.CommandPalette} code={`import { Button, CommandPalette } from "@akhil-vanga/design-system";\n\n<CommandPalette trigger={<Button>Open commands</Button>} commands={[\n  { id: "new", label: "Create project", onSelect: createProject },\n]} />`}>
                 <CommandPalette trigger={<Button variant="secondary">Open commands</Button>} commands={[
                   { id: "create", label: "Create project", onSelect: () => setLastCommand("Create project") },
                   { id: "invite", label: "Invite teammate", onSelect: () => setLastCommand("Invite teammate") },
@@ -762,13 +754,14 @@ export function DesignSystemCatalog() {
                 ]} />
                 <span role="status">{lastCommand ? `Selected: ${lastCommand}` : "Choose a command to preview."}</span>
               </Showcase>}
-              {show("Dropdown menu") && <Showcase id="dropdown-menu" title="Dropdown menu" tags="menu dropdown actions" description="Group less frequent actions in a menu. Choose an action, press Escape or click outside to close it." code={`import { DropdownMenu } from "@akhil-vanga/design-system";\n\n<DropdownMenu label="More actions" items={[\n  { label: "Duplicate", onSelect: duplicate },\n  { label: "Archive", onSelect: archive },\n]} />`}>
-                <DropdownMenu label="More actions" items={[{ label: "Duplicate", onSelect: () => undefined }, { label: "Archive", onSelect: () => undefined }]} />
+              {show("Dropdown menu") && <Showcase {...registry.DropdownMenu} code={`import { DropdownMenu } from "@akhil-vanga/design-system";\n\n<DropdownMenu label="More actions" items={[\n  { label: "Duplicate", onSelect: duplicate },\n  { label: "Archive", onSelect: archive },\n]} />`}>
+                <DropdownMenu label="More actions" items={["Duplicate","Archive"].map(label => ({ label, onSelect: () => setMenuChoice(label) }))} />
+                <span role="status">{menuChoice && "Selected " + menuChoice}</span>
               </Showcase>}
-              {show("Tooltip") && <Showcase id="tooltip" title="Tooltip" tags="hint hover" description="Show a short hint on hover or keyboard focus. Keep essential instructions visible. Custom triggers must forward their ref and props." code={`import { Tooltip, Button } from "@akhil-vanga/design-system";\n\n<Tooltip label="Save your changes">\n  <Button>Save</Button>\n</Tooltip>`}>
+              {show("Tooltip") && <Showcase {...registry.Tooltip} code={`import { Tooltip, Button } from "@akhil-vanga/design-system";\n\n<Tooltip label="Save your changes">\n  <Button>Save</Button>\n</Tooltip>`}>
                 <Tooltip label="Save your changes"><Button variant="secondary">Hover or focus me</Button></Tooltip>
               </Showcase>}
-              {show("Accordion") && <Showcase id="accordion" title="Accordion" tags="disclosure collapse" description="Let people expand the sections they need. The native controls work even when JavaScript is unavailable." code={`import { Accordion } from "@akhil-vanga/design-system";\n\n<Accordion title="Can I theme the components?">\n  Yes. Override the --av-* CSS custom properties.\n</Accordion>`}>
+              {show("Accordion") && <Showcase {...registry.Accordion} code={`import { Accordion } from "@akhil-vanga/design-system";\n\n<Accordion title="Can I theme the components?">\n  Yes. Override the --av-* CSS custom properties.\n</Accordion>`}>
                 <div className="w-full"><Accordion title="Can I theme the components?" open>Yes. Override the --av-* CSS custom properties in your app.</Accordion></div>
               </Showcase>}
             </div>
@@ -777,7 +770,7 @@ export function DesignSystemCatalog() {
           <section id="navigation" hidden={!visibleSections.has("navigation")} className="scroll-mt-24">
             <SectionHeading title="Navigation" detail="Show people where they are and how to move between related views." />
             <div className="grid grid-cols-1 gap-4">
-              {show("Tree view") && <Showcase id="tree-view" title="Tree view" tags="tree hierarchy folders navigation" description="Navigate a hierarchy with arrow keys, Home and End. Enter or Space selects an item." code={`import { TreeView } from "@akhil-vanga/design-system";\n\nconst items = [{ id: "folder", label: "Project", children: [{ id: "file", label: "Research" }] }];\n<TreeView label="Project files" items={items} onSelect={handleSelect} />`}>
+              {show("Tree view") && <Showcase {...registry.TreeView} code={`import { TreeView } from "@akhil-vanga/design-system";\n\nconst items = [{ id: "folder", label: "Project", children: [{ id: "file", label: "Research" }] }];\n<TreeView label="Project files" items={items} onSelect={handleSelect} />`}>
                 <div className="w-full"><TreeView label="Project files" defaultExpanded={["project"]} onSelect={(item) => setSelectedTreeItem(item.label)} items={[
                   { id: "project", label: "Project", children: [
                     { id: "research", label: "Research", children: [{ id: "interviews", label: "Interviews" }] },
@@ -786,14 +779,14 @@ export function DesignSystemCatalog() {
                   { id: "archive", label: "Archive" },
                 ]} /><p role="status">{selectedTreeItem ? `Selected: ${selectedTreeItem}` : "Choose a file."}</p></div>
               </Showcase>}
-              {show("Tabs") && <Showcase id="tabs" title="Tabs" tags="tablist navigation" description="Switch between related views on the same page. Use the arrow keys to move between tabs." code={`import { Tabs } from "@akhil-vanga/design-system";\n\n<Tabs tabs={[\n  { label: "Overview", content: <p>Project overview</p> },\n  { label: "Activity", content: <p>Recent activity</p> },\n]} />`}>
+              {show("Tabs") && <Showcase {...registry.Tabs} code={`import { Tabs } from "@akhil-vanga/design-system";\n\n<Tabs tabs={[\n  { label: "Overview", content: <p>Project overview</p> },\n  { label: "Activity", content: <p>Recent activity</p> },\n]} />`}>
                 <div className="min-w-0 w-full"><Tabs tabs={[{ label: "Overview", content: <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Your workspace at a glance.</p> }, { label: "Activity", content: <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Recent team activity appears here.</p> }, { label: "Settings", content: <p className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Manage project preferences.</p> }]} /></div>
               </Showcase>}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {show("Breadcrumbs") && <Showcase id="breadcrumbs" title="Breadcrumbs" tags="navigation path" description="Show the path to the current page and link back to each parent page." code={`import { Breadcrumbs } from "@akhil-vanga/design-system";\n\n<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Design System", href: "/design-system" }, { label: "Breadcrumbs" }]} />`}>
+                {show("Breadcrumbs") && <Showcase {...registry.Breadcrumbs} code={`import { Breadcrumbs } from "@akhil-vanga/design-system";\n\n<Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Design System", href: "/design-system" }, { label: "Breadcrumbs" }]} />`}>
                   <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Design System", href: "/design-system" }, { label: "Breadcrumbs" }]} />
                 </Showcase>}
-                {show("Pagination") && <Showcase id="pagination" title="Pagination" tags="pages next previous" description="Split a long list into pages. Show the current page and let people move forward, back or directly to a page." code={`import { Pagination } from "@akhil-vanga/design-system";\n\n<Pagination page={page} pageCount={18} onPageChange={setPage} />`}>
+                {show("Pagination") && <Showcase {...registry.Pagination} code={`import { Pagination } from "@akhil-vanga/design-system";\n\n<Pagination page={page} pageCount={18} onPageChange={setPage} />`}>
                   <div className="w-full space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Showing 21–30 of 184 items</span>
@@ -812,20 +805,20 @@ export function DesignSystemCatalog() {
           <section id="data" hidden={!visibleSections.has("data")} className="scroll-mt-24">
             <SectionHeading title="Data display" detail="Use a chart to compare values at a glance or a table to look up individual records." />
             <div className="space-y-4">
-            {show("Action row") && <Showcase id="action-row" title="Action row" tags="select list row details" description="Let people select a record anywhere along its row. Keep secondary actions outside the button." code={`import { ActionRow } from "@akhil-vanga/design-system";\n\n<ActionRow selected={office === "Seattle"} onClick={() => setOffice("Seattle")}>Seattle</ActionRow>`}>
+            {show("Action row") && <Showcase {...registry.ActionRow} code={`import { ActionRow } from "@akhil-vanga/design-system";\n\n<ActionRow selected={office === "Seattle"} onClick={() => setOffice("Seattle")}>Seattle</ActionRow>`}>
               <div role="group" aria-label="Select an office">
                 {["Seattle", "Austin", "New York"].map(city => <ActionRow key={city} selected={office === city} onClick={() => setOffice(city)}>
                   {city}{office === city && <span className="ml-auto">Selected</span>}
                 </ActionRow>)}
               </div>
             </Showcase>}
-            {show("Line chart") && <Showcase id="line-chart" title="Line chart" tags="graph trend line time series" description="Show how a value changes over time. Select a point to check a day or open the table to compare all five." code={trendCode}>
+            {show("Line chart") && <Showcase {...registry.LineChart} code={trendCode}>
               <TaskTrend />
             </Showcase>}
-            {show("Bar chart") && <Showcase id="bar-chart" title="Bar chart" tags="chart graph data visualization bars" description="Compare non-negative values with horizontal bars. The same data is available in a table for screen readers." code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
+            {show("Bar chart") && <Showcase {...registry.BarChart} code={`import { BarChart } from "@akhil-vanga/design-system";\n\n<BarChart title="Research activities" data={[\n  { label: "Interviews", value: 12 },\n  { label: "Surveys", value: 8 },\n]} />`}>
               <BarChart title="Research activities" data={[{ label: "Interviews", value: 12 }, { label: "Surveys", value: 8 }, { label: "Workshops", value: 4 }]} />
             </Showcase>}
-            {show("Data table") && <Showcase id="data-table" title="Data table" tags="table rows columns data grid filter sort search pagination responsive sticky" description="The ID stays visible as you scroll across 15 columns. Select Role, then Status to sort within each role. Select a header again to reverse its order." code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true, align: "center" },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
+            {show("Data table") && <Showcase {...registry.DataTable} code={`import { Badge, DataTable, type DataTableColumn } from "@akhil-vanga/design-system";\n\ntype Member = { id: number; name: string; role: string; status: string };\nconst columns: DataTableColumn<Member>[] = [\n  { key: "id", header: "ID", compact: true, align: "center" },\n  { key: "name", header: "Member" },\n  { key: "role", header: "Role", filterOptions: roleOptions },\n  { key: "status", header: "Status", compact: true, filterOptions: statusOptions,\n    render: (value) => <Badge>{String(value)}</Badge> },\n];\n<DataTable caption="Team members" columns={columns} rows={members}\n  columnsToggleable={false} pageSizeOptions={[10, 25, 50, 100]} initialPageSize={10} />`}>
               <div className="mx-auto w-full max-w-[100rem]">
                 <DataTable
                   caption="Demo project team members"
@@ -844,13 +837,13 @@ export function DesignSystemCatalog() {
           <section id="layout" hidden={!visibleSections.has("layout")} className="scroll-mt-24">
             <SectionHeading title="Layout primitives" detail="Use a grid for rows and columns or a stack for a single column of related items." />
             <div className="grid gap-4 md:grid-cols-2 min-[100rem]:grid-cols-3">
-              {show("Card") && <Showcase id="card" title="Card" tags="surface panel" description="Group information about one item, such as a project and its latest activity." code={`import { Card } from "@akhil-vanga/design-system";\n\n<Card><div className="av-card__body">Reusable content surface</div></Card>`}>
+              {show("Card") && <Showcase {...registry.Card} code={`import { Card } from "@akhil-vanga/design-system";\n\n<Card><div className="av-card__body">Reusable content surface</div></Card>`}>
                 <div className="w-full"><Card><div className="av-card__body"><p className="font-semibold">Project overview</p><p className="mt-1 text-[length:var(--type-size-caption)] text-[var(--ink3)]">Updated just now · 4 collaborators</p></div></Card></div>
               </Showcase>}
-              {show("Grid") && <Showcase id="grid" title="Grid" tags="layout columns responsive" description="Arrange items in columns that can adjust to the available space." code={`import { Grid, Card } from "@akhil-vanga/design-system";\n\n<Grid columns="repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" gap="1rem">\n  <Card>One</Card><Card>Two</Card><Card>Three</Card>\n</Grid>`}>
+              {show("Grid") && <Showcase {...registry.Grid} code={`import { Grid, Card } from "@akhil-vanga/design-system";\n\n<Grid columns="repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" gap="1rem">\n  <Card>One</Card><Card>Two</Card><Card>Three</Card>\n</Grid>`}>
                 <div className="w-full"><Grid columns="repeat(auto-fit, minmax(min(100%, 8rem), 1fr))" gap=".5rem"><Card><div className="av-card__body text-center text-[length:var(--type-size-caption)]">One</div></Card><Card><div className="av-card__body text-center text-[length:var(--type-size-caption)]">Two</div></Card><Card><div className="av-card__body text-center text-[length:var(--type-size-caption)]">Three</div></Card></Grid></div>
               </Showcase>}
-              {show("Stack") && <Showcase id="stack" title="Stack" tags="layout vertical spacing" description="Arrange content vertically with a consistent, adjustable gap." code={`import { Stack, Button } from "@akhil-vanga/design-system";\n\n<Stack gap="0.75rem">\n  <p>Keep related content together.</p>\n  <Button>Continue</Button>\n</Stack>`}>
+              {show("Stack") && <Showcase {...registry.Stack} code={`import { Stack, Button } from "@akhil-vanga/design-system";\n\n<Stack gap="0.75rem">\n  <p>Keep related content together.</p>\n  <Button>Continue</Button>\n</Stack>`}>
                 <div className="w-full"><Stack gap=".5rem"><span className="text-[length:var(--type-size-caption)] text-[var(--ink2)]">Consistent vertical rhythm</span><Button size="sm">Continue</Button></Stack></div>
               </Showcase>}
             </div>
@@ -887,6 +880,14 @@ export function DesignSystemCatalog() {
             <p className="mt-4 text-[length:var(--type-size-caption)] leading-relaxed text-[var(--ink2)]">
               To match your product’s theme, override the CSS variables shown in Foundations.
             </p>
+            <details className="mt-6 border-t border-[var(--border)] py-4">
+              <summary className="cursor-pointer font-semibold text-[var(--ink)]">Use the library with an AI coding assistant</summary>
+              <p className="mt-3 max-w-3xl leading-relaxed text-[var(--ink2)]">
+                Run <code>npm run storybook</code> from the repository root. Add <code className="break-all">http://127.0.0.1:6016/mcp</code> to your assistant as an HTTP MCP server.
+                Ask it to find a component, check its props and open a working example before writing code.
+              </p>
+              <a href="/design-system/registry.json" className="mt-3 inline-block font-semibold text-[var(--accent)] underline">View the component registry (JSON)</a>
+            </details>
           </section>
         </div>
       </div>

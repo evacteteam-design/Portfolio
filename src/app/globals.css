@@ -330,12 +330,12 @@ body:has(.home-intro) {
   outline-offset: 1px;
   box-shadow: 0 0 0 6px var(--accent-dark);
 }
-/* Float only in a wide gutter. On phones the arrow stays in the footer,
-   clear of Full image, chart controls and the Planner editor. */
-@media (min-width: 80rem) {
-  .back-to-top[data-floating=true] { position: fixed; right: .5rem; }
+.back-to-top[data-floating=true] {
+  position: fixed;
+  right: calc(.625rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
 }
-@media (min-width: 80rem) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .back-to-top[data-floating=true] { animation: top-appear .2s ease-out; }
   @keyframes top-appear {
     from { opacity: 0; transform: translateY(6px); }

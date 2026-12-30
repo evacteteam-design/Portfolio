@@ -1,0 +1,280 @@
+.section {
+  background: #f4f9fe;
+  color: var(--ink);
+  border-bottom: 1px solid var(--border);
+  scroll-margin-top: 4rem;
+}
+.wrap {
+  width: min(100%, 96rem);
+  margin-inline: auto;
+  padding: clamp(2.5rem, 5vw, 5rem) clamp(1.5rem, 5vw, 5rem);
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: clamp(2rem, 6vw, 7rem);
+  align-items: start;
+  grid-template-rows: auto 1fr;
+  row-gap: 1rem;
+}
+.intro,
+.compose,
+.compose form,
+.preview,
+.preview form,
+.checks {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.intro p,
+.output p,
+.list dd,
+.submit small {
+  color: var(--ink2, #445e78);
+  line-height: 1.6;
+}
+.intro h2 em {
+  color: var(--accent);
+}
+.intro > p {
+  font-size: 1.12rem;
+  max-width: 53ch;
+}
+.examples,
+.submit,
+.tools,
+.list dt {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.examples button,
+.tools > button,
+.jump,
+.list a {
+  color: var(--accent, #0865ab);
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+.examples button:is(:hover, [aria-pressed="true"]),
+.list a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
+.examples button[aria-pressed="true"] {
+  color: var(--ink);
+  text-decoration-thickness: 2px;
+}
+.submit {
+  gap: 0.8rem 1rem;
+}
+.submit small {
+  flex: 1 1 15rem;
+  font-size: 0.94rem;
+}
+.list > div + div {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+.compose .error {
+  color: #a22224;
+}
+.compose { grid-area: 2/1; scroll-margin-top: 5rem; }
+.output {
+  grid-area: 1/2/3/3;
+  background: #fff;
+  border: 1px solid var(--border, #d6e4ef);
+  border-radius: 1rem;
+  min-width: 0;
+  scroll-margin-top: 5rem;
+  box-shadow: 0 12px 36px #11345609;
+}
+.tools {
+  padding: 0.8rem 1rem;
+  justify-content: space-between;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.tools > button,
+.jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 40px;
+}
+.jump {
+  display: none;
+}
+.body {
+  padding: clamp(1rem, 2vw, 2rem);
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.body [hidden] {
+  display: none;
+}
+.note {
+  font-size: 0.96rem;
+  margin-bottom: 0.6rem;
+}
+.list {
+  display: grid;
+  gap: 1rem;
+}
+.list dt {
+  font-weight: 600;
+  justify-content: space-between;
+}
+.list a {
+  min-height: auto;
+  font-size: 0.96rem;
+}
+.body pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 0.86rem/1.7 monospace;
+  background: #f2f7fd;
+  padding: 1rem;
+  margin-top: 1rem;
+  max-height: 32rem;
+  overflow: auto;
+}
+.checks {
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1rem;
+  gap: 0.65rem;
+  padding-bottom: 0.8rem;
+}
+.preview {
+  color: var(--av-color-ink, #142b42);
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.preview h3 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0;
+}
+.route, .travelers, .checkout {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+}
+.route svg { color: var(--av-color-brand); flex: none; }
+.travelers, .checkout {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+.travelers {
+  padding-block: .75rem;
+  border-block: 1px solid var(--av-color-border);
+}
+.travelers :global(.av-stepper) button { min-width: 44px; min-height: 44px; }
+.checkout strong, .checkout span { display: block; }
+.checkout strong { font-size: 1.4rem; line-height: 1.2; }
+.checkout span { color: var(--av-color-muted); }
+.preview .saving {
+  color: var(--av-color-success);
+  font-weight: 600;
+  margin: -.5rem 0 0;
+}
+@container (max-width: 18rem) {
+  .checkout button { width: 100%; }
+}
+.preview form > div {
+  min-width: 0;
+}
+.preview form > button,
+.checks > button,
+.preview > button {
+  width: fit-content;
+  max-width: 100%;
+  white-space: normal;
+  height: auto;
+}
+.preview dl {
+  margin: 0;
+}
+.preview dl div {
+  padding: 0.5rem 0;
+}
+.preview dd {
+  margin: 0;
+  font-weight: 600;
+}
+.preview dt {
+  color: var(--av-color-muted);
+}
+@container (min-width:29rem) {
+  .preview form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .preview form > :is(button, [data-wide="true"]) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 62rem) {
+  .wrap {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    max-width: 46rem;
+    grid-template-rows: auto auto auto;
+  }
+  .output { grid-area: 2/1; }
+  .compose { grid-area: 3/1; margin-top: .5rem; }
+  .compose textarea { font-size: 1rem; }
+  .jump {
+    display: inline-flex;
+    justify-self: start;
+  }
+}
+@media (max-width: 34rem) {
+  .wrap {
+    padding-inline: 1rem;
+  }
+  .tools {
+    padding: 0.6rem;
+  }
+  .tools :global(.av-segments) {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .tools :global(.av-segments) button {
+    font-size: 0.9rem;
+    padding-inline: 0.3rem;
+    flex: 1;
+  }
+  .tools > button {
+    min-width: 32px;
+  }
+  .body {
+    padding: 0.875rem;
+  }
+  .submit > button {
+    width: 100%;
+  }
+   .compose textarea { min-height: 8rem; }
+  .examples {
+    gap: 0 0.9rem;
+  }
+}
+@media (max-width: 23rem) {
+  .tools {
+    padding-inline: 0.35rem;
+  }
+  .tools :global(.av-segments) {
+    gap: 0;
+    padding: 0.12rem;
+  }
+  .tools :global(.av-segments) button {
+    font-size: 0.85rem;
+    padding-inline: 0.18rem;
+    flex: auto;
+  }
+}

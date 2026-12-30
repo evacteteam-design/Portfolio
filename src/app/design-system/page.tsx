@@ -2,9 +2,9 @@ import { DesignSystemCatalog } from "@/components/DesignSystemCatalog";
 import { createPageMetadata } from "@/lib/seo";
 
 export const metadata = createPageMetadata({
-  title: "React & TypeScript Design System",
+  title: "AI-ready design system",
   description:
-    "Explore Akhil Vanga’s React and TypeScript design system. Try interactive components, compare their states and see how shared styles and keyboard controls work.",
+    "Explore Akhil Vanga’s AI-ready design system. Generate a working screen, see why each React component was chosen and copy the code.",
   path: "/design-system",
 });
 

@@ -1,0 +1,2 @@
+/* Floating navigation is outside the preview and has its own interaction tests. */
+.back-to-top, nav[aria-label="Portfolio"] { visibility: hidden !important; }

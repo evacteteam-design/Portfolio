@@ -5,7 +5,7 @@ import { ArrowUp } from "lucide-react";
 export function Footer({ onBackToTop }: { onBackToTop: () => void }) {
   const [floating, setFloating] = useState(false);
   useEffect(() => {
-    const update = () => setFloating(window.scrollY >= window.innerHeight);
+    const update = () => setFloating(window.scrollY >= Math.min(window.innerHeight / 3, 300));
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);

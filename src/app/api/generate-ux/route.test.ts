@@ -175,6 +175,25 @@ function brief() {
   };
 }
 
+test("playground retries an invalid screen using the dedicated schema and returns only validated data",async()=>{
+  const view = {title:"Delivery address",action:"Confirm address",fields:[{label:"Street",kind:"text",options:[],required:true}],display:"none",caption:"",data:[]};
+  const requests: string[] = [];
+  mock.method(globalThis,"fetch",async (_:unknown,init:RequestInit)=>{
+    requests.push(JSON.parse(String(init.body)).text.format.name);
+    return Response.json({status:"completed",output:[{type:"message",content:[{type:"output_text",
+      text:JSON.stringify(requests.length===1 ? {...view,fields:[]} : view)}]}]});
+  });
+  const response=await POST(request({fields:{playground:true,idea:"Confirm the street for a delivery."}}));
+  assert.deepEqual(await response.json(),{view});
+  assert.deepEqual(requests,["component_playground","component_playground"]);
+});
+
+test("playground rejects oversized and mixed inputs before generation",async()=>{
+  for(const extra of [{idea:"a".repeat(4001)},{materials:[]},{direction:"auto"}]) {
+    assert.equal((await POST(request({fields:{playground:true,...extra}}))).status,400);
+  }
+});
+
 function completedOutput(value: unknown) {
   const plan = value as Record<string, unknown>;
   if (plan && typeof plan === "object" && !("reply" in plan)) {
